@@ -185,6 +185,8 @@ export async function POST(request: NextRequest) {
         targetCategories: validatedData.targetCategories,
         startDate: validatedData.startDate ? new Date(validatedData.startDate) : null,
         endDate: validatedData.endDate ? new Date(validatedData.endDate) : null,
+        frequencyCap: validatedData.frequencyCap || 5,
+        frequencyPeriod: validatedData.frequencyPeriod || "DAILY",
         status: "DRAFT",
       },
     })

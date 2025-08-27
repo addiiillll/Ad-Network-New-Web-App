@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { headers } from "next/headers"
 import { parseTrackingId, getClientIP, sanitizeUserAgent, sanitizeReferrer } from "@/lib/tracking-utils"
+import { FrequencyManager } from "@/lib/frequency/frequency-manager"
 
 export async function GET(request: NextRequest) {
   try {
@@ -39,6 +40,17 @@ export async function GET(request: NextRequest) {
       userAgent,
       referrer,
       timestamp: new Date(),
+    })
+
+    // Record frequency tracking
+    const frequencyManager = FrequencyManager.getInstance()
+    await frequencyManager.recordImpression({
+      campaignId: trackingData.campaignId,
+      adId: trackingData.adId,
+      adSpaceId: trackingData.adSpaceId,
+      ipAddress,
+      userAgent,
+      deviceType: getDeviceType(userAgent)
     })
 
     // Return a 1x1 transparent pixel
@@ -252,4 +264,16 @@ async function recordImpression(data: ImpressionData): Promise<void> {
     console.error("Failed to record impression:", error)
     // Don't throw error to avoid breaking the tracking pixel
   }
+}
+
+/**
+ * Detect device type from user agent
+ */
+function getDeviceType(userAgent: string): string {
+  const isMobile = /Mobile|Android|iPhone/i.test(userAgent)
+  const isTablet = /iPad|Tablet/i.test(userAgent)
+
+  if (isTablet) return "tablet"
+  if (isMobile) return "mobile"
+  return "desktop"
 }

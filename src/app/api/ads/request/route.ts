@@ -6,6 +6,7 @@ import { headers } from "next/headers"
 import { apiKeyLimiter, getClientIP } from "@/lib/rate-limiter"
 import { initializeServices } from "@/lib/init-services"
 import { getFallbackAd } from "@/lib/tracking-utils"
+import { FrequencyManager } from "@/lib/frequency/frequency-manager"
 
 const adRequestSchema = z.object({
   adSpaceId: z.string().min(1, "Ad space ID is required"),
@@ -107,10 +108,54 @@ export async function POST(request: NextRequest) {
     const biddingEngine = BiddingEngine.getInstance()
     const bidResponse = await biddingEngine.processBidRequest(bidRequest)
 
-    // 5. Log the ad request for analytics
+    // 5. Check frequency cap if we have a winning ad
+    if (bidResponse.success && bidResponse.ad && bidResponse.campaignId) {
+      const frequencyManager = FrequencyManager.getInstance()
+      const frequencyCheck = await frequencyManager.checkFrequency({
+        campaignId: bidResponse.campaignId,
+        adId: bidResponse.ad.id,
+        adSpaceId: validatedData.adSpaceId,
+        ipAddress,
+        userAgent,
+        deviceType: getDeviceType(userAgent)
+      })
+
+      if (!frequencyCheck.allowed) {
+        console.log(`🚫 Frequency cap exceeded: ${frequencyCheck.reason}`)
+
+        // Try to get a fallback ad or return no ad
+        const fallbackAd = await getFallbackAd(validatedData.adSpaceId)
+        if (fallbackAd) {
+          return NextResponse.json({
+            success: true,
+            ad: fallbackAd,
+            tracking: {
+              impressionUrl: `/api/tracking/impression?id=fallback_${Date.now()}`,
+              clickUrl: `/api/tracking/click?id=fallback_${Date.now()}`,
+              conversionUrl: `/api/tracking/conversion?id=fallback_${Date.now()}`,
+            },
+            metadata: {
+              bidAmount: 0,
+              pricingModel: "FALLBACK",
+              timestamp: new Date().toISOString(),
+              frequencyBlocked: true
+            }
+          })
+        } else {
+          return NextResponse.json({
+            success: false,
+            error: "No ads available (frequency cap exceeded)",
+            frequencyBlocked: true,
+            timeUntilReset: frequencyCheck.timeUntilReset
+          })
+        }
+      }
+    }
+
+    // 6. Log the ad request for analytics
     await logAdRequest(bidRequest, bidResponse)
 
-    // 6. Return response
+    // 7. Return response
     if (bidResponse.success && bidResponse.ad) {
       return NextResponse.json({
         success: true,
@@ -218,6 +263,18 @@ async function logAdRequest(bidRequest: BidRequest, bidResponse: any): Promise<v
     console.error("Failed to log ad request:", error)
     // Don't fail the main request if logging fails
   }
+}
+
+/**
+ * Detect device type from user agent
+ */
+function getDeviceType(userAgent: string): string {
+  const isMobile = /Mobile|Android|iPhone/i.test(userAgent)
+  const isTablet = /iPad|Tablet/i.test(userAgent)
+
+  if (isTablet) return "tablet"
+  if (isMobile) return "mobile"
+  return "desktop"
 }
 
 

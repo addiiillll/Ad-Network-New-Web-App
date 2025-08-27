@@ -27,7 +27,8 @@ import {
   PlusCircle,
   Image,
   CreditCard,
-  TrendingUp
+  TrendingUp,
+  Eye
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -60,6 +61,11 @@ const advertiserNavItems = [
     title: "Pacing",
     href: "/dashboard/advertiser/pacing",
     icon: TrendingUp,
+  },
+  {
+    title: "Frequency",
+    href: "/dashboard/advertiser/frequency",
+    icon: Eye,
   },
   {
     title: "Targeting",

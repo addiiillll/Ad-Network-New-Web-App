@@ -67,7 +67,7 @@ export default function CreateCampaignPage() {
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
-  const [campaignData, setCampaignData] = useState<CampaignCreateData & { adFormat: AdFormat }>({
+  const [campaignData, setCampaignData] = useState<CampaignCreateData & { adFormat: AdFormat; frequencyCap: number; frequencyPeriod: string }>({
     name: "",
     description: "",
     budget: 1000,
@@ -78,6 +78,8 @@ export default function CreateCampaignPage() {
     targetCategories: [],
     startDate: new Date(),
     adFormat: "BANNER",
+    frequencyCap: 5,
+    frequencyPeriod: "DAILY",
   })
 
   const handleInputChange = (field: keyof (CampaignCreateData & { adFormat: AdFormat }), value: any) => {
@@ -327,7 +329,54 @@ export default function CreateCampaignPage() {
                 onChange={(e) => handleInputChange("bidAmount", parseFloat(e.target.value))}
               />
             </div>
-            
+
+            {/* Frequency Settings */}
+            <div className="space-y-4 border-t pt-4">
+              <h3 className="text-lg font-medium">Frequency Management</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="frequencyCap">Frequency Cap *</Label>
+                  <Input
+                    id="frequencyCap"
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={campaignData.frequencyCap}
+                    onChange={(e) => handleInputChange("frequencyCap", parseInt(e.target.value) || 1)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Maximum times an ad is shown to the same user
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="frequencyPeriod">Frequency Period *</Label>
+                  <Select
+                    value={campaignData.frequencyPeriod}
+                    onValueChange={(value) => handleInputChange("frequencyPeriod", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="DAILY">Daily</SelectItem>
+                      <SelectItem value="WEEKLY">Weekly</SelectItem>
+                      <SelectItem value="CAMPAIGN">Campaign Duration</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Time period for frequency cap
+                  </p>
+                </div>
+              </div>
+
+              <Alert>
+                <CheckCircle className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Recommended:</strong> 3-5 impressions per day for brand awareness, 2-3 for performance campaigns
+                </AlertDescription>
+              </Alert>
+            </div>
+
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
