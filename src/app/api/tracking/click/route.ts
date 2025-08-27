@@ -73,8 +73,25 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   // Support POST requests for click tracking (for AJAX calls)
   try {
-    const body = await request.json()
-    const { trackingId, metadata } = body
+    // First try to get tracking ID from URL parameters
+    const { searchParams } = new URL(request.url)
+    let trackingId = searchParams.get("id")
+    let metadata = {}
+
+    // If no URL parameter, try to parse JSON body
+    if (!trackingId) {
+      try {
+        const body = await request.json()
+        trackingId = body.trackingId
+        metadata = body.metadata || {}
+      } catch (jsonError) {
+        // If JSON parsing fails, return error
+        return NextResponse.json(
+          { error: "Missing tracking ID in URL parameter or request body" },
+          { status: 400 }
+        )
+      }
+    }
 
     if (!trackingId) {
       return NextResponse.json(

@@ -159,6 +159,12 @@ export class BiddingEngine {
   }
 
   private async detectFraud(request: BidRequest): Promise<boolean> {
+    // Skip fraud detection in development mode
+    if (process.env.NODE_ENV === 'development') {
+      console.log("Fraud detection bypassed in development mode")
+      return false
+    }
+
     // Check for suspicious IP patterns
     if (request.ipAddress && isSuspiciousIP(request.ipAddress)) {
       console.log("Blocked suspicious IP:", request.ipAddress)

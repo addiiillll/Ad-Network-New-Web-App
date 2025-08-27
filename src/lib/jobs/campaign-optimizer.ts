@@ -75,28 +75,91 @@ export class CampaignOptimizer {
     try {
       console.log("Running campaign optimization...")
 
-      // 1. Update campaign metrics
+      // 1. Update expired campaigns
+      await this.updateExpiredCampaigns()
+
+      // 2. Update campaign metrics
       await this.updateCampaignMetrics()
 
-      // 2. Check budget exhaustion
+      // 3. Check budget exhaustion
       await this.checkBudgetExhaustion()
 
-      // 3. Optimize bid amounts
+      // 4. Optimize bid amounts
       await this.optimizeBidAmounts()
 
-      // 4. Reallocate budgets
+      // 5. Reallocate budgets
       await this.reallocateBudgets()
 
-      // 5. Update targeting based on performance
+      // 6. Update targeting based on performance
       await this.optimizeTargeting()
 
-      // 6. Pause underperforming campaigns
+      // 7. Pause underperforming campaigns
       await this.pauseUnderperformingCampaigns()
 
       console.log("Campaign optimization completed")
 
     } catch (error) {
       console.error("Campaign optimization error:", error)
+    }
+  }
+
+  // Update campaigns that have passed their end date
+  private async updateExpiredCampaigns(): Promise<void> {
+    try {
+      const now = new Date()
+
+      // Find active campaigns that have passed their end date
+      const expiredCampaigns = await prisma.campaign.findMany({
+        where: {
+          status: "ACTIVE",
+          endDate: {
+            lt: now
+          }
+        },
+        select: {
+          id: true,
+          name: true,
+          endDate: true,
+          advertiser: {
+            select: {
+              id: true,
+              companyName: true
+            }
+          }
+        }
+      })
+
+      // Update expired campaigns to PAUSED status (so they can be reactivated if end date is extended)
+      for (const campaign of expiredCampaigns) {
+        await prisma.campaign.update({
+          where: { id: campaign.id },
+          data: {
+            status: "PAUSED",
+            updatedAt: now
+          }
+        })
+
+        console.log(`Campaign ${campaign.id} (${campaign.name}) automatically paused due to end date: ${campaign.endDate}`)
+
+        // Log the pause in wallet transactions for audit trail
+        await prisma.walletTransaction.create({
+          data: {
+            advertiserId: campaign.advertiser.id,
+            type: "CREDIT", // No actual credit, just logging
+            amount: 0,
+            description: `Campaign "${campaign.name}" automatically paused (end date reached)`,
+            balanceAfter: 0, // Will be updated by the actual balance
+            relatedCampaignId: campaign.id,
+          },
+        })
+      }
+
+      if (expiredCampaigns.length > 0) {
+        console.log(`Updated ${expiredCampaigns.length} expired campaigns to PAUSED status`)
+      }
+
+    } catch (error) {
+      console.error("Error updating expired campaigns:", error)
     }
   }
 

@@ -130,15 +130,16 @@ When you create a campaign, it starts in **DRAFT** status because:
 Campaigns automatically pause when:
 1. **Budget Exhausted**: Total spent >= total budget
 2. **Daily Budget Reached**: Daily spent >= daily budget (resumes next day)
-3. **End Date Reached**: Current date >= end date
+3. **End Date Reached**: Current date >= end date (can be reactivated if end date is extended)
 4. **Insufficient Balance**: Advertiser balance <= ₹0
 
 ### Auto-Complete Conditions
 
 Campaigns automatically complete when:
-1. **Budget Fully Spent**: Total budget consumed
-2. **End Date Passed**: Campaign duration ended
-3. **Manual Completion**: Advertiser marks as complete
+1. **Budget Fully Spent**: Total budget consumed (terminal state)
+2. **Manual Completion**: Advertiser marks as complete (terminal state)
+
+**Note**: Campaigns that reach their end date are PAUSED (not COMPLETED) so they can be reactivated if the advertiser extends the end date.
 
 ## Best Practices
 

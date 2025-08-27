@@ -182,13 +182,31 @@ export default function AdsPage() {
 
   const toggleAdStatus = async (id: string, isActive: boolean) => {
     try {
-      setAds(ads.map(ad => 
-        ad.id === id ? { ...ad, isActive } : ad
+      // Make API call to update ad status
+      const response = await fetch(`/api/advertiser/ads/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isActive }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to update ad status")
+      }
+
+      const data = await response.json()
+
+      // Update local state with the response data
+      setAds(ads.map(ad =>
+        ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad
       ))
-      toast.success(`Ad ${isActive ? "activated" : "deactivated"}`)
+
+      toast.success(`Ad ${isActive ? "activated" : "deactivated"} successfully!`)
     } catch (error) {
       console.error("Failed to update ad:", error)
-      toast.error("Failed to update ad")
+      toast.error(error instanceof Error ? error.message : "Failed to update ad")
     }
   }
 

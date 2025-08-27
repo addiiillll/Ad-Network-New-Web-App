@@ -38,7 +38,32 @@ export default function CampaignsPage() {
 
   useEffect(() => {
     fetchCampaigns()
+    // Also check for expired campaigns and update them
+    updateExpiredCampaigns()
   }, [])
+
+  const updateExpiredCampaigns = async () => {
+    try {
+      const response = await fetch("/api/admin/campaigns/update-expired", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        if (data.totalUpdated > 0) {
+          console.log(`Updated ${data.totalUpdated} expired campaigns`)
+          // Refresh campaigns list to show updated statuses
+          fetchCampaigns()
+        }
+      }
+    } catch (error) {
+      console.error("Failed to update expired campaigns:", error)
+      // Don't show error to user as this is a background operation
+    }
+  }
 
   useEffect(() => {
     filterCampaigns()
@@ -82,13 +107,32 @@ export default function CampaignsPage() {
   const toggleCampaignStatus = async (id: string, currentStatus: CampaignStatus) => {
     try {
       const newStatus = currentStatus === "ACTIVE" ? "PAUSED" : "ACTIVE"
-      setCampaigns(campaigns.map(campaign => 
-        campaign.id === id ? { ...campaign, status: newStatus } : campaign
+
+      // Make API call to update campaign status
+      const response = await fetch(`/api/advertiser/campaigns/${id}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: newStatus }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to update campaign status")
+      }
+
+      const data = await response.json()
+
+      // Update local state with the response data
+      setCampaigns(campaigns.map(campaign =>
+        campaign.id === id ? { ...campaign, status: data.status || newStatus } : campaign
       ))
-      toast.success(`Campaign ${newStatus.toLowerCase()}`)
+
+      toast.success(`Campaign ${newStatus.toLowerCase()} successfully!`)
     } catch (error) {
       console.error("Failed to update campaign:", error)
-      toast.error("Failed to update campaign")
+      toast.error(error instanceof Error ? error.message : "Failed to update campaign")
     }
   }
 
