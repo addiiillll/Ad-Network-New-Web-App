@@ -419,4 +419,225 @@ AdNetwork.init({
 
 ---
 
+---
+
+## 🎯 Part 6: Advanced Pacing & Click Tracking Testing
+
+### Enhanced Click Tracking Features
+
+Your ad network now includes advanced click tracking with:
+- **Fraud Detection**: IP-based, rapid clicking, bot detection
+- **Fair Revenue Split**: Dynamic revenue sharing based on performance
+- **Device & Geo Tracking**: Comprehensive user analytics
+- **Quality Scoring**: Performance-based ad space evaluation
+
+### Advertiser Pacing Features
+
+- **Budget Pacing**: Even, front-loaded, back-loaded, performance-based
+- **Bid Optimization**: Automatic bid adjustments based on CTR/conversion
+- **Performance Targets**: Set target CTR, conversion rate, CPA, ROAS
+- **Real-time Monitoring**: Budget exhaustion alerts and recommendations
+
+### Publisher Pacing Features
+
+- **Revenue Pacing**: Optimize daily/weekly/monthly revenue distribution
+- **Ad Serving Strategy**: Revenue-optimized, quality-optimized, balanced
+- **Fill Rate Optimization**: Automatic ad space performance monitoring
+- **Quality Control**: Block low-performing ads automatically
+
+### Testing Enhanced Click Tracking
+
+1. **Test Fraud Detection**
+   ```javascript
+   // In your test HTML, try rapid clicking
+   for (let i = 0; i < 10; i++) {
+     setTimeout(() => {
+       document.getElementById('header-ad').click();
+     }, i * 100); // Click every 100ms
+   }
+   ```
+
+   **Expected Result**: After 2-3 clicks, subsequent clicks should be blocked as fraudulent.
+
+2. **Test Revenue Split Calculation**
+   - Click on ads and check server logs for revenue calculations
+   - Look for messages like: `Publisher revenue: ₹1.40, Platform revenue: ₹0.60`
+
+3. **Monitor Click Quality**
+   - Check `/api/publisher/pacing` endpoint for quality scores
+   - High-quality clicks should improve publisher revenue share
+
+### Testing Advertiser Pacing
+
+1. **Access Pacing Settings**
+   ```bash
+   # Get current pacing settings
+   curl -X GET http://localhost:3000/api/advertiser/pacing \
+     -H "Cookie: your-session-cookie"
+   ```
+
+2. **Update Pacing Configuration**
+   ```bash
+   curl -X PUT http://localhost:3000/api/advertiser/pacing \
+     -H "Content-Type: application/json" \
+     -H "Cookie: your-session-cookie" \
+     -d '{
+       "bidPacingStrategy": "PERFORMANCE_BASED",
+       "targetCTR": 3.0,
+       "targetConversionRate": 8.0,
+       "maxBidIncrease": 0.4,
+       "maxBidDecrease": 0.2
+     }'
+   ```
+
+3. **Monitor Automatic Bid Adjustments**
+   - Watch server logs for bid optimization messages
+   - Look for: `Campaign X: ₹2.00 -> ₹2.20 (High performance - increasing bid)`
+
+4. **Test Budget Pacing**
+   - Create campaign with small budget (₹50)
+   - Monitor spending throughout the day
+   - Check for even distribution vs. front-loaded spending
+
+### Testing Publisher Pacing
+
+1. **Access Publisher Insights**
+   ```bash
+   curl -X GET http://localhost:3000/api/publisher/pacing \
+     -H "Cookie: your-publisher-session-cookie"
+   ```
+
+2. **Configure Revenue Targets**
+   ```bash
+   curl -X PUT http://localhost:3000/api/publisher/pacing \
+     -H "Content-Type: application/json" \
+     -H "Cookie: your-publisher-session-cookie" \
+     -d '{
+       "dailyRevenueTarget": 100,
+       "adServingStrategy": "REVENUE_OPTIMIZED",
+       "minFillRate": 0.85,
+       "minAdQualityScore": 0.8
+     }'
+   ```
+
+3. **Monitor Ad Space Performance**
+   - Check which ad spaces have highest RPM
+   - Verify low-performing spaces get flagged
+   - Test automatic ad space disabling for very poor performance
+
+### Real-World Pacing Scenarios
+
+#### Scenario 1: High-Performance Campaign
+```
+Initial Bid: ₹2.00
+CTR: 4.5% (Target: 2.0%)
+Conversion Rate: 12% (Target: 5.0%)
+
+Expected Pacing Action:
+✅ Increase bid to ₹2.40 (20% increase)
+✅ Reason: "High performance - increasing bid"
+✅ Confidence: 90%
+```
+
+#### Scenario 2: Budget Overspending
+```
+Campaign Budget: ₹1000
+Time Elapsed: 30% of campaign duration
+Budget Spent: 60% (₹600)
+
+Expected Pacing Action:
+⚠️ Decrease bid by 15%
+⚠️ Reason: "Overspending - decreasing bid"
+⚠️ Alert: "Campaign at risk of budget exhaustion"
+```
+
+#### Scenario 3: Low Publisher Fill Rate
+```
+Ad Space Fill Rate: 65% (Target: 80%)
+Quality Score: 0.9
+RPM: ₹45
+
+Expected Pacing Action:
+📈 Switch to "FILL_RATE_OPTIMIZED" strategy
+📈 Recommendation: "Consider adjusting ad space dimensions"
+📈 Maintain high quality score
+```
+
+### Performance Monitoring Dashboard
+
+Create a simple monitoring dashboard to track pacing metrics:
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pacing Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Ad Network Pacing Monitor</h1>
+
+    <div id="advertiser-metrics">
+        <h2>Advertiser Metrics</h2>
+        <canvas id="bidChart"></canvas>
+        <canvas id="performanceChart"></canvas>
+    </div>
+
+    <div id="publisher-metrics">
+        <h2>Publisher Metrics</h2>
+        <canvas id="revenueChart"></canvas>
+        <canvas id="fillRateChart"></canvas>
+    </div>
+
+    <script>
+        // Fetch and display real-time pacing data
+        async function updateMetrics() {
+            try {
+                const advertiserData = await fetch('/api/advertiser/pacing').then(r => r.json());
+                const publisherData = await fetch('/api/publisher/pacing').then(r => r.json());
+
+                // Update charts with real data
+                updateBidChart(advertiserData);
+                updateRevenueChart(publisherData);
+
+            } catch (error) {
+                console.error('Failed to fetch metrics:', error);
+            }
+        }
+
+        // Update every 30 seconds
+        setInterval(updateMetrics, 30000);
+        updateMetrics(); // Initial load
+    </script>
+</body>
+</html>
+```
+
+### Expected Log Messages
+
+When testing, you should see these types of log messages:
+
+**Enhanced Click Tracking:**
+```
+[Enhanced Click Tracker] Valid click recorded: trackingId=abc123
+[Enhanced Click Tracker] Revenue split: Publisher=₹1.40, Platform=₹0.60
+[Enhanced Click Tracker] Fraud detected: Rapid clicking from IP 192.168.1.100
+```
+
+**Advertiser Pacing:**
+```
+[Advertiser Pacing] Campaign 123: ₹2.00 -> ₹2.30 (High performance)
+[Advertiser Pacing] ⚠️ Campaign 456 at 90% budget utilization
+[Advertiser Pacing] 🛑 Campaign 789 auto-paused due to budget exhaustion
+```
+
+**Publisher Pacing:**
+```
+[Publisher Pacing] Publisher ABC revenue pacing changed to AGGRESSIVE
+[Publisher Pacing] ⚠️ Publisher XYZ fill rate below target: 72.5%
+[Publisher Pacing] 🚀 Publisher DEF has 3 high-performing ad spaces
+```
+
+---
+
 This comprehensive guide covers all aspects of testing your Ad Network platform. Follow each step carefully and document any issues you encounter for further debugging.

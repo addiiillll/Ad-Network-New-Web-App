@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { EnhancedClickTracker } from "@/lib/tracking/enhanced-click-tracker"
 import { headers } from "next/headers"
 import { fraudPrevention } from "@/lib/fraud-prevention"
 import { clickTrackingLimiter, getClientIP } from "@/lib/rate-limiter"
@@ -122,20 +123,58 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const clickUrl = await recordClick({
+    // Get campaign and ad information for enhanced tracking
+    const campaign = await prisma.campaign.findUnique({
+      where: { id: trackingData.campaignId },
+      include: { advertiser: true }
+    })
+
+    const ad = await prisma.ad.findUnique({
+      where: { id: trackingData.adId }
+    })
+
+    const adSpace = await prisma.adSpace.findUnique({
+      where: { id: trackingData.adSpaceId },
+      include: { publisher: true }
+    })
+
+    if (!campaign || !ad || !adSpace) {
+      return NextResponse.json(
+        { error: "Invalid tracking data" },
+        { status: 404 }
+      )
+    }
+
+    // Use Enhanced Click Tracker for comprehensive tracking
+    const clickTracker = EnhancedClickTracker.getInstance()
+
+    const trackingResult = await clickTracker.trackClick({
       campaignId: trackingData.campaignId,
       adId: trackingData.adId,
       adSpaceId: trackingData.adSpaceId,
+      publisherId: adSpace.publisherId,
+      advertiserId: campaign.advertiserId,
       ipAddress,
       userAgent,
       referrer,
-      timestamp: new Date(),
-      metadata,
+      destinationUrl: ad.clickUrl,
+      bidAmount: campaign.bidAmount
     })
 
-    return NextResponse.json({ 
+    if (!trackingResult.success) {
+      return NextResponse.json({
+        success: false,
+        error: trackingResult.fraudReason || "Click tracking failed",
+        isFraudulent: trackingResult.isFraudulent
+      }, { status: trackingResult.isFraudulent ? 403 : 500 })
+    }
+
+    return NextResponse.json({
       success: true,
-      clickUrl 
+      clickUrl: ad.clickUrl,
+      trackingId: trackingResult.trackingId,
+      publisherRevenue: trackingResult.publisherRevenue,
+      platformRevenue: trackingResult.platformRevenue
     })
   } catch (error) {
     console.error("Click tracking error:", error)

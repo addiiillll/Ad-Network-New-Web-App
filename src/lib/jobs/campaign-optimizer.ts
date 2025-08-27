@@ -4,6 +4,8 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { AdvertiserPacingService } from "@/lib/pacing/advertiser-pacing"
+import { PublisherPacingService } from "@/lib/pacing/publisher-pacing"
 import { PricingModel, CampaignStatus } from "@prisma/client"
 
 interface CampaignMetrics {
@@ -95,6 +97,14 @@ export class CampaignOptimizer {
 
       // 7. Pause underperforming campaigns
       await this.pauseUnderperformingCampaigns()
+
+      // 8. Run advertiser pacing optimization
+      const advertiserPacing = AdvertiserPacingService.getInstance()
+      await advertiserPacing.runPacingOptimization()
+
+      // 9. Run publisher pacing optimization
+      const publisherPacing = PublisherPacingService.getInstance()
+      await publisherPacing.runPacingOptimization()
 
       console.log("Campaign optimization completed")
 

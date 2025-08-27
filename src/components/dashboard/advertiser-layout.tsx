@@ -15,19 +15,19 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { 
-  BarChart3, 
-  DollarSign, 
-  Megaphone, 
-  Target, 
-  Menu, 
-  Settings, 
+import {
+  BarChart3,
+  DollarSign,
+  Megaphone,
+  Target,
+  Menu,
+  Settings,
   LogOut,
   Home,
   PlusCircle,
   Image,
-  TrendingUp,
-  CreditCard
+  CreditCard,
+  TrendingUp
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -55,6 +55,11 @@ const advertiserNavItems = [
     title: "Analytics",
     href: "/dashboard/advertiser/analytics",
     icon: BarChart3,
+  },
+  {
+    title: "Pacing",
+    href: "/dashboard/advertiser/pacing",
+    icon: TrendingUp,
   },
   {
     title: "Targeting",

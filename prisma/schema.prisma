@@ -25,6 +25,30 @@ enum CampaignStatus {
   CANCELLED
 }
 
+enum PacingStrategy {
+  EVEN          // Spread budget/revenue evenly throughout the period
+  FRONT_LOADED  // Spend/earn more at the beginning
+  BACK_LOADED   // Spend/earn more at the end
+  PERFORMANCE_BASED // Adjust based on performance metrics
+  AGGRESSIVE    // Maximize spend/revenue quickly
+  CONSERVATIVE  // Slow and steady approach
+}
+
+enum BidPacingStrategy {
+  PERFORMANCE_BASED // Adjust bids based on CTR, conversion rate
+  BUDGET_BASED     // Adjust bids based on remaining budget
+  COMPETITION_BASED // Adjust bids based on competition
+  TIME_BASED       // Adjust bids based on time of day/week
+  FIXED            // Keep bids constant
+}
+
+enum AdServingStrategy {
+  REVENUE_OPTIMIZED  // Prioritize highest revenue ads
+  FILL_RATE_OPTIMIZED // Prioritize filling all ad spaces
+  QUALITY_OPTIMIZED   // Prioritize high-quality ads
+  BALANCED           // Balance between revenue and quality
+}
+
 enum AdFormat {
   BANNER
   VIDEO
@@ -101,6 +125,8 @@ model PublisherProfile {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   adSpaces AdSpace[]
+  clickTracking ClickTracking[]
+  publisherPacing PublisherPacing?
 }
 
 model AdvertiserProfile {
@@ -120,6 +146,8 @@ model AdvertiserProfile {
   paymentOrders PaymentOrder[]
   paymentTransactions PaymentTransaction[]
   walletTransactions WalletTransaction[]
+  clickTracking ClickTracking[]
+  advertiserPacing AdvertiserPacing?
 }
 
 model AdSpace {
@@ -136,6 +164,7 @@ model AdSpace {
 
   publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
   adPlacements AdPlacement[]
+  clickTracking ClickTracking[]
 }
 
 model Campaign {
@@ -159,6 +188,7 @@ model Campaign {
   ads Ad[]
   adPlacements AdPlacement[]
   walletTransactions WalletTransaction[]
+  clickTracking ClickTracking[]
 }
 
 model Ad {
@@ -178,6 +208,7 @@ model Ad {
 
   campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   adPlacements AdPlacement[]
+  clickTracking ClickTracking[]
 }
 
 model AdPlacement {
@@ -254,4 +285,124 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+// Click Tracking Model for Fair Bidding
+model ClickTracking {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  trackingId        String   @unique
+  campaignId        String   @db.ObjectId
+  adId              String   @db.ObjectId
+  adSpaceId         String   @db.ObjectId
+  publisherId       String   @db.ObjectId
+  advertiserId      String   @db.ObjectId
+
+  // User identification (for fraud prevention)
+  ipAddress         String
+  userAgent         String?
+  fingerprint       String? // Browser fingerprint
+  sessionId         String?
+
+  // Click details
+  clickedAt         DateTime @default(now())
+  referrer          String?
+  destinationUrl    String
+
+  // Fraud detection
+  isFraudulent      Boolean @default(false)
+  fraudReason       String?
+  isValidated       Boolean @default(false)
+
+  // Billing information
+  bidAmount         Float
+  publisherRevenue  Float
+  platformRevenue   Float
+
+  // Geographic data
+  country           String?
+  region            String?
+  city              String?
+
+  // Device information
+  deviceType        String? // mobile, desktop, tablet
+  browser           String?
+  os                String?
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  campaign    Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  ad          Ad                @relation(fields: [adId], references: [id], onDelete: Cascade)
+  adSpace     AdSpace           @relation(fields: [adSpaceId], references: [id], onDelete: Cascade)
+  publisher   PublisherProfile  @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  advertiser  AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+
+  @@map("click_tracking")
+}
+
+// Advertiser Pacing Configuration
+model AdvertiserPacing {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  advertiserId          String   @unique @db.ObjectId
+
+  // Budget pacing settings
+  dailyBudgetPacing     PacingStrategy @default(EVEN)
+  weeklyBudgetPacing    PacingStrategy @default(EVEN)
+  monthlyBudgetPacing   PacingStrategy @default(EVEN)
+
+  // Bid pacing settings
+  bidPacingStrategy     BidPacingStrategy @default(PERFORMANCE_BASED)
+  maxBidIncrease        Float @default(0.5) // 50% max increase
+  maxBidDecrease        Float @default(0.3) // 30% max decrease
+
+  // Performance thresholds
+  targetCTR             Float @default(2.0) // 2% target CTR
+  targetConversionRate  Float @default(5.0) // 5% target conversion
+  targetCPA             Float? // Target cost per acquisition
+  targetROAS            Float? // Target return on ad spend
+
+  // Pacing controls
+  isActive              Boolean @default(true)
+  lastOptimized         DateTime @default(now())
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  advertiser AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+
+  @@map("advertiser_pacing")
+}
+
+// Publisher Pacing Configuration
+model PublisherPacing {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  publisherId           String   @unique @db.ObjectId
+
+  // Revenue pacing settings
+  dailyRevenuePacing    PacingStrategy @default(EVEN)
+  weeklyRevenuePacing   PacingStrategy @default(EVEN)
+  monthlyRevenuePacing  PacingStrategy @default(EVEN)
+
+  // Ad serving pacing
+  adServingStrategy     AdServingStrategy @default(REVENUE_OPTIMIZED)
+  minFillRate           Float @default(0.8) // 80% minimum fill rate
+  maxAdFrequency        Int @default(3) // Max ads per user per hour
+
+  // Revenue targets
+  dailyRevenueTarget    Float?
+  weeklyRevenueTarget   Float?
+  monthlyRevenueTarget  Float?
+
+  // Quality controls
+  minAdQualityScore     Float @default(0.7) // Minimum ad quality score
+  blockLowPerformingAds Boolean @default(true)
+
+  // Pacing controls
+  isActive              Boolean @default(true)
+  lastOptimized         DateTime @default(now())
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+
+  @@map("publisher_pacing")
 }

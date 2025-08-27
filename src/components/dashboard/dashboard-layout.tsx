@@ -26,7 +26,8 @@ import {
   LogOut,
   Home,
   PlusCircle,
-  Target
+  Target,
+  TrendingUp
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -52,6 +53,11 @@ const publisherNavItems = [
     title: "Analytics",
     href: "/dashboard/publisher/analytics",
     icon: BarChart3,
+  },
+  {
+    title: "Pacing",
+    href: "/dashboard/publisher/pacing",
+    icon: TrendingUp,
   },
   {
     title: "Ad Spaces",
