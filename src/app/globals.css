@@ -62,18 +62,18 @@
   --popover: oklch(0.1797 0.0043 308.1928);
   --popover-foreground: oklch(0.8109 0 0);
   --primary: oklch(0.65 0.25 260);
-  --primary-foreground: oklch(0.1797 0.0043 308.1928);
+  --primary-foreground: oklch(100% 0.00011 271.152);
   --secondary: oklch(0.7 0.2 280);
   --secondary-foreground: oklch(0.1797 0.0043 308.1928);
   --muted: oklch(0.252 0 0);
-  --muted-foreground: oklch(0.6268 0 0);
+  --muted-foreground: oklch(69.611% 0.00465 16.332);
   --accent: oklch(0.3211 0 0);
   --accent-foreground: oklch(0.8109 0 0);
   --destructive: oklch(0.594 0.0443 196.0233);
   --destructive-foreground: oklch(0.1797 0.0043 308.1928);
   --border: oklch(0.252 0 0);
   --input: oklch(0.252 0 0);
-  --ring: oklch(0.7214 0.1337 49.9802);
+  --ring: oklch(56.166% 0.03214 51.44);
   --chart-1: oklch(0.594 0.0443 196.0233);
   --chart-2: oklch(0.7214 0.1337 49.9802);
   --chart-3: oklch(0.8721 0.0864 68.5474);
@@ -167,13 +167,13 @@ body {
 
 /* Added custom text selection styling with orange background and dark text */
 ::selection {
-  background-color: #6366f1;
-  color: #ffffff;
+  background-color: #e78a53;
+  color: #121113;
 }
 
 ::-moz-selection {
-  background-color: #6366f1;
-  color: #ffffff;
+  background-color: #e78a53;
+  color: #121113;
 }
 
 @layer base {
