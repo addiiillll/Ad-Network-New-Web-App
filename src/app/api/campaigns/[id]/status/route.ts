@@ -10,9 +10,10 @@ const statusUpdateSchema = z.object({
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
     
     if (!session?.user) {
@@ -28,7 +29,7 @@ export async function PATCH(
 
     // Get the campaign and verify ownership
     const campaign = await prisma.campaign.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         advertiser: {
           include: {
@@ -76,7 +77,7 @@ export async function PATCH(
 
     // Update campaign status
     const updatedCampaign = await prisma.campaign.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         status,
         updatedAt: new Date(),
@@ -108,7 +109,7 @@ export async function PATCH(
     })
 
     // Log status change for analytics
-    console.log(`Campaign ${params.id} status changed from ${campaign.status} to ${status}`)
+    console.log(`Campaign ${id} status changed from ${campaign.status} to ${status}`)
 
     // In a real implementation, you might:
     // 1. Send notifications to relevant parties
@@ -200,9 +201,10 @@ async function validateCampaignForActivation(campaign: any): Promise<{ valid: bo
 // GET endpoint to retrieve campaign status and metrics
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
     
     if (!session?.user) {
@@ -213,7 +215,7 @@ export async function GET(
     }
 
     const campaign = await prisma.campaign.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         advertiser: {
           include: {

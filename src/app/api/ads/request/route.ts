@@ -109,10 +109,10 @@ export async function POST(request: NextRequest) {
     const bidResponse = await biddingEngine.processBidRequest(bidRequest)
 
     // 5. Check frequency cap if we have a winning ad
-    if (bidResponse.success && bidResponse.ad && bidResponse.campaignId) {
+    if (bidResponse.success && bidResponse.ad) {
       const frequencyManager = FrequencyManager.getInstance()
       const frequencyCheck = await frequencyManager.checkFrequency({
-        campaignId: bidResponse.campaignId,
+        campaignId: bidResponse.ad.campaignId,
         adId: bidResponse.ad.id,
         adSpaceId: validatedData.adSpaceId,
         ipAddress,

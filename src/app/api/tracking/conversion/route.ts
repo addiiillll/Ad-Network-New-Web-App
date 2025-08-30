@@ -218,7 +218,7 @@ async function recordConversion(data: ConversionData): Promise<void> {
 
       // Broadcast real-time update
       try {
-        const { broadcastUpdate } = await import("@/app/api/realtime/dashboard/route")
+        const { broadcastUpdate } = await import("@/lib/realtime/broadcast")
         broadcastUpdate({
           type: "conversion",
           campaignId: data.campaignId,

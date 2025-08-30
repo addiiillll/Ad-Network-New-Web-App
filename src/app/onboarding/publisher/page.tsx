@@ -62,6 +62,7 @@ export default function PublisherOnboardingPage() {
     category: "",
     monthlyTraffic: "",
     region: "",
+    primaryRegion: "",
   })
 
   useEffect(() => {

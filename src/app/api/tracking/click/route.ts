@@ -315,7 +315,7 @@ async function recordClick(data: ClickData): Promise<string> {
 
       // Broadcast real-time update
       try {
-        const { broadcastUpdate } = await import("@/app/api/realtime/dashboard/route")
+        const { broadcastUpdate } = await import("@/lib/realtime/broadcast")
         broadcastUpdate({
           type: "click",
           campaignId: data.campaignId,

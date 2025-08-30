@@ -82,7 +82,7 @@ export default function CreateCampaignPage() {
     frequencyPeriod: "DAILY",
   })
 
-  const handleInputChange = (field: keyof (CampaignCreateData & { adFormat: AdFormat }), value: any) => {
+  const handleInputChange = (field: keyof (CampaignCreateData & { adFormat: AdFormat; frequencyCap: number; frequencyPeriod: string }), value: any) => {
     setCampaignData(prev => ({ ...prev, [field]: value }))
   }
 

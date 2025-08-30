@@ -51,6 +51,7 @@ export default function AdvertiserOnboardingPage() {
     description: "",
     industry: "",
     budget: "",
+    monthlyBudget: "",
   })
 
   useEffect(() => {

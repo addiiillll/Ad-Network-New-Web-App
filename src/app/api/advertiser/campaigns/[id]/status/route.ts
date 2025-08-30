@@ -12,9 +12,10 @@ const statusUpdateSchema = z.object({
 // PUT /api/advertiser/campaigns/[id]/status - Update campaign status
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -36,7 +37,7 @@ export async function PUT(
 
     // Get campaign and verify ownership
     const campaign = await prisma.campaign.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         advertiser: {
           include: {
@@ -135,7 +136,7 @@ export async function PUT(
 
     // Update campaign status
     const updatedCampaign = await prisma.campaign.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         status: newStatus as CampaignStatus,
         updatedAt: new Date(),

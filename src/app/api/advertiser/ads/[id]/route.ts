@@ -20,9 +20,10 @@ const adUpdateSchema = z.object({
 // GET /api/advertiser/ads/[id] - Get specific ad details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -41,7 +42,7 @@ export async function GET(
 
     // Get ad with full details
     const ad = await prisma.ad.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         campaign: {
           include: {
@@ -142,9 +143,10 @@ export async function GET(
 // PUT /api/advertiser/ads/[id] - Update ad
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -166,7 +168,7 @@ export async function PUT(
 
     // Get ad and verify ownership
     const ad = await prisma.ad.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         campaign: {
           include: {
@@ -213,7 +215,7 @@ export async function PUT(
 
     // Update ad
     const updatedAd = await prisma.ad.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         ...(validatedData.title && { title: validatedData.title }),
         ...(validatedData.description !== undefined && { description: validatedData.description }),
@@ -265,9 +267,10 @@ export async function PUT(
 // DELETE /api/advertiser/ads/[id] - Delete ad
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -286,7 +289,7 @@ export async function DELETE(
 
     // Get ad and verify ownership
     const ad = await prisma.ad.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         campaign: {
           include: {
@@ -325,7 +328,7 @@ export async function DELETE(
 
     // Delete ad (this will cascade delete placements)
     await prisma.ad.delete({
-      where: { id: params.id },
+      where: { id },
     })
 
     return NextResponse.json({

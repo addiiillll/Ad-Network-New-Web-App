@@ -2,28 +2,7 @@ import { NextRequest } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-
-// Store active connections
-const connections = new Map<string, ReadableStreamDefaultController>()
-
-// Broadcast update to all connected clients
-export function broadcastUpdate(update: any) {
-  const message = JSON.stringify({
-    type: "broadcast_update",
-    data: update,
-    timestamp: new Date().toISOString()
-  })
-
-  connections.forEach((controller, connectionId) => {
-    try {
-      controller.enqueue(`data: ${message}\n\n`)
-    } catch (error) {
-      console.error(`Failed to send update to connection ${connectionId}:`, error)
-      // Remove dead connection
-      connections.delete(connectionId)
-    }
-  })
-}
+import { addConnection, removeConnection } from "@/lib/realtime/broadcast"
 
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions)
@@ -39,7 +18,7 @@ export async function GET(request: NextRequest) {
   const stream = new ReadableStream({
     start(controller) {
       const connectionId = `${session.user.id}_${Date.now()}`
-      connections.set(connectionId, controller)
+      addConnection(connectionId, controller)
 
       // Send initial connection message
       controller.enqueue(`data: ${JSON.stringify({
@@ -63,7 +42,7 @@ export async function GET(request: NextRequest) {
       // Clean up on close
       request.signal.addEventListener("abort", () => {
         clearInterval(interval)
-        connections.delete(connectionId)
+        removeConnection(connectionId)
         try {
           controller.close()
         } catch (error) {

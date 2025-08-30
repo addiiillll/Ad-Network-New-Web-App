@@ -232,7 +232,7 @@ async function recordImpression(data: ImpressionData): Promise<void> {
 
       // Broadcast real-time update
       try {
-        const { broadcastUpdate } = await import("@/app/api/realtime/dashboard/route")
+        const { broadcastUpdate } = await import("@/lib/realtime/broadcast")
         broadcastUpdate({
           type: "impression",
           campaignId: data.campaignId,

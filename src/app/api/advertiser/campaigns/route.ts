@@ -16,6 +16,8 @@ const campaignCreateSchema = z.object({
   targetCategories: z.array(z.string()).min(1, "At least one target category is required"),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
+  frequencyCap: z.number().min(1).max(50).optional(),
+  frequencyPeriod: z.enum(["DAILY", "WEEKLY", "CAMPAIGN"]).optional(),
 })
 
 // GET /api/advertiser/campaigns - List all campaigns for the advertiser

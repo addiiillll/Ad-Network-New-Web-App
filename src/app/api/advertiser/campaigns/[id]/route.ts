@@ -21,9 +21,10 @@ const campaignUpdateSchema = z.object({
 // GET /api/advertiser/campaigns/[id] - Get specific campaign details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -42,7 +43,7 @@ export async function GET(
 
     // Get campaign with full details
     const campaign = await prisma.campaign.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         advertiser: {
           include: {
@@ -163,9 +164,10 @@ export async function GET(
 // PUT /api/advertiser/campaigns/[id] - Update campaign
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -187,7 +189,7 @@ export async function PUT(
 
     // Get campaign and verify ownership
     const campaign = await prisma.campaign.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         advertiser: {
           include: {
@@ -222,7 +224,7 @@ export async function PUT(
 
     // Update campaign
     const updatedCampaign = await prisma.campaign.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         ...(validatedData.name && { name: validatedData.name }),
         ...(validatedData.description !== undefined && { description: validatedData.description }),
@@ -262,9 +264,10 @@ export async function PUT(
 // DELETE /api/advertiser/campaigns/[id] - Delete campaign
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id) {
@@ -283,7 +286,7 @@ export async function DELETE(
 
     // Get campaign and verify ownership
     const campaign = await prisma.campaign.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         advertiser: {
           include: {
@@ -318,7 +321,7 @@ export async function DELETE(
 
     // Delete campaign (this will cascade delete ads and placements)
     await prisma.campaign.delete({
-      where: { id: params.id },
+      where: { id },
     })
 
     return NextResponse.json({
