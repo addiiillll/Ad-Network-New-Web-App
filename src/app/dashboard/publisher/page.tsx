@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { DashboardLayout } from "@/components/dashboard/dashboard-layout"
+
 import { 
   DollarSign, 
   Eye, 
@@ -141,8 +141,7 @@ export default function PublisherDashboardPage() {
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
@@ -313,7 +312,6 @@ export default function PublisherDashboardPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    </DashboardLayout>
+    </div>
   )
 }

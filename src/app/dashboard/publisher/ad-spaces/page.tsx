@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
-import { DashboardLayout } from "@/components/dashboard/dashboard-layout"
+
 import {
   Plus,
   Edit,
@@ -242,8 +242,7 @@ export default function AdSpacesPage() {
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -366,7 +365,7 @@ export default function AdSpacesPage() {
                   Create Ad Space
                 </Button>
               </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+              <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
                 <DialogTitle>Create New Ad Space</DialogTitle>
                 <DialogDescription>
@@ -435,8 +434,9 @@ export default function AdSpacesPage() {
                   Create Ad Space
                 </Button>
               </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         {/* Ad Spaces Table */}
@@ -557,8 +557,6 @@ export default function AdSpacesPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
-      </div>
-    </DashboardLayout>
+    </div>
   )
 }

@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { DashboardLayout } from "@/components/dashboard/dashboard-layout"
+
 import { 
   User, 
   Globe, 
@@ -153,20 +153,17 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-            <p>Loading settings...</p>
-          </div>
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Loading settings...</p>
         </div>
-      </DashboardLayout>
+      </div>
     )
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
@@ -510,7 +507,6 @@ export default function SettingsPage() {
             Save Changes
           </Button>
         </div>
-      </div>
-    </DashboardLayout>
+    </div>
   )
 }

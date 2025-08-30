@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
+
 import {
   DollarSign,
   Eye,
@@ -103,8 +103,7 @@ export default function AdvertiserDashboardPage() {
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
@@ -356,7 +355,6 @@ export default function AdvertiserDashboardPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
-    </AdvertiserLayout>
+    </div>
   )
 }

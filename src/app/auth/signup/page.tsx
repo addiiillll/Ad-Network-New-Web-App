@@ -1,15 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Loader2, Users, Megaphone } from "lucide-react"
+import { Loader2, Users, Megaphone, ArrowLeft, Zap, Eye, EyeOff, Sparkles } from "lucide-react"
 import { toast } from "sonner"
 import { UserRole } from "@prisma/client"
 
@@ -23,7 +23,18 @@ export default function SignUpPage() {
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    setMounted(true)
+    // Set dark theme
+    const root = window.document.documentElement
+    root.classList.remove("light", "system")
+    root.classList.add("dark")
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -83,119 +94,237 @@ export default function SignUpPage() {
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
+  if (!mounted) {
+    return null
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center">Create Account</CardTitle>
-          <CardDescription className="text-center">
-            Join our ad network platform
-          </CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Enter your full name"
-                value={formData.name}
-                onChange={(e) => handleInputChange("name", e.target.value)}
-                required
-                disabled={isLoading}
-              />
-            </div>
+    <div className="min-h-screen w-full relative">
+      {/* Back to Home Button */}
+      <div className="absolute top-6 left-6 z-50">
+        <Link href="/">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-white/70 hover:text-white transition-colors backdrop-blur-sm bg-white/5 border border-white/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Home
+          </Button>
+        </Link>
+      </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={(e) => handleInputChange("email", e.target.value)}
-                required
-                disabled={isLoading}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Create a password (min 8 characters)"
-                value={formData.password}
-                onChange={(e) => handleInputChange("password", e.target.value)}
-                required
-                disabled={isLoading}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
-                required
-                disabled={isLoading}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <Label>I am a:</Label>
-              <RadioGroup
-                value={formData.role}
-                onValueChange={(value) => handleInputChange("role", value)}
-                className="grid grid-cols-1 gap-4"
+      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-lg"
+        >
+          {/* Glassmorphism Card */}
+          <div className="bg-black/20 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl p-8">
+            {/* Header */}
+            <div className="text-center mb-8">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="mb-4"
               >
-                <div className="flex items-center space-x-3 border rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  <RadioGroupItem value="PUBLISHER" id="publisher" />
-                  <div className="flex items-center space-x-3">
-                    <Users className="h-5 w-5 text-blue-500" />
-                    <div>
-                      <Label htmlFor="publisher" className="font-medium">Publisher</Label>
-                      <p className="text-sm text-gray-500">I own websites and want to monetize them</p>
-                    </div>
+                <h1 className="text-3xl font-bold text-white">Join Our Network</h1>
+                <p className="text-white/70 mt-2">
+                  Create your account and start earning or advertising today
+                </p>
+              </motion.div>
+            </div>
+            {/* Form */}
+            <motion.form
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              onSubmit={handleSubmit}
+              className="space-y-6"
+            >
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Alert variant="destructive" className="bg-destructive/10 border-destructive/20">
+                    <AlertDescription className="text-destructive">{error}</AlertDescription>
+                  </Alert>
+                </motion.div>
+              )}
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name" className="text-white font-medium">
+                    Full Name
+                  </Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    placeholder="Enter your full name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange("name", e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="bg-white/5 border-white/20 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 text-white placeholder:text-white/50"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-foreground font-medium">
+                    Email Address
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange("email", e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="password" className="text-foreground font-medium">
+                    Password
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Create a password (min 8 characters)"
+                      value={formData.password}
+                      onChange={(e) => handleInputChange("password", e.target.value)}
+                      required
+                      disabled={isLoading}
+                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center space-x-3 border rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  <RadioGroupItem value="ADVERTISER" id="advertiser" />
-                  <div className="flex items-center space-x-3">
-                    <Megaphone className="h-5 w-5 text-green-500" />
-                    <div>
-                      <Label htmlFor="advertiser" className="font-medium">Advertiser</Label>
-                      <p className="text-sm text-gray-500">I want to run ads on websites</p>
-                    </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword" className="text-foreground font-medium">
+                    Confirm Password
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="confirmPassword"
+                      type={showConfirmPassword ? "text" : "password"}
+                      placeholder="Confirm your password"
+                      value={formData.confirmPassword}
+                      onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+                      required
+                      disabled={isLoading}
+                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
-              </RadioGroup>
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4">
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Account
-            </Button>
-            <div className="text-center text-sm">
-              Already have an account?{" "}
-              <Link href="/auth/signin" className="text-primary hover:underline">
-                Sign in
-              </Link>
-            </div>
-          </CardFooter>
-        </form>
-      </Card>
+
+                <div className="space-y-3">
+                  <Label className="text-foreground font-medium">I am a:</Label>
+                  <RadioGroup
+                    value={formData.role}
+                    onValueChange={(value) => handleInputChange("role", value)}
+                    className="grid grid-cols-1 gap-3"
+                  >
+                    <motion.div
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="flex items-center space-x-3 bg-background/30 border border-border/50 rounded-xl p-4 hover:bg-background/50 hover:border-primary/30 transition-all duration-200 cursor-pointer"
+                    >
+                      <RadioGroupItem value="PUBLISHER" id="publisher" className="border-border/50" />
+                      <div className="flex items-center space-x-3 flex-1">
+                        <div className="flex items-center justify-center w-10 h-10 bg-blue-500/10 rounded-lg">
+                          <Users className="h-5 w-5 text-blue-400" />
+                        </div>
+                        <div className="flex-1">
+                          <Label htmlFor="publisher" className="font-semibold text-foreground cursor-pointer">
+                            Publisher
+                          </Label>
+                          <p className="text-sm text-muted-foreground">
+                            I own websites and want to monetize them
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+
+                    <motion.div
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="flex items-center space-x-3 bg-background/30 border border-border/50 rounded-xl p-4 hover:bg-background/50 hover:border-primary/30 transition-all duration-200 cursor-pointer"
+                    >
+                      <RadioGroupItem value="ADVERTISER" id="advertiser" className="border-border/50" />
+                      <div className="flex items-center space-x-3 flex-1">
+                        <div className="flex items-center justify-center w-10 h-10 bg-green-500/10 rounded-lg">
+                          <Megaphone className="h-5 w-5 text-green-400" />
+                        </div>
+                        <div className="flex-1">
+                          <Label htmlFor="advertiser" className="font-semibold text-foreground cursor-pointer">
+                            Advertiser
+                          </Label>
+                          <p className="text-sm text-muted-foreground">
+                            I want to run ads on websites
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </RadioGroup>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-gradient-to-b from-primary to-primary/80 text-primary-foreground shadow-[0px_2px_0px_0px_rgba(255,255,255,0.3)_inset] hover:-translate-y-0.5 transition-all duration-200 font-semibold py-6"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating Account...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Create Account
+                  </>
+                )}
+              </Button>
+
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground">
+                  Already have an account?{" "}
+                  <Link
+                    href="/auth/signin"
+                    className="text-primary hover:text-primary/80 font-medium transition-colors"
+                  >
+                    Sign in here
+                  </Link>
+                </p>
+              </div>
+            </motion.form>
+          </div>
+        </motion.div>
+      </div>
     </div>
   )
 }
