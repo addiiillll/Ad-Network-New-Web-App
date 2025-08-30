@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { signIn, getSession } from "next-auth/react"
+import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { motion } from "framer-motion"
@@ -45,25 +45,9 @@ export default function SignInPage() {
         setError("Invalid email or password")
         toast.error("Invalid email or password")
       } else {
-        // Get the updated session to check user role and onboarding status
-        const session = await getSession()
-
-        if (session?.user) {
-          if (!session.user.isOnboarded) {
-            // Redirect to onboarding based on role
-            if (session.user.role === "PUBLISHER") {
-              router.push("/onboarding/publisher")
-            } else if (session.user.role === "ADVERTISER") {
-              router.push("/onboarding/advertiser")
-            } else {
-              router.push("/dashboard")
-            }
-          } else {
-            // User is already onboarded, redirect to dashboard
-            router.push("/dashboard")
-          }
-          toast.success("Signed in successfully!")
-        }
+        toast.success("Signed in successfully!")
+        // Let the middleware handle the redirect based on onboarding status
+        router.push("/dashboard")
       }
     } catch (error) {
       setError("An error occurred. Please try again.")

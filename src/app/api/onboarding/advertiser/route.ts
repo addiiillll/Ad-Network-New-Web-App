@@ -9,7 +9,7 @@ const advertiserOnboardingSchema = z.object({
   website: z.string().url("Invalid website URL").optional().or(z.literal("")),
   description: z.string().optional(),
   industry: z.string().min(1, "Industry is required"),
-  budget: z.string().min(1, "Budget range is required"),
+  monthlyBudget: z.string().min(1, "Monthly budget is required"),
 })
 
 export async function POST(request: NextRequest) {
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
         website: validatedData.website || null,
         description: validatedData.description,
         industry: validatedData.industry,
-        budget: parseFloat(validatedData.budget),
+        budget: parseFloat(validatedData.monthlyBudget),
       },
     })
 

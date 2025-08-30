@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { signIn } from "next-auth/react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
@@ -80,8 +81,29 @@ export default function SignUpPage() {
         throw new Error(data.message || "Registration failed")
       }
 
-      toast.success("Account created successfully! Please sign in.")
-      router.push("/auth/signin")
+      // Automatically sign in the user after successful registration
+      const signInResult = await signIn("credentials", {
+        email: formData.email,
+        password: formData.password,
+        redirect: false,
+      })
+
+      if (signInResult?.error) {
+        toast.error("Registration successful but sign in failed. Please sign in manually.")
+        router.push("/auth/signin")
+        return
+      }
+
+      toast.success("Account created successfully! Redirecting to onboarding...")
+      
+      // Redirect to appropriate onboarding based on role
+      if (formData.role === "PUBLISHER") {
+        router.push("/onboarding/publisher")
+      } else if (formData.role === "ADVERTISER") {
+        router.push("/onboarding/advertiser")
+      } else {
+        router.push("/dashboard")
+      }
     } catch (error: any) {
       setError(error.message || "An error occurred. Please try again.")
       toast.error(error.message || "Registration failed")
@@ -175,7 +197,7 @@ export default function SignUpPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-foreground font-medium">
+                  <Label htmlFor="email" className="text-white font-medium">
                     Email Address
                   </Label>
                   <Input
@@ -186,12 +208,12 @@ export default function SignUpPage() {
                     onChange={(e) => handleInputChange("email", e.target.value)}
                     required
                     disabled={isLoading}
-                    className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
+                    className="bg-white/5 border-white/20 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 text-white placeholder:text-white/50"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-foreground font-medium">
+                  <Label htmlFor="password" className="text-white font-medium">
                     Password
                   </Label>
                   <div className="relative">
@@ -203,12 +225,12 @@ export default function SignUpPage() {
                       onChange={(e) => handleInputChange("password", e.target.value)}
                       required
                       disabled={isLoading}
-                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 pr-10"
+                      className="bg-white/5 border-white/20 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 pr-10 text-white placeholder:text-white/50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -216,7 +238,7 @@ export default function SignUpPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-foreground font-medium">
+                  <Label htmlFor="confirmPassword" className="text-white font-medium">
                     Confirm Password
                   </Label>
                   <div className="relative">
@@ -228,12 +250,12 @@ export default function SignUpPage() {
                       onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
                       required
                       disabled={isLoading}
-                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 pr-10"
+                      className="bg-white/5 border-white/20 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 pr-10 text-white placeholder:text-white/50"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
                     >
                       {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -241,7 +263,7 @@ export default function SignUpPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="text-foreground font-medium">I am a:</Label>
+                  <Label className="text-white font-medium">I am a:</Label>
                   <RadioGroup
                     value={formData.role}
                     onValueChange={(value) => handleInputChange("role", value)}
@@ -250,18 +272,18 @@ export default function SignUpPage() {
                     <motion.div
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      className="flex items-center space-x-3 bg-background/30 border border-border/50 rounded-xl p-4 hover:bg-background/50 hover:border-primary/30 transition-all duration-200 cursor-pointer"
+                      className="flex items-center space-x-3 bg-white/5 border border-white/20 rounded-xl p-4 hover:bg-white/10 hover:border-primary/30 transition-all duration-200 cursor-pointer"
                     >
-                      <RadioGroupItem value="PUBLISHER" id="publisher" className="border-border/50" />
+                      <RadioGroupItem value="PUBLISHER" id="publisher" className="border-white/30 text-white" />
                       <div className="flex items-center space-x-3 flex-1">
                         <div className="flex items-center justify-center w-10 h-10 bg-blue-500/10 rounded-lg">
                           <Users className="h-5 w-5 text-blue-400" />
                         </div>
                         <div className="flex-1">
-                          <Label htmlFor="publisher" className="font-semibold text-foreground cursor-pointer">
+                          <Label htmlFor="publisher" className="font-semibold text-white cursor-pointer">
                             Publisher
                           </Label>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-white/70">
                             I own websites and want to monetize them
                           </p>
                         </div>
@@ -271,18 +293,18 @@ export default function SignUpPage() {
                     <motion.div
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      className="flex items-center space-x-3 bg-background/30 border border-border/50 rounded-xl p-4 hover:bg-background/50 hover:border-primary/30 transition-all duration-200 cursor-pointer"
+                      className="flex items-center space-x-3 bg-white/5 border border-white/20 rounded-xl p-4 hover:bg-white/10 hover:border-primary/30 transition-all duration-200 cursor-pointer"
                     >
-                      <RadioGroupItem value="ADVERTISER" id="advertiser" className="border-border/50" />
+                      <RadioGroupItem value="ADVERTISER" id="advertiser" className="border-white/30 text-white" />
                       <div className="flex items-center space-x-3 flex-1">
                         <div className="flex items-center justify-center w-10 h-10 bg-green-500/10 rounded-lg">
                           <Megaphone className="h-5 w-5 text-green-400" />
                         </div>
                         <div className="flex-1">
-                          <Label htmlFor="advertiser" className="font-semibold text-foreground cursor-pointer">
+                          <Label htmlFor="advertiser" className="font-semibold text-white cursor-pointer">
                             Advertiser
                           </Label>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-white/70">
                             I want to run ads on websites
                           </p>
                         </div>
@@ -311,7 +333,7 @@ export default function SignUpPage() {
               </Button>
 
               <div className="text-center">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-white/70">
                   Already have an account?{" "}
                   <Link
                     href="/auth/signin"

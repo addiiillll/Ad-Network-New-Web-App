@@ -11,7 +11,7 @@ const publisherOnboardingSchema = z.object({
   description: z.string().optional(),
   category: z.string().min(1, "Category is required"),
   monthlyTraffic: z.string().min(1, "Monthly traffic is required"),
-  region: z.string().min(1, "Region is required"),
+  primaryRegion: z.string().min(1, "Primary region is required"),
 })
 
 export async function POST(request: NextRequest) {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
         description: validatedData.description,
         category: validatedData.category,
         monthlyTraffic: parseInt(validatedData.monthlyTraffic),
-        region: validatedData.region,
+        region: validatedData.primaryRegion,
         apiKey,
         apiSecret: encryptedSecret,
       },
