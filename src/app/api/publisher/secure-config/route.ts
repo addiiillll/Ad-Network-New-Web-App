@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
     const successResponse = NextResponse.json({
       success: true,
       config: {
-        apiUrl: process.env.NEXTAUTH_URL || 'http://localhost:3000',
+        apiUrl: 'https://ad-network-new-web-app.vercel.app',
         adSpaces: publisher.adSpaces,
         refreshInterval: 30000,
         debug: process.env.NODE_ENV === 'development'

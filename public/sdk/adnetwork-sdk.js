@@ -131,7 +131,7 @@
         }
       } catch (error) {
         this.log('error', `Failed to load ad: ${error.message}`);
-        this.showError(element);
+        this.showError(element || document.getElementById(container));
         return false;
       }
     }
