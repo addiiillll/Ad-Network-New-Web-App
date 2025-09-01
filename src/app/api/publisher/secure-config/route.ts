@@ -1,59 +1,50 @@
-import { NextRequest, NextResponse } from "next/server"
-import { getServerSession } from "next-auth/next"
-import { authOptions } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
 
-// GET /api/publisher/secure-config - Get API secret for signature generation
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
+    const { searchParams } = new URL(request.url);
+    const apiKey = searchParams.get('apiKey');
 
-    if (!session?.user?.id) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
+    if (!apiKey) {
+      return NextResponse.json({ error: 'API key required' }, { status: 400 });
     }
 
-    if (session.user.role !== "PUBLISHER") {
-      return NextResponse.json(
-        { message: "Only publishers can access this endpoint" },
-        { status: 403 }
-      )
+    // Find publisher by API key
+    const publisher = await prisma.publisherProfile.findUnique({
+      where: { apiKey },
+      include: {
+        adSpaces: {
+          where: { status: 'ACTIVE' },
+          select: {
+            id: true,
+            name: true,
+            format: true,
+            width: true,
+            height: true,
+            position: true
+          }
+        }
+      }
+    });
+
+    if (!publisher) {
+      return NextResponse.json({ error: 'Invalid API key' }, { status: 401 });
     }
 
-    // Get publisher profile
-    const publisherProfile = await prisma.publisherProfile.findUnique({
-      where: { userId: session.user.id },
-      select: {
-        apiKey: true,
-        apiSecret: true,
-        isVerified: true,
-      },
-    })
-
-    if (!publisherProfile) {
-      return NextResponse.json(
-        { message: "Publisher profile not found" },
-        { status: 404 }
-      )
-    }
-
-    if (!publisherProfile.isVerified) {
-      return NextResponse.json(
-        { message: "Domain verification required" },
-        { status: 403 }
-      )
-    }
-
-    // Return API credentials (secret should only be used for signature generation)
+    // Return secure configuration
     return NextResponse.json({
-      apiKey: publisherProfile.apiKey,
-      apiSecret: publisherProfile.apiSecret,
-      note: "Keep API secret secure. Only use for signature generation."
-    })
+      success: true,
+      config: {
+        apiUrl: process.env.NEXTAUTH_URL || 'http://localhost:3000',
+        adSpaces: publisher.adSpaces,
+        refreshInterval: 30000,
+        debug: process.env.NODE_ENV === 'development'
+      }
+    });
+
   } catch (error) {
-    console.error("Secure config error:", error)
-    return NextResponse.json(
-      { message: "Internal server error" },
-      { status: 500 }
-    )
+    console.error('Secure config error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -34,7 +34,7 @@
      * Initialize the SDK with configuration
      * @param {Object} options - Configuration options
      */
-    init(options = {}) {
+    async init(options = {}) {
       this.config = { ...this.config, ...options };
       
       if (!this.config.apiKey) {
@@ -42,14 +42,41 @@
         return false;
       }
 
+      // Load secure configuration
+      try {
+        await this.loadSecureConfig();
+      } catch (error) {
+        this.log('error', `Failed to load config: ${error.message}`);
+        return false;
+      }
+
       this.log('info', `AdNetwork SDK v${SDK_VERSION} initialized`);
       
-      // Auto-discover ad containers if container option is provided
       if (options.container) {
         this.loadAd(options.container, options);
       }
 
       return true;
+    }
+
+    async loadSecureConfig() {
+      const response = await fetch(`${this.config.apiUrl}/publisher/secure-config?apiKey=${this.config.apiKey}`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Config failed');
+      }
+
+      this.config = {
+        ...this.config,
+        ...data.config,
+        apiUrl: data.config.apiUrl + '/api'
+      };
     }
 
     /**
@@ -527,7 +554,7 @@
 
   // Expose public API
   window.AdNetwork = {
-    init: (options) => sdk.init(options),
+    init: async (options) => await sdk.init(options),
     loadAd: (container, options) => sdk.loadAd(container, options),
     refreshAll: () => sdk.refreshAll(),
     destroy: () => sdk.destroy(),
