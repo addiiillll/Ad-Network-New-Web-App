@@ -75,7 +75,7 @@
       this.config = {
         ...this.config,
         ...data.config,
-        apiUrl: data.config.apiUrl + '/api'
+        apiUrl: (data.config.apiUrl || 'https://ad-network-new-web-app.vercel.app') + '/api'
       };
     }
 

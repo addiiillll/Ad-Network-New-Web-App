@@ -141,7 +141,7 @@ export default function ApiKeysPage() {
   const adFormat = selectedAdSpaceData?.format || 'BANNER'
 
   const integrationCode = hasAdSpaces ? `<!-- Add this to your website's <head> section -->
-<script src="https://ad-network-new-web-app.vercel.app/sdk.js"></script>
+<script src="https://ad-network-new-web-app.vercel.app/sdk/adnetwork-sdk.js"></script>
 
 <!-- Add this where you want to display ads -->
 <div id="ad-container" style="width: ${adWidth}px; height: ${adHeight}px;"></div>
@@ -151,15 +151,15 @@ export default function ApiKeysPage() {
   AdNetwork.init({
     apiKey: '${apiKey}',
     debug: true // Remove in production
-  });
-
-  // Load ad with specific ad space
-  AdNetwork.loadAd('ad-container', {
-    adSpaceId: '${adSpaceId}',
-    format: '${adFormat}',
-    width: ${adWidth},
-    height: ${adHeight},
-    position: '${selectedAdSpaceData?.position || 'header'}'
+  }).then(() => {
+    // Load ad with specific ad space
+    AdNetwork.loadAd('ad-container', {
+      adSpaceId: '${adSpaceId}',
+      format: '${adFormat}',
+      width: ${adWidth},
+      height: ${adHeight},
+      position: '${selectedAdSpaceData?.position || 'header'}'
+    });
   });
 </script>` : `<!-- You need to create ad spaces first! -->
 <!-- Go to Ad Spaces page to create your first ad space -->
@@ -174,22 +174,24 @@ function AdComponent() {
   useEffect(() => {
     // Load the Ad Network SDK
     const script = document.createElement('script');
-    script.src = 'https://ad-network-new-web-app.vercel.app/sdk.js';
-    script.onload = () => {
+    script.src = 'https://ad-network-new-web-app.vercel.app/sdk/adnetwork-sdk.js';
+    script.onload = async () => {
       // Initialize SDK
-      window.AdNetwork.init({
+      const success = await window.AdNetwork.init({
         apiKey: '${apiKey}',
         debug: true // Remove in production
       });
 
-      // Load ad with specific ad space
-      window.AdNetwork.loadAd('react-ad-container', {
-        adSpaceId: '${adSpaceId}',
-        format: '${adFormat}',
-        width: ${adWidth},
-        height: ${adHeight},
-        position: '${selectedAdSpaceData?.position || 'header'}'
-      });
+      if (success) {
+        // Load ad with specific ad space
+        window.AdNetwork.loadAd('react-ad-container', {
+          adSpaceId: '${adSpaceId}',
+          format: '${adFormat}',
+          width: ${adWidth},
+          height: ${adHeight},
+          position: '${selectedAdSpaceData?.position || 'header'}'
+        });
+      }
     };
     document.head.appendChild(script);
 

@@ -32,30 +32,21 @@ export default function IntegrationGuide({ adSpace, apiKey }: IntegrationGuidePr
 // Load Ad Network SDK
 (function() {
   var script = document.createElement('script');
-  script.src = '${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/sdk/adnetwork-sdk.js';
+  script.src = 'https://ad-network-new-web-app.vercel.app/sdk/adnetwork-sdk.js';
   script.onload = function() {
-    // Fetch secure config from your server
-    fetch('/api/publisher/secure-config', {
-      credentials: 'include' // Include session cookies
-    })
-    .then(response => response.json())
-    .then(config => {
-      AdNetwork.init({
-        apiKey: config.apiKey,
-        apiSecret: config.apiSecret, // Used for signature generation
-        debug: false // Set to true for testing
-      });
-      
-      AdNetwork.loadAd('adspace-${adSpace.id}', {
-        adSpaceId: '${adSpace.id}',
-        format: '${adSpace.format}',
-        width: ${adSpace.width},
-        height: ${adSpace.height},
-        position: '${adSpace.position}'
-      });
-    })
-    .catch(error => {
-      console.error('Failed to load ad config:', error);
+    AdNetwork.init({
+      apiKey: '${apiKey}',
+      debug: false
+    }).then(function(success) {
+      if (success) {
+        AdNetwork.loadAd('adspace-${adSpace.id}', {
+          adSpaceId: '${adSpace.id}',
+          format: '${adSpace.format}',
+          width: ${adSpace.width},
+          height: ${adSpace.height},
+          position: '${adSpace.position}'
+        });
+      }
     });
   };
   document.head.appendChild(script);
@@ -66,24 +57,15 @@ export default function IntegrationGuide({ adSpace, apiKey }: IntegrationGuidePr
 
 function ${adSpace.name.replace(/\s+/g, '')}AdSpace() {
   useEffect(() => {
-    // Load the Ad Network SDK
     const script = document.createElement('script');
-    script.src = '${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/sdk/adnetwork-sdk.js';
-    script.onload = () => {
-      // Fetch secure config
-      fetch('/api/publisher/secure-config', {
-        credentials: 'include'
-      })
-      .then(response => response.json())
-      .then(config => {
-        // Initialize SDK with secure credentials
-        window.AdNetwork.init({
-          apiKey: config.apiKey,
-          apiSecret: config.apiSecret,
-          debug: false
-        });
+    script.src = 'https://ad-network-new-web-app.vercel.app/sdk/adnetwork-sdk.js';
+    script.onload = async () => {
+      const success = await window.AdNetwork.init({
+        apiKey: '${apiKey}',
+        debug: false
+      });
 
-        // Load ad for this space
+      if (success) {
         window.AdNetwork.loadAd('adspace-${adSpace.id}', {
           adSpaceId: '${adSpace.id}',
           format: '${adSpace.format}',
@@ -91,15 +73,11 @@ function ${adSpace.name.replace(/\s+/g, '')}AdSpace() {
           height: ${adSpace.height},
           position: '${adSpace.position}'
         });
-      })
-      .catch(error => {
-        console.error('Failed to load ad config:', error);
-      });
+      }
     };
     document.head.appendChild(script);
 
     return () => {
-      // Cleanup
       if (document.head.contains(script)) {
         document.head.removeChild(script);
       }

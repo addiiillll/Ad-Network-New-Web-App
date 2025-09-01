@@ -2,15 +2,23 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
+  const response = NextResponse.json({ error: 'Method not allowed' }, { status: 405 });
+  
+  // Add CORS headers
+  response.headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type');
+  
   try {
     const { searchParams } = new URL(request.url);
     const apiKey = searchParams.get('apiKey');
 
     if (!apiKey) {
-      return NextResponse.json({ error: 'API key required' }, { status: 400 });
+      const errorResponse = NextResponse.json({ error: 'API key required' }, { status: 400 });
+      errorResponse.headers.set('Access-Control-Allow-Origin', '*');
+      return errorResponse;
     }
 
-    // Find publisher by API key
     const publisher = await prisma.publisherProfile.findUnique({
       where: { apiKey },
       include: {
@@ -29,11 +37,12 @@ export async function GET(request: NextRequest) {
     });
 
     if (!publisher) {
-      return NextResponse.json({ error: 'Invalid API key' }, { status: 401 });
+      const errorResponse = NextResponse.json({ error: 'Invalid API key' }, { status: 401 });
+      errorResponse.headers.set('Access-Control-Allow-Origin', '*');
+      return errorResponse;
     }
 
-    // Return secure configuration
-    return NextResponse.json({
+    const successResponse = NextResponse.json({
       success: true,
       config: {
         apiUrl: process.env.NEXTAUTH_URL || 'http://localhost:3000',
@@ -42,9 +51,25 @@ export async function GET(request: NextRequest) {
         debug: process.env.NODE_ENV === 'development'
       }
     });
+    
+    successResponse.headers.set('Access-Control-Allow-Origin', '*');
+    return successResponse;
 
   } catch (error) {
     console.error('Secure config error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    const errorResponse = NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    errorResponse.headers.set('Access-Control-Allow-Origin', '*');
+    return errorResponse;
   }
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
+  });
 }

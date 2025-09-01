@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
 
     // 7. Return response
     if (bidResponse.success && bidResponse.ad) {
-      return NextResponse.json({
+      const response = NextResponse.json({
         success: true,
         ad: {
           id: bidResponse.ad.id,
@@ -207,29 +207,48 @@ export async function POST(request: NextRequest) {
           timestamp: new Date().toISOString(),
         }
       })
+      response.headers.set('Access-Control-Allow-Origin', '*')
+      return response
     } else {
       // Return fallback ad or empty response
-      return NextResponse.json({
+      const response = NextResponse.json({
         success: false,
         error: bidResponse.error || "No ads available",
         fallback: await getFallbackAd(bidRequest)
       })
+      response.headers.set('Access-Control-Allow-Origin', '*')
+      return response
     }
   } catch (error) {
     console.error("Ad request error:", error)
     
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         { error: "Invalid request parameters", details: error.errors },
         { status: 400 }
       )
+      response.headers.set('Access-Control-Allow-Origin', '*')
+      return response
     }
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
     )
+    response.headers.set('Access-Control-Allow-Origin', '*')
+    return response
   }
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
+  })
 }
 
 export async function GET(request: NextRequest) {
