@@ -7,10 +7,13 @@ import { apiKeyLimiter, getClientIP } from "@/lib/rate-limiter"
 import { initializeServices } from "@/lib/init-services"
 import { getFallbackAd } from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
+import { verifySignature } from "@/lib/api-security"
 
 const adRequestSchema = z.object({
   adSpaceId: z.string().min(1, "Ad space ID is required"),
   apiKey: z.string().min(1, "API key is required"),
+  timestamp: z.number().min(1, "Timestamp is required"),
+  signature: z.string().min(1, "Signature is required"),
   format: z.enum(["BANNER", "VIDEO", "NATIVE", "POPUP"]),
   width: z.number().min(1, "Width must be positive"),
   height: z.number().min(1, "Height must be positive"),
@@ -59,6 +62,29 @@ export async function POST(request: NextRequest) {
     if (!publisherProfile) {
       return NextResponse.json(
         { error: "Invalid API key" },
+        { status: 401 }
+      )
+    }
+
+    // 2. Verify API signature
+    const requestData = {
+      adSpaceId: validatedData.adSpaceId,
+      format: validatedData.format,
+      width: validatedData.width,
+      height: validatedData.height
+    }
+    
+    const isValidSignature = verifySignature(
+      validatedData.apiKey,
+      publisherProfile.apiSecret,
+      validatedData.timestamp,
+      validatedData.signature,
+      requestData
+    )
+
+    if (!isValidSignature) {
+      return NextResponse.json(
+        { error: "Invalid signature or expired request" },
         { status: 401 }
       )
     }

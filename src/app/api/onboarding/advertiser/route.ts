@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
         website: validatedData.website || null,
         description: validatedData.description,
         industry: validatedData.industry,
-        budget: parseFloat(validatedData.monthlyBudget),
+
       },
     })
 

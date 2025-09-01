@@ -13,7 +13,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
 import { 
   ArrowLeft, 
   ArrowRight, 
@@ -569,8 +568,7 @@ export default function CreateCampaignPage() {
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+      <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" onClick={() => router.back()}>
@@ -658,6 +656,5 @@ export default function CreateCampaignPage() {
           )}
         </div>
       </div>
-    </AdvertiserLayout>
   )
 }

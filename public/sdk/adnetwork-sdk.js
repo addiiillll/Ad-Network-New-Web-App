@@ -114,9 +114,22 @@
      * @param {Object} adConfig - Ad configuration
      */
     async requestAd(adConfig) {
+      const timestamp = Date.now();
+      const requestPayload = {
+        adSpaceId: adConfig.adSpaceId,
+        format: adConfig.format,
+        width: adConfig.width,
+        height: adConfig.height
+      };
+
+      // Generate signature (requires API secret from server)
+      const signature = await this.generateSignature(timestamp, requestPayload);
+
       const requestData = {
         adSpaceId: adConfig.adSpaceId,
         apiKey: this.config.apiKey,
+        timestamp,
+        signature,
         format: adConfig.format,
         width: adConfig.width,
         height: adConfig.height,
@@ -138,6 +151,41 @@
       }
 
       return await response.json();
+    }
+
+    /**
+     * Generate signature for API request
+     * @param {number} timestamp - Request timestamp
+     * @param {Object} requestData - Request payload
+     */
+    async generateSignature(timestamp, requestData) {
+      if (!this.config.apiSecret) {
+        // For now, return empty signature if no secret provided
+        // In production, you'd fetch this securely from your server
+        return '';
+      }
+
+      const payload = `${this.config.apiKey}:${timestamp}:${JSON.stringify(requestData)}`;
+      
+      // Use Web Crypto API for HMAC-SHA256
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        'raw',
+        encoder.encode(this.config.apiSecret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      
+      const signature = await crypto.subtle.sign(
+        'HMAC',
+        key,
+        encoder.encode(payload)
+      );
+      
+      return Array.from(new Uint8Array(signature))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
     }
 
     /**

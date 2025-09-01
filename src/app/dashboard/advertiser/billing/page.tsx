@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
 import { 
   Wallet, 
   CreditCard, 
@@ -234,17 +233,14 @@ export default function BillingPage() {
 
   if (isLoading) {
     return (
-      <AdvertiserLayout>
         <div className="flex items-center justify-center h-64">
           <RefreshCw className="h-8 w-8 animate-spin" />
         </div>
-      </AdvertiserLayout>
     )
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+      <div className="flex-1 space-y-6 p-8 pt-6">
         <div>
           <h1 className="text-3xl font-bold">Billing & Wallet</h1>
           <p className="text-muted-foreground">
@@ -424,6 +420,5 @@ export default function BillingPage() {
           </Card>
         </div>
       </div>
-    </AdvertiserLayout>
   )
 }

@@ -23,6 +23,7 @@ import {
   Globe,
   Layers
 } from "lucide-react"
+import IntegrationGuide from "@/components/publisher/IntegrationGuide"
 import { toast } from "sonner"
 
 interface ApiCredentials {
@@ -371,20 +372,34 @@ export default AdComponent;`
         </Card>
 
         {/* Integration Guide */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Code className="h-5 w-5" />
-              Integration Guide
-            </CardTitle>
-            <CardDescription>
-              Copy and paste the code below to integrate ads into your website
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* Ad Space Selector */}
-            {hasAdSpaces && (
-              <div className="mb-6 p-4 bg-muted rounded-lg">
+        {hasAdSpaces && selectedAdSpaceData && credentials && (
+          <IntegrationGuide 
+            adSpace={{
+              id: selectedAdSpaceData.id,
+              name: selectedAdSpaceData.name,
+              format: selectedAdSpaceData.format,
+              width: selectedAdSpaceData.width,
+              height: selectedAdSpaceData.height,
+              position: selectedAdSpaceData.position
+            }}
+            apiKey={credentials.apiKey}
+          />
+        )}
+
+        {/* Ad Space Selector */}
+        {hasAdSpaces && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Code className="h-5 w-5" />
+                Select Ad Space
+              </CardTitle>
+              <CardDescription>
+                Choose which ad space to generate integration code for
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="p-4 bg-muted rounded-lg">
                 <Label htmlFor="ad-space-select" className="text-sm font-medium mb-2 block">
                   Select Ad Space for Integration Code:
                 </Label>
@@ -425,124 +440,22 @@ export default AdComponent;`
                   </div>
                 )}
               </div>
-            )}
+            </CardContent>
+          </Card>
+        )}
 
-            {!hasAdSpaces && (
-              <Alert className="mb-6">
-                <Layers className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>No ad spaces found!</strong> You need to create at least one ad space before you can integrate ads.
-                  <br />
-                  <Button variant="link" className="p-0 h-auto" onClick={() => window.location.href = '/dashboard/publisher/ad-spaces'}>
-                    Go to Ad Spaces →
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <Tabs defaultValue="html" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="html">HTML/JavaScript</TabsTrigger>
-                <TabsTrigger value="react">React</TabsTrigger>
-                <TabsTrigger value="wordpress">WordPress</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="html" className="space-y-4">
-                <div>
-                  <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
-                    HTML/JavaScript Integration
-                    {hasAdSpaces && selectedAdSpaceData && (
-                      <Badge variant="outline" className="text-xs">
-                        Ready to use!
-                      </Badge>
-                    )}
-                  </h4>
-                  <div className="relative">
-                    <pre className="bg-muted p-4 rounded-lg text-sm overflow-x-auto max-h-96">
-                      <code>{integrationCode}</code>
-                    </pre>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="absolute top-2 right-2"
-                      onClick={() => copyToClipboard(integrationCode, "Integration code")}
-                      disabled={!hasAdSpaces}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {hasAdSpaces && selectedAdSpaceData && (
-                    <div className="text-sm text-muted-foreground mt-2">
-                      💡 This code is customized for your "<strong>{selectedAdSpaceData.name}</strong>" ad space.
-                      Just copy and paste it into your website!
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-
-              <TabsContent value="react" className="space-y-4">
-                <div>
-                  <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
-                    React Component
-                    {hasAdSpaces && selectedAdSpaceData && (
-                      <Badge variant="outline" className="text-xs">
-                        Ready to use!
-                      </Badge>
-                    )}
-                  </h4>
-                  <div className="relative">
-                    <pre className="bg-muted p-4 rounded-lg text-sm overflow-x-auto max-h-96">
-                      <code>{reactIntegrationCode}</code>
-                    </pre>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="absolute top-2 right-2"
-                      onClick={() => copyToClipboard(reactIntegrationCode, "React code")}
-                      disabled={!hasAdSpaces}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {hasAdSpaces && selectedAdSpaceData && (
-                    <div className="text-sm text-muted-foreground mt-2">
-                      💡 This React component is customized for your "<strong>{selectedAdSpaceData.name}</strong>" ad space.
-                      Import and use it in your React app!
-                    </div>
-                  )}
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="wordpress" className="space-y-4">
-                <div>
-                  <h4 className="text-sm font-medium mb-2">WordPress Integration</h4>
-                  <div className="space-y-4">
-                    <Alert>
-                      <Globe className="h-4 w-4" />
-                      <AlertDescription>
-                        <strong>Coming Soon:</strong> We're working on a WordPress plugin to make integration even easier.
-                      </AlertDescription>
-                    </Alert>
-                    <p className="text-sm text-muted-foreground">
-                      For now, you can add the HTML/JavaScript code to your WordPress theme files or use a code injection plugin like "Insert Headers and Footers".
-                    </p>
-                    {hasAdSpaces && (
-                      <div className="bg-muted p-4 rounded-lg">
-                        <h5 className="font-medium mb-2">WordPress Instructions:</h5>
-                        <ol className="text-sm space-y-1 list-decimal list-inside">
-                          <li>Install a code injection plugin (e.g., "Insert Headers and Footers")</li>
-                          <li>Copy the HTML/JavaScript code from the first tab</li>
-                          <li>Paste it in the plugin's "Body" or "Footer" section</li>
-                          <li>Save and check your website</li>
-                        </ol>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
+        {!hasAdSpaces && (
+          <Alert>
+            <Layers className="h-4 w-4" />
+            <AlertDescription>
+              <strong>No ad spaces found!</strong> You need to create at least one ad space before you can integrate ads.
+              <br />
+              <Button variant="link" className="p-0 h-auto" onClick={() => window.location.href = '/dashboard/publisher/ad-spaces'}>
+                Go to Ad Spaces →
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Troubleshooting Section */}
         <Card>

@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
         companyName: advertiserProfile.companyName,
         website: advertiserProfile.website,
         industry: advertiserProfile.industry,
-        budget: advertiserProfile.budget,
+
       },
     })
   } catch (error) {

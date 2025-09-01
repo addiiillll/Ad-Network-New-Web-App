@@ -62,32 +62,7 @@ enum PricingModel {
   CPA
 }
 
-model Account {
-  id                String  @id @default(auto()) @map("_id") @db.ObjectId
-  userId            String  @db.ObjectId
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.String
-  access_token      String? @db.String
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.String
-  session_state     String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-}
-
-model Session {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  sessionToken String   @unique
-  userId       String   @db.ObjectId
-  expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
 
 model User {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
@@ -101,8 +76,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts         Account[]
-  sessions         Session[]
+
   publisherProfile PublisherProfile?
   advertiserProfile AdvertiserProfile?
 }
@@ -120,6 +94,7 @@ model PublisherProfile {
   apiSecret   String
   isActive    Boolean  @default(true)
   balance     Float    @default(0)
+  isVerified  Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -127,6 +102,7 @@ model PublisherProfile {
   adSpaces AdSpace[]
   clickTracking ClickTracking[]
   publisherPacing PublisherPacing?
+  domainVerification DomainVerification?
 }
 
 model AdvertiserProfile {
@@ -136,7 +112,7 @@ model AdvertiserProfile {
   website     String?
   description String?
   industry    String
-  budget      Float    @default(0)
+
   balance     Float    @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -286,14 +262,7 @@ model WalletTransaction {
   relatedCampaign Campaign?         @relation(fields: [relatedCampaignId], references: [id], onDelete: SetNull)
 }
 
-model VerificationToken {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  identifier String
-  token      String   @unique
-  expires    DateTime
 
-  @@unique([identifier, token])
-}
 
 // Click Tracking Model for Fair Bidding
 model ClickTracking {
@@ -447,4 +416,22 @@ model FrequencyTracking {
   @@index([fingerprint, campaignId, periodStart, periodEnd])
   @@index([userId, campaignId, periodStart, periodEnd])
   @@map("frequency_tracking")
+}
+
+// Domain Verification Model
+model DomainVerification {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  publisherId   String   @unique @db.ObjectId
+  domain        String
+  verificationToken String @unique
+  isVerified    Boolean  @default(false)
+  verifiedAt    DateTime?
+  lastChecked   DateTime?
+  method        String   @default("META_TAG") // META_TAG, DNS_TXT, FILE_UPLOAD
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+
+  @@map("domain_verification")
 }

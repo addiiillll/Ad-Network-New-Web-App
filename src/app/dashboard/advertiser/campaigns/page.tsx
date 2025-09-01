@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
 import { 
   Plus, 
   Search, 
@@ -195,8 +194,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+      <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -416,6 +414,5 @@ export default function CampaignsPage() {
           </Card>
         </div>
       </div>
-    </AdvertiserLayout>
   )
 }

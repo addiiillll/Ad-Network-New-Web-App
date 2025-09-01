@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
 import {
   Plus,
   Search,
@@ -272,8 +271,7 @@ export default function AdsPage() {
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+      <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -648,6 +646,5 @@ export default function AdsPage() {
           </Card>
         </div>
       </div>
-    </AdvertiserLayout>
   )
 }

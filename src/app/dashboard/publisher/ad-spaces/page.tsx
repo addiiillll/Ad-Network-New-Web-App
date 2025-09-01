@@ -25,7 +25,8 @@ import {
   Scan,
   Wand2,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Shield
 } from "lucide-react"
 import { toast } from "sonner"
 import { AdFormat } from "@prisma/client"
@@ -42,6 +43,8 @@ import {
   setCreateAdSpaceDialogOpen,
   setScanDialogOpen
 } from "@/store/slices/uiSlice"
+import DomainVerification from "@/components/publisher/DomainVerification"
+import IntegrationGuide from "@/components/publisher/IntegrationGuide"
 
 export default function AdSpacesPage() {
   const dispatch = useAppDispatch()
@@ -69,6 +72,44 @@ export default function AdSpacesPage() {
     height: 90,
     position: "",
   })
+
+  const [isVerified, setIsVerified] = useState(false)
+  const [selectedAdSpaceForIntegration, setSelectedAdSpaceForIntegration] = useState<any>(null)
+  const [apiKey, setApiKey] = useState('')
+
+  // Check verification status
+  useEffect(() => {
+    const checkVerification = async () => {
+      try {
+        const response = await fetch('/api/publisher/domain-verification')
+        if (response.ok) {
+          const data = await response.json()
+          setIsVerified(data.isVerified)
+        }
+      } catch (error) {
+        console.error('Failed to check verification:', error)
+      }
+    }
+    checkVerification()
+  }, [])
+
+  // Fetch API key for integration
+  useEffect(() => {
+    const fetchApiKey = async () => {
+      try {
+        const response = await fetch('/api/publisher/api-keys')
+        if (response.ok) {
+          const data = await response.json()
+          setApiKey(data.credentials?.apiKey || '')
+        }
+      } catch (error) {
+        console.error('Failed to fetch API key:', error)
+      }
+    }
+    if (isVerified) {
+      fetchApiKey()
+    }
+  }, [isVerified])
 
   useEffect(() => {
     dispatch(fetchAdSpaces())
@@ -126,44 +167,8 @@ export default function AdSpacesPage() {
     }
   }
 
-  const copyIntegrationCode = async (adSpace: any) => {
-    try {
-      // First, get the publisher's API key
-      const response = await fetch("/api/publisher/api-keys")
-      if (!response.ok) {
-        throw new Error("Failed to get API key")
-      }
-
-      const { credentials } = await response.json()
-      const apiKey = credentials?.apiKey || "YOUR_API_KEY"
-
-      const code = `<!-- Ad Network Integration Code -->
-<div id="adspace-${adSpace.id}" style="width: ${adSpace.width}px; height: ${adSpace.height}px;"></div>
-<script>
-  // Load Ad Network SDK
-  (function() {
-    var script = document.createElement('script');
-    script.src = '${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/sdk/adnetwork-sdk.js';
-    script.onload = function() {
-      AdNetwork.init({
-        apiKey: '${apiKey}',
-        adSpaceId: '${adSpace.id}',
-        container: 'adspace-${adSpace.id}',
-        format: '${adSpace.format}',
-        width: ${adSpace.width},
-        height: ${adSpace.height}
-      });
-    };
-    document.head.appendChild(script);
-  })();
-</script>`
-
-      await navigator.clipboard.writeText(code)
-      toast.success("Integration code copied to clipboard!")
-    } catch (error) {
-      console.error("Failed to copy integration code:", error)
-      toast.error("Failed to copy integration code")
-    }
+  const showIntegrationGuide = (adSpace: any) => {
+    setSelectedAdSpaceForIntegration(adSpace)
   }
 
   const handleScanWebsite = async (autoCreate: boolean = false) => {
@@ -255,7 +260,7 @@ export default function AdSpacesPage() {
           <div className="flex gap-2">
             <Dialog open={isScanDialogOpen} onOpenChange={(open) => dispatch(setScanDialogOpen(open))}>
               <DialogTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" disabled={!isVerified}>
                   <Scan className="mr-2 h-4 w-4" />
                   Scan Website
                 </Button>
@@ -360,7 +365,7 @@ export default function AdSpacesPage() {
 
             <Dialog open={isCreateAdSpaceDialogOpen} onOpenChange={(open) => dispatch(setCreateAdSpaceDialogOpen(open))}>
               <DialogTrigger asChild>
-                <Button>
+                <Button disabled={!isVerified}>
                   <Plus className="mr-2 h-4 w-4" />
                   Create Ad Space
                 </Button>
@@ -439,6 +444,11 @@ export default function AdSpacesPage() {
           </div>
         </div>
 
+        {/* Domain Verification */}
+        {!isVerified && (
+          <DomainVerification />
+        )}
+
         {/* Ad Spaces Table */}
         <Card>
           <CardHeader>
@@ -492,8 +502,8 @@ export default function AdSpacesPage() {
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => copyIntegrationCode(adSpace)}
-                          title="Copy integration code"
+                          onClick={() => showIntegrationGuide(adSpace)}
+                          title="Show integration guide"
                         >
                           <Code className="h-4 w-4" />
                         </Button>
@@ -557,6 +567,23 @@ export default function AdSpacesPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Integration Guide Dialog */}
+        {selectedAdSpaceForIntegration && apiKey && (
+          <div className="mt-6">
+            <IntegrationGuide 
+              adSpace={{
+                id: selectedAdSpaceForIntegration.id,
+                name: selectedAdSpaceForIntegration.name,
+                format: selectedAdSpaceForIntegration.format,
+                width: selectedAdSpaceForIntegration.width,
+                height: selectedAdSpaceForIntegration.height,
+                position: selectedAdSpaceForIntegration.position
+              }}
+              apiKey={apiKey}
+            />
+          </div>
+        )}
     </div>
   )
 }

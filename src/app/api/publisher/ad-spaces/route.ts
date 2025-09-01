@@ -134,6 +134,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Check if domain is verified
+    if (!publisherProfile.isVerified) {
+      return NextResponse.json(
+        { message: "Domain verification required. Please verify your domain ownership first." },
+        { status: 403 }
+      )
+    }
+
     // Create ad space
     const adSpace = await prisma.adSpace.create({
       data: {
