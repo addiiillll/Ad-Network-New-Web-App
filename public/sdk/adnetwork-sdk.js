@@ -9,7 +9,7 @@
 
   // SDK Configuration
   const SDK_VERSION = '1.0.0';
-  const DEFAULT_API_URL = 'http://localhost:3000/api';
+  const DEFAULT_API_URL = 'https://ad-network-new-web-app.vercel.app/api';
   
   // Global AdNetwork object
   window.AdNetwork = window.AdNetwork || {};
@@ -60,7 +60,8 @@
     }
 
     async loadSecureConfig() {
-      const response = await fetch(`${this.config.apiUrl}/publisher/secure-config?apiKey=${this.config.apiKey}`);
+      const baseUrl = 'https://ad-network-new-web-app.vercel.app';
+      const response = await fetch(`${baseUrl}/api/publisher/secure-config?apiKey=${this.config.apiKey}`);
       
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -75,7 +76,7 @@
       this.config = {
         ...this.config,
         ...data.config,
-        apiUrl: (data.config.apiUrl || 'https://ad-network-new-web-app.vercel.app') + '/api'
+        apiUrl: baseUrl + '/api'
       };
     }
 
