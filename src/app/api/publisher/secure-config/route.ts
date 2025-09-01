@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       where: { apiKey },
       include: {
         adSpaces: {
-          where: { status: 'ACTIVE' },
+          where: { isActive: true },
           select: {
             id: true,
             name: true,
