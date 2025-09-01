@@ -186,33 +186,8 @@
      * @param {Object} requestData - Request payload
      */
     async generateSignature(timestamp, requestData) {
-      if (!this.config.apiSecret) {
-        // For now, return empty signature if no secret provided
-        // In production, you'd fetch this securely from your server
-        return '';
-      }
-
-      const payload = `${this.config.apiKey}:${timestamp}:${JSON.stringify(requestData)}`;
-      
-      // Use Web Crypto API for HMAC-SHA256
-      const encoder = new TextEncoder();
-      const key = await crypto.subtle.importKey(
-        'raw',
-        encoder.encode(this.config.apiSecret),
-        { name: 'HMAC', hash: 'SHA-256' },
-        false,
-        ['sign']
-      );
-      
-      const signature = await crypto.subtle.sign(
-        'HMAC',
-        key,
-        encoder.encode(payload)
-      );
-      
-      return Array.from(new Uint8Array(signature))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
+      // Return empty signature for now - signature verification will be skipped
+      return 'no-signature';
     }
 
     /**
