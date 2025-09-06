@@ -44,6 +44,8 @@
 
     async loadAd(container, options = {}) {
       try {
+        this.log('info', `Starting ad load for container: ${container}`);
+        
         const element = this.getElement(container);
         if (!element) {
           this.log('error', `Container not found: ${container}`);
@@ -51,6 +53,7 @@
         }
 
         const adConfig = this.getAdConfig(element, options);
+        this.log('info', `Ad config: ${JSON.stringify(adConfig)}`);
         
         if (!adConfig.adSpaceId) {
           this.log('error', 'Ad space ID is required');
@@ -58,10 +61,13 @@
         }
 
         this.showLoading(element);
+        this.log('info', 'Requesting ad from server...');
 
         const adData = await this.requestAd(adConfig);
+        this.log('info', `Ad response: ${JSON.stringify(adData)}`);
         
         if (adData && adData.success && adData.ad) {
+          this.log('info', 'Rendering ad...');
           this.renderAd(element, adData);
           
           this.adSpaces.set(element.id || this.generateId(), {
@@ -77,11 +83,13 @@
           this.log('info', `Ad loaded successfully for space: ${adConfig.adSpaceId}`);
           return true;
         } else {
+          this.log('warn', `No ad available: ${adData?.error || 'Unknown reason'}`);
           this.showFallback(element, adData);
           return false;
         }
       } catch (error) {
         this.log('error', `Failed to load ad: ${error.message}`);
+        this.log('error', `Error stack: ${error.stack}`);
         this.showError(element || document.getElementById(container));
         return false;
       }
@@ -99,6 +107,9 @@
         referrer: document.referrer,
       };
 
+      this.log('info', `Request URL: ${this.config.apiUrl}/ads/request`);
+      this.log('info', `Request data: ${JSON.stringify(requestData)}`);
+
       const response = await fetch(`${this.config.apiUrl}/ads/request`, {
         method: 'POST',
         headers: {
@@ -107,11 +118,17 @@
         body: JSON.stringify(requestData),
       });
 
+      this.log('info', `Response status: ${response.status} ${response.statusText}`);
+
       if (!response.ok) {
+        const errorText = await response.text();
+        this.log('error', `Response error: ${errorText}`);
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      return await response.json();
+      const responseData = await response.json();
+      this.log('info', `Response data: ${JSON.stringify(responseData)}`);
+      return responseData;
     }
 
     renderAd(element, adData) {
@@ -342,8 +359,9 @@
     }
 
     log(level, message) {
-      if (this.config.debug) {
-        console[level](`[AdNetwork SDK] ${message}`);
+      if (this.config.debug || level === 'error') {
+        const timestamp = new Date().toLocaleTimeString();
+        console[level](`[${timestamp}] [AdNetwork SDK] ${message}`);
       }
     }
   }
