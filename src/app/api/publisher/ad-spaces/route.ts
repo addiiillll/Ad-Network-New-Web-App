@@ -3,14 +3,26 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
-import { AdFormat } from "@prisma/client"
+import { AdFormat, AdSizeType, AdCategory } from "@prisma/client"
 
 const adSpaceCreateSchema = z.object({
   name: z.string().min(1, "Ad space name is required"),
   format: z.enum(["BANNER", "VIDEO", "NATIVE", "POPUP"]),
-  width: z.number().min(1, "Width must be greater than 0"),
-  height: z.number().min(1, "Height must be greater than 0"),
+  sizeType: z.enum([
+    "LEADERBOARD", "BANNER", "LARGE_LEADERBOARD", "BILLBOARD", "PANORAMA",
+    "MOBILE_BANNER", "LARGE_MOBILE_BANNER", "MOBILE_LEADERBOARD",
+    "MEDIUM_RECTANGLE", "LARGE_RECTANGLE", "SQUARE", "SMALL_SQUARE", "VERTICAL_RECTANGLE",
+    "SKYSCRAPER", "WIDE_SKYSCRAPER", "HALF_PAGE", "PORTRAIT",
+    "VIDEO_BANNER", "VIDEO_RECTANGLE", "NATIVE", "POPUP"
+  ]).optional(),
+  category: z.enum(["BANNER", "RECTANGLE", "SKYSCRAPER", "MOBILE", "RICH_MEDIA", "NATIVE", "VIDEO", "POPUP"]).optional(),
+  width: z.number().min(0, "Width must be 0 or greater"),
+  height: z.number().min(0, "Height must be 0 or greater"),
   position: z.string().min(1, "Position is required"),
+  placement: z.string().optional(),
+  isResponsive: z.boolean().optional().default(false),
+  minWidth: z.number().optional(),
+  maxWidth: z.number().optional(),
 })
 
 // GET /api/publisher/ad-spaces - List all ad spaces for the publisher
@@ -73,9 +85,15 @@ export async function GET(request: NextRequest) {
         id: adSpace.id,
         name: adSpace.name,
         format: adSpace.format,
+        sizeType: adSpace.sizeType,
+        category: adSpace.category,
         width: adSpace.width,
         height: adSpace.height,
         position: adSpace.position,
+        placement: adSpace.placement,
+        isResponsive: adSpace.isResponsive,
+        minWidth: adSpace.minWidth,
+        maxWidth: adSpace.maxWidth,
         isActive: adSpace.isActive,
         createdAt: adSpace.createdAt,
         updatedAt: adSpace.updatedAt,
@@ -148,9 +166,15 @@ export async function POST(request: NextRequest) {
         publisherId: publisherProfile.id,
         name: validatedData.name,
         format: validatedData.format as AdFormat,
+        sizeType: validatedData.sizeType as AdSizeType,
+        category: validatedData.category as AdCategory,
         width: validatedData.width,
         height: validatedData.height,
         position: validatedData.position,
+        placement: validatedData.placement,
+        isResponsive: validatedData.isResponsive,
+        minWidth: validatedData.minWidth,
+        maxWidth: validatedData.maxWidth,
         isActive: true,
       },
     })
@@ -162,9 +186,13 @@ export async function POST(request: NextRequest) {
           id: adSpace.id,
           name: adSpace.name,
           format: adSpace.format,
+          sizeType: adSpace.sizeType,
+          category: adSpace.category,
           width: adSpace.width,
           height: adSpace.height,
           position: adSpace.position,
+          placement: adSpace.placement,
+          isResponsive: adSpace.isResponsive,
           isActive: adSpace.isActive,
           createdAt: adSpace.createdAt,
         },

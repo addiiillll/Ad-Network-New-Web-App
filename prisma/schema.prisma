@@ -56,6 +56,41 @@ enum AdFormat {
   POPUP
 }
 
+enum AdSizeType {
+  LEADERBOARD
+  BANNER
+  LARGE_LEADERBOARD
+  BILLBOARD
+  PANORAMA
+  MOBILE_BANNER
+  LARGE_MOBILE_BANNER
+  MOBILE_LEADERBOARD
+  MEDIUM_RECTANGLE
+  LARGE_RECTANGLE
+  SQUARE
+  SMALL_SQUARE
+  VERTICAL_RECTANGLE
+  SKYSCRAPER
+  WIDE_SKYSCRAPER
+  HALF_PAGE
+  PORTRAIT
+  VIDEO_BANNER
+  VIDEO_RECTANGLE
+  NATIVE
+  POPUP
+}
+
+enum AdCategory {
+  BANNER
+  RECTANGLE
+  SKYSCRAPER
+  MOBILE
+  RICH_MEDIA
+  NATIVE
+  VIDEO
+  POPUP
+}
+
 enum PricingModel {
   CPC
   CPM
@@ -127,16 +162,22 @@ model AdvertiserProfile {
 }
 
 model AdSpace {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  publisherId String   @db.ObjectId
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  publisherId String      @db.ObjectId
   name        String
   format      AdFormat
+  sizeType    AdSizeType?
+  category    AdCategory?
   width       Int
   height      Int
   position    String
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  placement   String?     // header, sidebar, content, footer, mobile
+  isResponsive Boolean    @default(false)
+  minWidth    Int?
+  maxWidth    Int?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
   adPlacements AdPlacement[]
@@ -175,19 +216,24 @@ model Campaign {
 }
 
 model Ad {
-  id         String    @id @default(auto()) @map("_id") @db.ObjectId
-  campaignId String    @db.ObjectId
+  id         String      @id @default(auto()) @map("_id") @db.ObjectId
+  campaignId String      @db.ObjectId
   title      String
   description String?
   imageUrl   String?
+  imagePublicId String?  // Cloudinary public ID for image management
   videoUrl   String?
   clickUrl   String
   format     AdFormat
+  sizeType   AdSizeType?
+  category   AdCategory?
   width      Int
   height     Int
-  isActive   Boolean   @default(true)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  isResponsive Boolean   @default(false)
+  altText    String?     // For accessibility
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   adPlacements AdPlacement[]

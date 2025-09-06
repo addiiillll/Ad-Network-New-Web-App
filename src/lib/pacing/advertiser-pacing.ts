@@ -197,14 +197,14 @@ export class AdvertiserPacingService {
     // Performance-based bid adjustments
     if (pacing.bidPacingStrategy === BidPacingStrategy.PERFORMANCE_BASED) {
       // High performance - increase bids
-      if (metrics.ctr > targetCTR * 1.5 && metrics.conversionRate > targetConversionRate * 1.2) {
+      if (metrics.ctr > targetCTR * 2.0 && metrics.conversionRate > targetConversionRate * 1.5) {
         const increase = Math.min(maxBidIncrease, 0.3)
         newBidAmount = campaign.bidAmount * (1 + increase)
         reason = `High performance (CTR: ${metrics.ctr.toFixed(2)}%, Conv: ${metrics.conversionRate.toFixed(2)}%) - increasing bid`
         confidence = 0.9
       }
       // Low performance - decrease bids
-      else if (metrics.ctr < targetCTR * 0.5 || metrics.conversionRate < targetConversionRate * 0.5) {
+      else if (metrics.ctr < targetCTR * 0.3 || metrics.conversionRate < targetConversionRate * 0.3) {
         const decrease = Math.min(maxBidDecrease, 0.2)
         newBidAmount = campaign.bidAmount * (1 - decrease)
         reason = `Low performance (CTR: ${metrics.ctr.toFixed(2)}%, Conv: ${metrics.conversionRate.toFixed(2)}%) - decreasing bid`

@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
 import { 
   ArrowLeft, 
   Edit, 
@@ -159,30 +158,25 @@ export default function CampaignDetailsPage() {
 
   if (isLoading) {
     return (
-      <AdvertiserLayout>
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </AdvertiserLayout>
     )
   }
 
   if (!campaign) {
     return (
-      <AdvertiserLayout>
         <div className="text-center py-12">
           <h2 className="text-2xl font-bold mb-4">Campaign Not Found</h2>
           <Link href="/dashboard/advertiser/campaigns">
             <Button>Back to Campaigns</Button>
           </Link>
         </div>
-      </AdvertiserLayout>
     )
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+      <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -491,7 +485,6 @@ export default function CampaignDetailsPage() {
           </div>
         </div>
       </div>
-    </AdvertiserLayout>
   )
 }
 

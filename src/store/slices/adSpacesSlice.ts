@@ -1,13 +1,19 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
-import { AdFormat } from '@/lib/types'
+import { AdFormat, AdSizeType, AdCategory } from '@/lib/types'
 
 interface AdSpace {
   id: string
   name: string
   format: AdFormat
+  sizeType?: AdSizeType
+  category?: AdCategory
   width: number
   height: number
   position: string
+  placement?: string
+  isResponsive: boolean
+  minWidth?: number
+  maxWidth?: number
   isActive: boolean
   impressions: number
   clicks: number

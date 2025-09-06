@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
-import { AdFormat } from "@prisma/client"
+import { AdFormat, AdSizeType, AdCategory } from "@prisma/client"
 
 const adCreateSchema = z.object({
   campaignId: z.string().min(1, "Campaign ID is required").refine(
@@ -16,14 +16,25 @@ const adCreateSchema = z.object({
     (url) => !url || z.string().url().safeParse(url).success,
     "Invalid image URL"
   ),
+  imagePublicId: z.string().optional(),
   videoUrl: z.string().optional().refine(
     (url) => !url || z.string().url().safeParse(url).success,
     "Invalid video URL"
   ),
   clickUrl: z.string().url("Invalid click URL"),
   format: z.enum(["BANNER", "VIDEO", "NATIVE", "POPUP"]),
-  width: z.number().min(1, "Width must be greater than 0"),
-  height: z.number().min(1, "Height must be greater than 0"),
+  sizeType: z.enum([
+    "LEADERBOARD", "BANNER", "LARGE_LEADERBOARD", "BILLBOARD", "PANORAMA",
+    "MOBILE_BANNER", "LARGE_MOBILE_BANNER", "MOBILE_LEADERBOARD",
+    "MEDIUM_RECTANGLE", "LARGE_RECTANGLE", "SQUARE", "SMALL_SQUARE", "VERTICAL_RECTANGLE",
+    "SKYSCRAPER", "WIDE_SKYSCRAPER", "HALF_PAGE", "PORTRAIT",
+    "VIDEO_BANNER", "VIDEO_RECTANGLE", "NATIVE", "POPUP"
+  ]).optional(),
+  category: z.enum(["BANNER", "RECTANGLE", "SKYSCRAPER", "MOBILE", "RICH_MEDIA", "NATIVE", "VIDEO", "POPUP"]).optional(),
+  width: z.number().min(0, "Width must be 0 or greater"),
+  height: z.number().min(0, "Height must be 0 or greater"),
+  isResponsive: z.boolean().optional().default(false),
+  altText: z.string().optional(),
 })
 
 // GET /api/advertiser/ads - List all ads for the advertiser
@@ -114,8 +125,12 @@ export async function GET(request: NextRequest) {
         videoUrl: ad.videoUrl,
         clickUrl: ad.clickUrl,
         format: ad.format,
+        sizeType: ad.sizeType,
+        category: ad.category,
         width: ad.width,
         height: ad.height,
+        isResponsive: ad.isResponsive,
+        altText: ad.altText,
         isActive: ad.isActive,
         createdAt: ad.createdAt,
         updatedAt: ad.updatedAt,
@@ -218,11 +233,16 @@ export async function POST(request: NextRequest) {
         title: validatedData.title,
         description: validatedData.description,
         imageUrl: validatedData.imageUrl,
+        imagePublicId: validatedData.imagePublicId,
         videoUrl: validatedData.videoUrl,
         clickUrl: validatedData.clickUrl,
         format: validatedData.format as AdFormat,
+        sizeType: validatedData.sizeType as AdSizeType,
+        category: validatedData.category as AdCategory,
         width: validatedData.width,
         height: validatedData.height,
+        isResponsive: validatedData.isResponsive,
+        altText: validatedData.altText,
         isActive: true,
       },
       include: {

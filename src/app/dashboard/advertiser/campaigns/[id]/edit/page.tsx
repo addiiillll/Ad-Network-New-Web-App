@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { AdvertiserLayout } from "@/components/dashboard/advertiser-layout"
 import { ArrowLeft, Save, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { PricingModel, Campaign } from "@/lib/types"
@@ -177,30 +176,25 @@ export default function EditCampaignPage() {
 
   if (isLoading) {
     return (
-      <AdvertiserLayout>
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      </AdvertiserLayout>
     )
   }
 
   if (!campaign) {
     return (
-      <AdvertiserLayout>
         <div className="text-center py-12">
           <h2 className="text-2xl font-bold mb-4">Campaign Not Found</h2>
           <Link href="/dashboard/advertiser/campaigns">
             <Button>Back to Campaigns</Button>
           </Link>
         </div>
-      </AdvertiserLayout>
     )
   }
 
   return (
-    <AdvertiserLayout>
-      <div className="space-y-6">
+      <div className="flex-1 space-y-6 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center gap-4">
           <Link href="/dashboard/advertiser/campaigns">
@@ -427,6 +421,5 @@ export default function EditCampaignPage() {
           </div>
         </div>
       </div>
-    </AdvertiserLayout>
   )
 }

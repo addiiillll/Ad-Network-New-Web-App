@@ -1,4 +1,4 @@
-import { UserRole, CampaignStatus, AdFormat, PricingModel } from "@prisma/client"
+import { UserRole, CampaignStatus, AdFormat, PricingModel, AdSizeType, AdCategory } from "@prisma/client"
 
 export interface User {
   id: string
@@ -71,9 +71,15 @@ export interface AdSpace {
   publisherId: string
   name: string
   format: AdFormat
+  sizeType?: AdSizeType
+  category?: AdCategory
   width: number
   height: number
   position: string
+  placement?: string
+  isResponsive: boolean
+  minWidth?: number
+  maxWidth?: number
   isActive: boolean
   createdAt: Date
   updatedAt: Date
@@ -85,11 +91,16 @@ export interface Ad {
   title: string
   description?: string
   imageUrl?: string
+  imagePublicId?: string
   videoUrl?: string
   clickUrl: string
   format: AdFormat
+  sizeType?: AdSizeType
+  category?: AdCategory
   width: number
   height: number
+  isResponsive: boolean
+  altText?: string
   isActive: boolean
   createdAt: Date
   updatedAt: Date
@@ -261,11 +272,31 @@ export interface AdCreateData {
   title: string
   description?: string
   imageUrl?: string
+  imagePublicId?: string
   videoUrl?: string
   clickUrl: string
   format: AdFormat
+  sizeType?: AdSizeType
+  category?: AdCategory
   width: number
   height: number
+  isResponsive?: boolean
+  altText?: string
+}
+
+// Ad Space creation data
+export interface AdSpaceCreateData {
+  name: string
+  format: AdFormat
+  sizeType?: AdSizeType
+  category?: AdCategory
+  width: number
+  height: number
+  position: string
+  placement?: string
+  isResponsive?: boolean
+  minWidth?: number
+  maxWidth?: number
 }
 
 // Auth types
@@ -282,4 +313,4 @@ export interface SignInData {
   password: string
 }
 
-export { UserRole, CampaignStatus, AdFormat, PricingModel }
+export { UserRole, CampaignStatus, AdFormat, PricingModel, AdSizeType, AdCategory }

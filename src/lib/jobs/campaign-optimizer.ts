@@ -44,7 +44,7 @@ export class CampaignOptimizer {
   }
 
   // Start the optimization process
-  start(intervalMs: number = 5 * 60 * 1000): void { // Default: 5 minutes
+  start(intervalMs: number = 60 * 60 * 1000): void { // Default: 1 hour
     if (this.isRunning) {
       console.log("Campaign optimizer is already running")
       return
@@ -271,10 +271,10 @@ export class CampaignOptimizer {
         // Adjust bid based on performance
         let bidAdjustment = 0
         
-        if (metrics.ctr > 2.0 && metrics.conversionRate > 5.0) {
+        if (metrics.ctr > 5.0 && metrics.conversionRate > 10.0) {
           // High performance - increase bid by 10%
           bidAdjustment = 0.1
-        } else if (metrics.ctr < 0.5 || metrics.conversionRate < 1.0) {
+        } else if (metrics.ctr < 1.0 && metrics.conversionRate < 2.0) {
           // Low performance - decrease bid by 15%
           bidAdjustment = -0.15
         }

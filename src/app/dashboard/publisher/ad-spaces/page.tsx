@@ -29,7 +29,9 @@ import {
   Shield
 } from "lucide-react"
 import { toast } from "sonner"
-import { AdFormat } from "@prisma/client"
+import { AdFormat, AdSizeType, AdCategory } from "@prisma/client"
+import { AdSizeSelector } from "@/components/ui/ad-size-selector"
+import { AdSize, getAdSizeById } from "@/lib/ad-sizes"
 import { useAppDispatch, useAppSelector } from "@/lib/store"
 import {
   fetchAdSpaces,
@@ -68,10 +70,15 @@ export default function AdSpacesPage() {
   const [newAdSpace, setNewAdSpace] = useState({
     name: "",
     format: "BANNER" as AdFormat,
+    sizeType: undefined as AdSizeType | undefined,
+    category: undefined as AdCategory | undefined,
     width: 728,
     height: 90,
     position: "",
+    placement: "header" as string,
+    isResponsive: false,
   })
+  const [selectedAdSize, setSelectedAdSize] = useState<AdSize | undefined>()
 
   const [isVerified, setIsVerified] = useState(false)
   const [selectedAdSpaceForIntegration, setSelectedAdSpaceForIntegration] = useState<any>(null)
@@ -141,10 +148,15 @@ export default function AdSpacesPage() {
         setNewAdSpace({
           name: "",
           format: "BANNER",
+          sizeType: undefined,
+          category: undefined,
           width: 728,
           height: 90,
           position: "",
+          placement: "header",
+          isResponsive: false,
         })
+        setSelectedAdSize(undefined)
         toast.success("Ad space created successfully!")
       }
     } catch (error) {
@@ -370,14 +382,14 @@ export default function AdSpacesPage() {
                   Create Ad Space
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
+              <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Ad Space</DialogTitle>
                 <DialogDescription>
-                  Add a new ad placement to your website
+                  Add a new ad placement to your website using IAB standard sizes
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-6 py-4">
                 <div className="grid gap-2">
                   <Label htmlFor="name">Name</Label>
                   <Input
@@ -387,48 +399,75 @@ export default function AdSpacesPage() {
                     onChange={(e) => setNewAdSpace({ ...newAdSpace, name: e.target.value })}
                   />
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="format">Format</Label>
-                  <Select
-                    value={newAdSpace.format}
-                    onValueChange={(value) => setNewAdSpace({ ...newAdSpace, format: value as AdFormat })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="BANNER">Banner</SelectItem>
-                      <SelectItem value="VIDEO">Video</SelectItem>
-                      <SelectItem value="NATIVE">Native</SelectItem>
-                      <SelectItem value="POPUP">Popup</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="width">Width (px)</Label>
-                    <Input
-                      id="width"
-                      type="number"
-                      value={newAdSpace.width}
-                      onChange={(e) => setNewAdSpace({ ...newAdSpace, width: parseInt(e.target.value) })}
-                    />
+                    <Label htmlFor="format">Format</Label>
+                    <Select
+                      value={newAdSpace.format}
+                      onValueChange={(value) => {
+                        const format = value as AdFormat
+                        setNewAdSpace({ ...newAdSpace, format })
+                        // Reset size selection when format changes
+                        setSelectedAdSize(undefined)
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="BANNER">Banner</SelectItem>
+                        <SelectItem value="VIDEO">Video</SelectItem>
+                        <SelectItem value="NATIVE">Native</SelectItem>
+                        <SelectItem value="POPUP">Popup</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
+                  
                   <div className="grid gap-2">
-                    <Label htmlFor="height">Height (px)</Label>
-                    <Input
-                      id="height"
-                      type="number"
-                      value={newAdSpace.height}
-                      onChange={(e) => setNewAdSpace({ ...newAdSpace, height: parseInt(e.target.value) })}
-                    />
+                    <Label htmlFor="placement">Placement</Label>
+                    <Select
+                      value={newAdSpace.placement}
+                      onValueChange={(value) => setNewAdSpace({ ...newAdSpace, placement: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="header">Header</SelectItem>
+                        <SelectItem value="sidebar">Sidebar</SelectItem>
+                        <SelectItem value="content">Content</SelectItem>
+                        <SelectItem value="footer">Footer</SelectItem>
+                        <SelectItem value="mobile">Mobile</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
+
                 <div className="grid gap-2">
-                  <Label htmlFor="position">Position</Label>
+                  <Label>Ad Size (IAB Standard)</Label>
+                  <AdSizeSelector
+                    selectedSize={selectedAdSize}
+                    onSizeSelect={(size) => {
+                      setSelectedAdSize(size)
+                      setNewAdSpace({
+                        ...newAdSpace,
+                        width: size.width,
+                        height: size.height,
+                        sizeType: size.name as AdSizeType,
+                        category: size.category as AdCategory,
+                        isResponsive: size.width === 0 && size.height === 0
+                      })
+                    }}
+                    placement={newAdSpace.placement as any}
+                  />
+                </div>
+                
+                <div className="grid gap-2">
+                  <Label htmlFor="position">Position Description</Label>
                   <Input
                     id="position"
-                    placeholder="e.g., header, sidebar, footer"
+                    placeholder="e.g., top of homepage, right sidebar"
                     value={newAdSpace.position}
                     onChange={(e) => setNewAdSpace({ ...newAdSpace, position: e.target.value })}
                   />
@@ -481,7 +520,18 @@ export default function AdSpacesPage() {
                         {adSpace.format}
                       </Badge>
                     </TableCell>
-                    <TableCell>{adSpace.width} × {adSpace.height}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {adSpace.width > 0 ? `${adSpace.width} × ${adSpace.height}` : 'Responsive'}
+                        </span>
+                        {adSpace.sizeType && (
+                          <Badge variant="outline" className="text-xs mt-1 w-fit">
+                            {adSpace.sizeType.replace('_', ' ')}
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         <Switch

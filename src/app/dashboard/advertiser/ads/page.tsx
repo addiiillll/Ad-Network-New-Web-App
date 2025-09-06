@@ -27,7 +27,10 @@ import {
   Copy
 } from "lucide-react"
 import { toast } from "sonner"
-import { AdFormat, Ad, Campaign } from "@/lib/types"
+import { AdFormat, Ad, Campaign, AdSizeType, AdCategory } from "@/lib/types"
+import { AdSizeSelector } from "@/components/ui/ad-size-selector"
+import { ImageUpload } from "@/components/ui/image-upload"
+import { AdSize, formatAdSizeDisplay } from "@/lib/ad-sizes"
 
 export default function AdsPage() {
   const [ads, setAds] = useState<Ad[]>([])
@@ -42,12 +45,18 @@ export default function AdsPage() {
     title: "",
     description: "",
     imageUrl: "",
+    imagePublicId: "",
     videoUrl: "",
     clickUrl: "",
     format: "BANNER" as AdFormat,
+    sizeType: undefined as AdSizeType | undefined,
+    category: undefined as AdCategory | undefined,
     width: 728,
     height: 90,
+    isResponsive: false,
+    altText: "",
   })
+  const [selectedAdSize, setSelectedAdSize] = useState<AdSize | undefined>()
 
   useEffect(() => {
     fetchAds()
@@ -166,12 +175,18 @@ export default function AdsPage() {
         title: "",
         description: "",
         imageUrl: "",
+        imagePublicId: "",
         videoUrl: "",
         clickUrl: "",
         format: "BANNER",
+        sizeType: undefined,
+        category: undefined,
         width: 728,
         height: 90,
+        isResponsive: false,
+        altText: "",
       })
+      setSelectedAdSize(undefined)
       toast.success("Ad created successfully!")
     } catch (error) {
       console.error("Failed to create ad:", error)
@@ -288,14 +303,14 @@ export default function AdsPage() {
                 Create Ad
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Ad</DialogTitle>
                 <DialogDescription>
-                  Design a new ad creative for your campaigns
+                  Design a new ad creative using IAB standard sizes for better performance
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-6 py-4">
                 <div className="grid gap-2">
                   <Label htmlFor="campaignId">Campaign</Label>
                   <Select
@@ -330,14 +345,38 @@ export default function AdsPage() {
                   )}
                 </div>
                 
-                <div className="grid gap-2">
-                  <Label htmlFor="title">Ad Title</Label>
-                  <Input
-                    id="title"
-                    placeholder="Enter ad title"
-                    value={newAd.title}
-                    onChange={(e) => setNewAd({ ...newAd, title: e.target.value })}
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="title">Ad Title</Label>
+                    <Input
+                      id="title"
+                      placeholder="Enter ad title"
+                      value={newAd.title}
+                      onChange={(e) => setNewAd({ ...newAd, title: e.target.value })}
+                    />
+                  </div>
+                  
+                  <div className="grid gap-2">
+                    <Label htmlFor="format">Format</Label>
+                    <Select
+                      value={newAd.format}
+                      onValueChange={(value) => {
+                        const format = value as AdFormat
+                        setNewAd({ ...newAd, format })
+                        setSelectedAdSize(undefined)
+                      }}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="BANNER">Banner</SelectItem>
+                        <SelectItem value="VIDEO">Video</SelectItem>
+                        <SelectItem value="NATIVE">Native</SelectItem>
+                        <SelectItem value="POPUP">Popup</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 
                 <div className="grid gap-2">
@@ -350,23 +389,46 @@ export default function AdsPage() {
                     rows={3}
                   />
                 </div>
-                
+
                 <div className="grid gap-2">
-                  <Label htmlFor="imageUrl">Image URL {newAd.format !== "VIDEO" && "*"}</Label>
-                  <Input
-                    id="imageUrl"
-                    type="url"
-                    placeholder="https://example.com/image.jpg"
-                    value={newAd.imageUrl}
-                    onChange={(e) => setNewAd({ ...newAd, imageUrl: e.target.value })}
-                    disabled={newAd.format === "VIDEO"}
+                  <Label>Ad Size (IAB Standard)</Label>
+                  <AdSizeSelector
+                    selectedSize={selectedAdSize}
+                    onSizeSelect={(size) => {
+                      setSelectedAdSize(size)
+                      setNewAd({
+                        ...newAd,
+                        width: size.width,
+                        height: size.height,
+                        sizeType: size.name as AdSizeType,
+                        category: size.category as AdCategory,
+                        isResponsive: size.width === 0 && size.height === 0
+                      })
+                    }}
                   />
-                  {newAd.format !== "VIDEO" && (
-                    <p className="text-xs text-muted-foreground">
-                      Required for banner, native, and popup ads
-                    </p>
-                  )}
                 </div>
+                
+                {newAd.format !== "VIDEO" && selectedAdSize && (
+                  <div className="grid gap-2">
+                    <Label>Upload Ad Image *</Label>
+                    <ImageUpload
+                      sizeType={selectedAdSize.name as AdSizeType}
+                      onUploadSuccess={(url, publicId) => {
+                        setNewAd({ ...newAd, imageUrl: url, imagePublicId: publicId })
+                      }}
+                      onUploadError={(error) => {
+                        toast.error(error)
+                      }}
+                      disabled={!selectedAdSize}
+                    />
+                    {newAd.imageUrl && (
+                      <div className="flex items-center gap-2 p-2 bg-green-50 rounded-lg">
+                        <div className="w-2 h-2 bg-green-500 rounded-full" />
+                        <span className="text-sm text-green-700">Image uploaded successfully</span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid gap-2">
                   <Label htmlFor="videoUrl">Video URL {newAd.format === "VIDEO" && "*"}</Label>
@@ -385,53 +447,25 @@ export default function AdsPage() {
                   )}
                 </div>
 
-                <div className="grid gap-2">
-                  <Label htmlFor="clickUrl">Click URL *</Label>
-                  <Input
-                    id="clickUrl"
-                    type="url"
-                    placeholder="https://example.com"
-                    value={newAd.clickUrl}
-                    onChange={(e) => setNewAd({ ...newAd, clickUrl: e.target.value })}
-                  />
-                </div>
-                
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="format">Format</Label>
-                    <Select
-                      value={newAd.format}
-                      onValueChange={(value) => setNewAd({ ...newAd, format: value as AdFormat })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="BANNER">Banner</SelectItem>
-                        <SelectItem value="VIDEO">Video</SelectItem>
-                        <SelectItem value="NATIVE">Native</SelectItem>
-                        <SelectItem value="POPUP">Popup</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div className="grid gap-2">
-                    <Label htmlFor="width">Width (px)</Label>
+                    <Label htmlFor="clickUrl">Click URL *</Label>
                     <Input
-                      id="width"
-                      type="number"
-                      value={newAd.width}
-                      onChange={(e) => setNewAd({ ...newAd, width: parseInt(e.target.value) })}
+                      id="clickUrl"
+                      type="url"
+                      placeholder="https://example.com"
+                      value={newAd.clickUrl}
+                      onChange={(e) => setNewAd({ ...newAd, clickUrl: e.target.value })}
                     />
                   </div>
                   
                   <div className="grid gap-2">
-                    <Label htmlFor="height">Height (px)</Label>
+                    <Label htmlFor="altText">Alt Text (Accessibility)</Label>
                     <Input
-                      id="height"
-                      type="number"
-                      value={newAd.height}
-                      onChange={(e) => setNewAd({ ...newAd, height: parseInt(e.target.value) })}
+                      id="altText"
+                      placeholder="Describe the ad for screen readers"
+                      value={newAd.altText}
+                      onChange={(e) => setNewAd({ ...newAd, altText: e.target.value })}
                     />
                   </div>
                 </div>
@@ -446,6 +480,7 @@ export default function AdsPage() {
                     newAd.campaignId === "no-campaigns" ||
                     !newAd.title ||
                     !newAd.clickUrl ||
+                    !selectedAdSize ||
                     (newAd.format === "VIDEO" && !newAd.videoUrl) ||
                     (newAd.format !== "VIDEO" && !newAd.imageUrl)
                   }
@@ -561,7 +596,12 @@ export default function AdsPage() {
                 
                 <div className="flex items-center justify-between pt-2 border-t">
                   <span className="text-sm text-muted-foreground">
-                    {ad.width} × {ad.height}
+                    {ad.width > 0 ? `${ad.width} × ${ad.height}` : 'Responsive'}
+                    {ad.sizeType && (
+                      <Badge variant="outline" className="ml-2 text-xs">
+                        {ad.sizeType.replace('_', ' ')}
+                      </Badge>
+                    )}
                   </span>
                   <div className="flex items-center space-x-1">
                     <Button variant="outline" size="icon" title="View">
