@@ -374,16 +374,9 @@ export default AdComponent;`
         </Card>
 
         {/* Integration Guide */}
-        {hasAdSpaces && selectedAdSpaceData && credentials && (
+        {hasAdSpaces && credentials && (
           <IntegrationGuide 
-            adSpace={{
-              id: selectedAdSpaceData.id,
-              name: selectedAdSpaceData.name,
-              format: selectedAdSpaceData.format,
-              width: selectedAdSpaceData.width,
-              height: selectedAdSpaceData.height,
-              position: selectedAdSpaceData.position
-            }}
+            adSpaces={adSpaces}
             apiKey={credentials.apiKey}
           />
         )}

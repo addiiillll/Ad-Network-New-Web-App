@@ -12,8 +12,6 @@ import { verifySignature } from "@/lib/api-security"
 const adRequestSchema = z.object({
   adSpaceId: z.string().min(1, "Ad space ID is required"),
   apiKey: z.string().min(1, "API key is required"),
-  timestamp: z.number().min(1, "Timestamp is required"),
-  signature: z.string().min(1, "Signature is required"),
   format: z.enum(["BANNER", "VIDEO", "NATIVE", "POPUP"]),
   width: z.number().min(1, "Width must be positive"),
   height: z.number().min(1, "Height must be positive"),
@@ -70,32 +68,18 @@ export async function POST(request: NextRequest) {
       return response
     }
 
-    // 2. Skip signature verification for now
-    // TODO: Implement proper signature verification
-    if (validatedData.signature !== 'no-signature') {
-      // Only verify if not using placeholder signature
-      const requestData = {
-        adSpaceId: validatedData.adSpaceId,
-        format: validatedData.format,
-        width: validatedData.width,
-        height: validatedData.height
-      }
-      
-      const isValidSignature = verifySignature(
-        validatedData.apiKey,
-        publisherProfile.apiSecret,
-        validatedData.timestamp,
-        validatedData.signature,
-        requestData
-      )
-
-      if (!isValidSignature) {
-        const response = NextResponse.json(
-          { error: "Invalid signature or expired request" },
-          { status: 401 }
-        )
-        response.headers.set('Access-Control-Allow-Origin', '*')
-        return response
+    // 2. Basic domain verification (optional security)
+    if (referrer && publisherProfile.websiteUrl) {
+      try {
+        const referrerDomain = new URL(referrer).hostname
+        const publisherDomain = new URL(publisherProfile.websiteUrl).hostname
+        
+        if (referrerDomain !== publisherDomain) {
+          console.warn(`Domain mismatch: ${referrerDomain} vs ${publisherDomain}`)
+          // Log but don't block for easier integration
+        }
+      } catch (error) {
+        console.warn("Domain verification failed:", error)
       }
     }
 

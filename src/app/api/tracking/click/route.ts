@@ -217,16 +217,42 @@ async function recordClick(data: ClickData): Promise<string> {
     })
 
     if (!fraudCheck.isValid) {
-      console.log(`Fraudulent click detected: ${fraudCheck.reason}`, {
+      console.warn(`🚫 FRAUD DETECTED: ${fraudCheck.reason}`, {
         adId: data.adId,
+        campaignId: data.campaignId,
         ipAddress: data.ipAddress,
-        riskScore: fraudCheck.riskScore
+        userAgent: data.userAgent,
+        riskScore: fraudCheck.riskScore,
+        timestamp: data.timestamp
       })
-      // Still return the URL but don't record the click
-      const ad = await prisma.ad.findUnique({
-        where: { id: data.adId },
-      })
-      return ad?.clickUrl || "/"
+      
+      // Log fraudulent click to database for analysis
+      try {
+        await prisma.clickTracking.create({
+          data: {
+            trackingId: `fraud_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            campaignId: data.campaignId,
+            adId: data.adId,
+            adSpaceId: data.adSpaceId,
+            publisherId: "", // Will be filled by trigger
+            advertiserId: "", // Will be filled by trigger
+            ipAddress: data.ipAddress,
+            userAgent: data.userAgent,
+            referrer: data.referrer,
+            destinationUrl: "",
+            isFraudulent: true,
+            fraudReason: fraudCheck.reason,
+            bidAmount: 0,
+            publisherRevenue: 0,
+            platformRevenue: 0,
+          }
+        })
+      } catch (dbError) {
+        console.error("Failed to log fraudulent click:", dbError)
+      }
+      
+      // Return homepage instead of actual click URL for fraudulent clicks
+      return "/"
     }
 
     // Get the ad to find the click URL
@@ -329,12 +355,13 @@ async function recordClick(data: ClickData): Promise<string> {
       }
     }
 
-    // Log for analytics
-    console.log("Click recorded:", {
+    // Log valid click for analytics
+    console.log(`✅ Valid click recorded (Risk: ${fraudCheck.riskScore.toFixed(2)}):`, {
       campaignId: data.campaignId,
       adId: data.adId,
       adSpaceId: data.adSpaceId,
       clickUrl: ad.clickUrl,
+      ipAddress: data.ipAddress,
       timestamp: data.timestamp,
     })
 

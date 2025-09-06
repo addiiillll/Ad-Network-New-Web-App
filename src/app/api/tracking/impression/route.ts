@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { headers } from "next/headers"
 import { parseTrackingId, getClientIP, sanitizeUserAgent, sanitizeReferrer } from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
+import { fraudPrevention } from "@/lib/fraud-prevention"
 
 export async function GET(request: NextRequest) {
   try {
@@ -156,6 +157,29 @@ async function recordImpression(data: ImpressionData): Promise<void> {
       return
     }
 
+    // Fraud prevention check for impressions
+    const fraudCheck = await fraudPrevention.validateImpression({
+      adId: data.adId,
+      adSpaceId: data.adSpaceId,
+      campaignId: data.campaignId,
+      ipAddress: data.ipAddress,
+      userAgent: data.userAgent,
+      timestamp: data.timestamp,
+    })
+
+    if (!fraudCheck.isValid) {
+      console.warn(`🚫 FRAUDULENT IMPRESSION: ${fraudCheck.reason}`, {
+        adId: data.adId,
+        campaignId: data.campaignId,
+        ipAddress: data.ipAddress,
+        userAgent: data.userAgent,
+        riskScore: fraudCheck.riskScore,
+        timestamp: data.timestamp
+      })
+      // Don't record fraudulent impressions
+      return
+    }
+
     // Find or create ad placement record
     let adPlacement = await prisma.adPlacement.findFirst({
       where: {
@@ -246,11 +270,12 @@ async function recordImpression(data: ImpressionData): Promise<void> {
       }
     }
 
-    // Log for analytics
-    console.log("Impression recorded:", {
+    // Log valid impression for analytics
+    console.log(`✅ Valid impression recorded (Risk: ${fraudCheck.riskScore.toFixed(2)}):`, {
       campaignId: data.campaignId,
       adId: data.adId,
       adSpaceId: data.adSpaceId,
+      ipAddress: data.ipAddress,
       timestamp: data.timestamp,
     })
 

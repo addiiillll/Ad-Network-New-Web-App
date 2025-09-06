@@ -553,7 +553,7 @@ export default function AdSpacesPage() {
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => showIntegrationGuide(adSpace)}
+                          onClick={() => setSelectedAdSpaceForIntegration(adSpace)}
                           title="Show integration guide"
                         >
                           <Code className="h-4 w-4" />
@@ -620,17 +620,18 @@ export default function AdSpacesPage() {
         </div>
 
         {/* Integration Guide Dialog */}
-        {selectedAdSpaceForIntegration && apiKey && (
+        {apiKey && adSpaces.length > 0 && (
           <div className="mt-6">
             <IntegrationGuide 
-              adSpace={{
-                id: selectedAdSpaceForIntegration.id,
-                name: selectedAdSpaceForIntegration.name,
-                format: selectedAdSpaceForIntegration.format,
-                width: selectedAdSpaceForIntegration.width,
-                height: selectedAdSpaceForIntegration.height,
-                position: selectedAdSpaceForIntegration.position
-              }}
+              adSpaces={adSpaces.map(space => ({
+                id: space.id,
+                name: space.name,
+                format: space.format,
+                width: space.width,
+                height: space.height,
+                position: space.position,
+                sizeType: space.sizeType
+              }))}
               apiKey={apiKey}
             />
           </div>
