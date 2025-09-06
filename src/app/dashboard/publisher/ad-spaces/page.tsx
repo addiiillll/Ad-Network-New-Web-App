@@ -221,6 +221,7 @@ export default function AdSpacesPage() {
         width: suggestion.width,
         height: suggestion.height,
         position: suggestion.position,
+        isResponsive: false,
         isActive: true,
       }))
 

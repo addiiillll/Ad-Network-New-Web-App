@@ -11,9 +11,7 @@ const nextConfig: NextConfig = {
     }
     return config
   },
-  experimental: {
-    serverComponentsExternalPackages: ['sharp']
-  }
+  serverExternalPackages: ['sharp']
 };
 
 export default nextConfig;
