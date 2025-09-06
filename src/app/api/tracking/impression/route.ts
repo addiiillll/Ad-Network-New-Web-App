@@ -270,6 +270,13 @@ async function recordImpression(data: ImpressionData): Promise<void> {
       }
     }
 
+    // Record analytics
+    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
+    await CampaignAnalyticsService.recordImpression({
+      campaignId: data.campaignId,
+      bidAmount: campaign?.bidAmount || 0
+    })
+
     // Log valid impression for analytics
     console.log(`✅ Valid impression recorded (Risk: ${fraudCheck.riskScore.toFixed(2)}):`, {
       campaignId: data.campaignId,

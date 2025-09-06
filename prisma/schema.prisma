@@ -213,6 +213,7 @@ model Campaign {
   walletTransactions WalletTransaction[]
   clickTracking ClickTracking[]
   frequencyTracking FrequencyTracking[]
+  analytics CampaignAnalytics[]
 }
 
 model Ad {
@@ -480,4 +481,51 @@ model DomainVerification {
   publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
 
   @@map("domain_verification")
+}
+
+// Campaign Analytics Model
+model CampaignAnalytics {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  campaignId        String   @db.ObjectId
+  date              DateTime @default(now())
+  
+  // Core Metrics
+  impressions       Int      @default(0)
+  clicks            Int      @default(0)
+  conversions       Int      @default(0)
+  
+  // Financial Metrics
+  spend             Float    @default(0)
+  revenue           Float    @default(0)
+  cost              Float    @default(0)
+  
+  // Performance Metrics
+  ctr               Float    @default(0) // Click-through rate
+  cpc               Float    @default(0) // Cost per click
+  cpm               Float    @default(0) // Cost per mille
+  cpa               Float    @default(0) // Cost per acquisition
+  roas              Float    @default(0) // Return on ad spend
+  
+  // Fraud Detection
+  fraudClicks       Int      @default(0)
+  fraudImpressions  Int      @default(0)
+  fraudRate         Float    @default(0)
+  
+  // Budget Tracking
+  budgetUsed        Float    @default(0)
+  budgetRemaining   Float    @default(0)
+  budgetUtilization Float    @default(0)
+  
+  // Targeting Performance
+  uniqueUsers       Int      @default(0)
+  frequency         Float    @default(0)
+  reach             Int      @default(0)
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, date], name: "campaignId_date")
+  @@map("campaign_analytics")
 }

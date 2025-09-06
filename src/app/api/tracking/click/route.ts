@@ -355,6 +355,13 @@ async function recordClick(data: ClickData): Promise<string> {
       }
     }
 
+    // Record analytics
+    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
+    await CampaignAnalyticsService.recordClick({
+      campaignId: data.campaignId,
+      isFraudulent: false
+    })
+
     // Log valid click for analytics
     console.log(`✅ Valid click recorded (Risk: ${fraudCheck.riskScore.toFixed(2)}):`, {
       campaignId: data.campaignId,

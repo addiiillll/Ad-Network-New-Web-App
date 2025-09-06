@@ -90,7 +90,10 @@
       } catch (error) {
         this.log('error', `Failed to load ad: ${error.message}`);
         this.log('error', `Error stack: ${error.stack}`);
-        this.showError(element || document.getElementById(container));
+        const errorElement = this.getElement(container);
+        if (errorElement) {
+          this.showError(errorElement);
+        }
         return false;
       }
     }
