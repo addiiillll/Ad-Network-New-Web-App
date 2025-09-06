@@ -366,12 +366,19 @@
     }
   }
 
-  window.AdNetwork.SDK = AdNetworkSDK;
+  // Create global instance
+  const globalSDK = new AdNetworkSDK();
+  
+  // Expose both class and instance methods
+  window.AdNetwork = {
+    SDK: AdNetworkSDK,
+    init: (options) => globalSDK.init(options),
+    loadAd: (container, options) => globalSDK.loadAd(container, options),
+    instance: globalSDK
+  };
 
   if (window.AdNetworkConfig) {
-    const sdk = new AdNetworkSDK();
-    sdk.init(window.AdNetworkConfig);
-    window.AdNetwork.instance = sdk;
+    globalSDK.init(window.AdNetworkConfig);
   }
 
 })(window, document);
