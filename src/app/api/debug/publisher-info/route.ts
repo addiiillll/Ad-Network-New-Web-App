@@ -20,7 +20,7 @@ export async function GET() {
     const campaigns = await prisma.campaign.findMany({
       include: {
         ads: true,
-        advertiserProfile: {
+        advertiser: {
           include: {
             user: {
               select: {
@@ -60,9 +60,9 @@ export async function GET() {
           name: campaign.name,
           status: campaign.status,
           budget: campaign.budget,
-          targetCategory: campaign.targetCategory,
-          targetRegion: campaign.targetRegion,
-          advertiser: campaign.advertiserProfile.user.email,
+          targetCategories: campaign.targetCategories,
+          targetRegions: campaign.targetRegions,
+          advertiser: campaign.advertiser.user.email,
           ads: campaign.ads.length
         }))
       }
