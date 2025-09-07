@@ -69,6 +69,10 @@ No, the plugin is lightweight and loads ads asynchronously to ensure optimal pag
 
 = 1.0.0 =
 * Initial release
+* SDK integration with async loading
+* Enhanced error handling and debugging
+* CORS compatibility
+* Retry mechanism for SDK loading
 * Basic shortcode functionality
 * Admin settings page
 * API key management

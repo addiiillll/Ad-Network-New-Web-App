@@ -1,102 +1,90 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 
-// GET /api/debug/publisher-info - Debug endpoint to check publisher data
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    // Get all publishers with their API keys and ad spaces
+    // Get all publishers with their ad spaces
     const publishers = await prisma.publisherProfile.findMany({
-      select: {
-        id: true,
-        websiteName: true,
-        apiKey: true,
-        isActive: true,
+      include: {
+        adSpaces: true,
         user: {
           select: {
             email: true,
             name: true
           }
-        },
-        adSpaces: {
-          select: {
-            id: true,
-            name: true,
-            format: true,
-            width: true,
-            height: true,
-            position: true,
-            isActive: true
-          }
         }
       }
     })
 
-    // Get all campaigns for context
+    // Get all campaigns
     const campaigns = await prisma.campaign.findMany({
-      select: {
-        id: true,
-        name: true,
-        status: true,
-        budget: true,
-        bidAmount: true,
-        advertiser: {
-          select: {
-            companyName: true,
+      include: {
+        ads: true,
+        advertiserProfile: {
+          include: {
             user: {
               select: {
-                email: true
+                email: true,
+                name: true
               }
             }
           }
-        },
-        ads: {
-          select: {
-            id: true,
-            title: true,
-            format: true,
-            width: true,
-            height: true,
-            isActive: true
-          }
         }
       }
     })
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       data: {
-        publishers,
-        campaigns,
         totalPublishers: publishers.length,
         totalCampaigns: campaigns.length,
-        activeCampaigns: campaigns.filter(c => c.status === 'ACTIVE').length
-      },
-      instructions: {
-        step1: "Copy an API key from the publishers list",
-        step2: "Copy an Ad Space ID from the adSpaces array",
-        step3: "Use these in your HTML test file",
-        step4: "Make sure there are active campaigns with ads"
+        publishers: publishers.map(pub => ({
+          id: pub.id,
+          websiteName: pub.websiteName,
+          websiteUrl: pub.websiteUrl,
+          apiKey: pub.apiKey,
+          email: pub.user.email,
+          isActive: pub.isActive,
+          adSpaces: pub.adSpaces.map(space => ({
+            id: space.id,
+            name: space.name,
+            format: space.format,
+            width: space.width,
+            height: space.height,
+            isActive: space.isActive,
+            position: space.position
+          }))
+        })),
+        campaigns: campaigns.map(campaign => ({
+          id: campaign.id,
+          name: campaign.name,
+          status: campaign.status,
+          budget: campaign.budget,
+          targetCategory: campaign.targetCategory,
+          targetRegion: campaign.targetRegion,
+          advertiser: campaign.advertiserProfile.user.email,
+          ads: campaign.ads.length
+        }))
       }
     })
-
+    
+    response.headers.set('Access-Control-Allow-Origin', '*')
+    return response
   } catch (error) {
-    console.error("Debug endpoint error:", error)
-    return NextResponse.json(
-      { 
-        success: false,
-        error: "Failed to fetch debug info",
-        details: error instanceof Error ? error.message : "Unknown error"
-      },
-      { status: 500 }
-    )
+    console.error("Debug API error:", error)
+    const response = NextResponse.json({
+      success: false,
+      error: "Failed to fetch debug info"
+    }, { status: 500 })
+    
+    response.headers.set('Access-Control-Allow-Origin', '*')
+    return response
   }
 }
 
-// POST /api/debug/publisher-info - Test API key validation
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { apiKey, adSpaceId } = body
+    const { apiKey, adSpaceId } = await request.json()
 
     if (!apiKey) {
       return NextResponse.json({
@@ -105,26 +93,15 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    // Check if API key exists
+    // Find publisher by API key
     const publisher = await prisma.publisherProfile.findUnique({
       where: { apiKey },
       include: {
+        adSpaces: true,
         user: {
           select: {
             email: true,
             name: true
-          }
-        },
-        adSpaces: {
-          where: adSpaceId ? { id: adSpaceId } : undefined,
-          select: {
-            id: true,
-            name: true,
-            format: true,
-            width: true,
-            height: true,
-            position: true,
-            isActive: true
           }
         }
       }
@@ -133,19 +110,26 @@ export async function POST(request: NextRequest) {
     if (!publisher) {
       return NextResponse.json({
         success: false,
-        error: "Invalid API key",
-        apiKey: apiKey.substring(0, 10) + "..."
-      }, { status: 401 })
+        error: "Invalid API key"
+      }, { status: 404 })
     }
 
-    const adSpace = adSpaceId ? publisher.adSpaces.find(space => space.id === adSpaceId) : null
+    let adSpace = null
+    if (adSpaceId) {
+      adSpace = publisher.adSpaces.find(space => space.id === adSpaceId)
+      if (!adSpace) {
+        return NextResponse.json({
+          success: false,
+          error: "Ad space not found for this publisher"
+        }, { status: 404 })
+      }
+    }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
-      message: "API key is valid!",
       publisher: {
-        id: publisher.id,
         websiteName: publisher.websiteName,
+        websiteUrl: publisher.websiteUrl,
         email: publisher.user.email,
         isActive: publisher.isActive
       },
@@ -154,26 +138,39 @@ export async function POST(request: NextRequest) {
         name: adSpace.name,
         format: adSpace.format,
         dimensions: `${adSpace.width}x${adSpace.height}`,
-        position: adSpace.position,
-        isActive: adSpace.isActive
+        isActive: adSpace.isActive,
+        position: adSpace.position
       } : null,
       availableAdSpaces: publisher.adSpaces.map(space => ({
         id: space.id,
         name: space.name,
         format: space.format,
-        dimensions: `${space.width}x${space.height}`
+        dimensions: `${space.width}x${space.height}`,
+        isActive: space.isActive
       }))
     })
-
+    
+    response.headers.set('Access-Control-Allow-Origin', '*')
+    return response
   } catch (error) {
-    console.error("API key validation error:", error)
-    return NextResponse.json(
-      { 
-        success: false,
-        error: "Failed to validate API key",
-        details: error instanceof Error ? error.message : "Unknown error"
-      },
-      { status: 500 }
-    )
+    console.error("Debug API error:", error)
+    const response = NextResponse.json({
+      success: false,
+      error: "Failed to validate API key"
+    }, { status: 500 })
+    
+    response.headers.set('Access-Control-Allow-Origin', '*')
+    return response
   }
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    },
+  })
 }

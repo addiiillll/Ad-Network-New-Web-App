@@ -46,11 +46,21 @@ class AdNetworkPlugin {
         
         wp_add_inline_script('adnetwork-sdk', '
             document.addEventListener("DOMContentLoaded", function() {
-                if (window.AdNetwork) {
-                    AdNetwork.init({
+                if (window.AdNetwork && window.AdNetwork.init) {
+                    window.AdNetwork.init({
                         apiKey: "' . esc_js($api_key) . '",
                         debug: false
+                    }).then(function(success) {
+                        if (success) {
+                            console.log("[AdNetwork] WordPress plugin initialized successfully");
+                        } else {
+                            console.error("[AdNetwork] WordPress plugin initialization failed");
+                        }
+                    }).catch(function(error) {
+                        console.error("[AdNetwork] WordPress plugin error:", error);
                     });
+                } else {
+                    console.error("[AdNetwork] SDK not loaded properly");
                 }
             });
         ');
@@ -132,15 +142,28 @@ class AdNetworkPlugin {
         </div>
         <script>
         document.addEventListener('DOMContentLoaded', function() {
-            if (window.AdNetwork) {
-                AdNetwork.loadAd("<?php echo esc_js($unique_id); ?>", {
-                    adSpaceId: "<?php echo esc_js($atts['id']); ?>",
-                    format: "<?php echo esc_js($atts['format']); ?>",
-                    width: <?php echo intval($atts['width']); ?>,
-                    height: <?php echo intval($atts['height']); ?>,
-                    position: "<?php echo esc_js($atts['position']); ?>"
-                });
+            // Wait for SDK to be ready
+            function loadAd() {
+                if (window.AdNetwork && window.AdNetwork.loadAd) {
+                    window.AdNetwork.loadAd("<?php echo esc_js($unique_id); ?>", {
+                        adSpaceId: "<?php echo esc_js($atts['id']); ?>",
+                        format: "<?php echo esc_js($atts['format']); ?>",
+                        width: <?php echo intval($atts['width']); ?>,
+                        height: <?php echo intval($atts['height']); ?>,
+                        position: "<?php echo esc_js($atts['position']); ?>"
+                    }).then(function(success) {
+                        if (!success) {
+                            console.warn("[AdNetwork] Failed to load ad for space: <?php echo esc_js($atts['id']); ?>");
+                        }
+                    }).catch(function(error) {
+                        console.error("[AdNetwork] Ad loading error:", error);
+                    });
+                } else {
+                    // Retry after 500ms if SDK not ready
+                    setTimeout(loadAd, 500);
+                }
             }
+            loadAd();
         });
         </script>
         <?php
