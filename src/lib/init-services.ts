@@ -17,7 +17,7 @@ export function initializeServices() {
     console.log("Initializing Ad Network services...")
 
     // Start campaign optimizer
-    campaignOptimizer.start(5 * 60 * 1000) // Run every 5 minutes
+    campaignOptimizer.start(15 * 60 * 1000) // Run every 15 minutes
 
     // Mark as initialized
     servicesInitialized = true

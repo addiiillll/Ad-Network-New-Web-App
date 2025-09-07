@@ -283,11 +283,13 @@ export class AdvertiserPacingService {
 
     if (!currentCampaign) return
 
-    await prisma.campaign.update({
-      where: { id: campaignId },
-      data: {
-        bidAmount: recommendation.newBidAmount
-      }
+    await this.retryDatabaseOperation(async () => {
+      await prisma.campaign.update({
+        where: { id: campaignId },
+        data: {
+          bidAmount: recommendation.newBidAmount
+        }
+      })
     })
 
     console.log(`Campaign ${campaignId}: ${currentCampaign.bidAmount} -> ${recommendation.newBidAmount} (${recommendation.reason})`)
@@ -349,9 +351,11 @@ export class AdvertiserPacingService {
       
       // Auto-pause if budget exhausted
       if (budgetUtilization >= 1.0) {
-        await prisma.campaign.update({
-          where: { id: campaign.id },
-          data: { status: "COMPLETED" }
+        await this.retryDatabaseOperation(async () => {
+          await prisma.campaign.update({
+            where: { id: campaign.id },
+            data: { status: "COMPLETED" }
+          })
         })
         console.log(`🛑 Campaign ${campaign.id} auto-paused due to budget exhaustion`)
       }
@@ -438,5 +442,28 @@ export class AdvertiserPacingService {
       averageConversionRate: totals.clicks > 0 ? (totals.conversions / totals.clicks) * 100 : 0,
       averageCPA: totals.conversions > 0 ? totals.cost / totals.conversions : 0
     }
+  }
+
+  // Retry database operations with exponential backoff
+  private async retryDatabaseOperation<T>(
+    operation: () => Promise<T>,
+    maxRetries: number = 3,
+    baseDelay: number = 100
+  ): Promise<T> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        return await operation()
+      } catch (error: any) {
+        // Check if it's a write conflict/deadlock error
+        if (error.code === 'P2034' && attempt < maxRetries) {
+          const delay = baseDelay * Math.pow(2, attempt - 1) + Math.random() * 100
+          console.log(`Database write conflict, retrying in ${delay}ms (attempt ${attempt}/${maxRetries})`)
+          await new Promise(resolve => setTimeout(resolve, delay))
+          continue
+        }
+        throw error
+      }
+    }
+    throw new Error('Max retries exceeded')
   }
 }

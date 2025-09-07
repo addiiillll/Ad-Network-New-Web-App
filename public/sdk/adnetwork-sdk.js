@@ -158,7 +158,32 @@
         adContent = this.createTextAd(ad, tracking);
       }
 
+      // Add close button
+      const closeButton = document.createElement('button');
+      closeButton.innerHTML = '×';
+      closeButton.style.cssText = `
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 20px;
+        height: 20px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
+        z-index: 1000;
+      `;
+      
+      closeButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        element.style.display = 'none';
+      });
+
       adContainer.appendChild(adContent);
+      adContainer.appendChild(closeButton);
       
       element.innerHTML = '';
       element.appendChild(adContainer);

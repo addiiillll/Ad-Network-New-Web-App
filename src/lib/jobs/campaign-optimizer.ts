@@ -86,23 +86,17 @@ export class CampaignOptimizer {
       // 3. Check budget exhaustion
       await this.checkBudgetExhaustion()
 
-      // 4. Optimize bid amounts
-      await this.optimizeBidAmounts()
-
-      // 5. Reallocate budgets
-      await this.reallocateBudgets()
-
-      // 6. Update targeting based on performance
+      // 4. Update targeting based on performance
       await this.optimizeTargeting()
 
-      // 7. Pause underperforming campaigns
+      // 5. Pause underperforming campaigns
       await this.pauseUnderperformingCampaigns()
 
-      // 8. Run advertiser pacing optimization
+      // 6. Run advertiser pacing optimization (includes bid optimization)
       const advertiserPacing = AdvertiserPacingService.getInstance()
       await advertiserPacing.runPacingOptimization()
 
-      // 9. Run publisher pacing optimization
+      // 7. Run publisher pacing optimization
       const publisherPacing = PublisherPacingService.getInstance()
       await publisherPacing.runPacingOptimization()
 
@@ -141,12 +135,14 @@ export class CampaignOptimizer {
 
       // Update expired campaigns to PAUSED status (so they can be reactivated if end date is extended)
       for (const campaign of expiredCampaigns) {
-        await prisma.campaign.update({
-          where: { id: campaign.id },
-          data: {
-            status: "PAUSED",
-            updatedAt: now
-          }
+        await this.retryDatabaseOperation(async () => {
+          await prisma.campaign.update({
+            where: { id: campaign.id },
+            data: {
+              status: "PAUSED",
+              updatedAt: now
+            }
+          })
         })
 
         console.log(`Campaign ${campaign.id} (${campaign.name}) automatically paused due to end date: ${campaign.endDate}`)
@@ -229,12 +225,14 @@ export class CampaignOptimizer {
         const totalSpent = campaign.adPlacements.reduce((sum, p) => sum + p.cost, 0)
         
         if (totalSpent >= campaign.budget) {
-          await prisma.campaign.update({
-            where: { id: campaign.id },
-            data: { 
-              status: "COMPLETED",
-              endDate: new Date()
-            }
+          await this.retryDatabaseOperation(async () => {
+            await prisma.campaign.update({
+              where: { id: campaign.id },
+              data: { 
+                status: "COMPLETED",
+                endDate: new Date()
+              }
+            })
           })
           
           console.log(`Campaign ${campaign.id} completed due to budget exhaustion`)
@@ -282,9 +280,11 @@ export class CampaignOptimizer {
         if (bidAdjustment !== 0) {
           const newBidAmount = Math.max(0.01, campaign.bidAmount * (1 + bidAdjustment))
           
-          await prisma.campaign.update({
-            where: { id: campaign.id },
-            data: { bidAmount: newBidAmount }
+          await this.retryDatabaseOperation(async () => {
+            await prisma.campaign.update({
+              where: { id: campaign.id },
+              data: { bidAmount: newBidAmount }
+            })
           })
           
           console.log(`Adjusted bid for campaign ${campaign.id}: ${campaign.bidAmount} -> ${newBidAmount}`)
@@ -335,9 +335,11 @@ export class CampaignOptimizer {
           const newBudget = totalBudget * budgetShare
           
           if (Math.abs(newBudget - campaign.currentBudget) > campaign.currentBudget * 0.1) {
-            await prisma.campaign.update({
-              where: { id: campaign.campaignId },
-              data: { budget: newBudget }
+            await this.retryDatabaseOperation(async () => {
+              await prisma.campaign.update({
+                where: { id: campaign.campaignId },
+                data: { budget: newBudget }
+              })
             })
             
             console.log(`Reallocated budget for campaign ${campaign.campaignId}: ${campaign.currentBudget} -> ${newBudget}`)
@@ -377,9 +379,11 @@ export class CampaignOptimizer {
         
         // Pause if very poor performance
         if (metrics.impressions > 1000 && (metrics.ctr < 0.1 || metrics.roi < -0.5)) {
-          await prisma.campaign.update({
-            where: { id: campaign.id },
-            data: { status: "PAUSED" }
+          await this.retryDatabaseOperation(async () => {
+            await prisma.campaign.update({
+              where: { id: campaign.id },
+              data: { status: "PAUSED" }
+            })
           })
           
           console.log(`Paused underperforming campaign ${campaign.id}`)
@@ -431,6 +435,29 @@ export class CampaignOptimizer {
   private async sendUnderperformanceNotification(campaignId: string): Promise<void> {
     // In a real implementation, send email/SMS/push notification
     console.log(`Underperformance notification sent for campaign ${campaignId}`)
+  }
+
+  // Retry database operations with exponential backoff
+  private async retryDatabaseOperation<T>(
+    operation: () => Promise<T>,
+    maxRetries: number = 3,
+    baseDelay: number = 100
+  ): Promise<T> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        return await operation()
+      } catch (error: any) {
+        // Check if it's a write conflict/deadlock error
+        if (error.code === 'P2034' && attempt < maxRetries) {
+          const delay = baseDelay * Math.pow(2, attempt - 1) + Math.random() * 100
+          console.log(`Database write conflict, retrying in ${delay}ms (attempt ${attempt}/${maxRetries})`)
+          await new Promise(resolve => setTimeout(resolve, delay))
+          continue
+        }
+        throw error
+      }
+    }
+    throw new Error('Max retries exceeded')
   }
 }
 
