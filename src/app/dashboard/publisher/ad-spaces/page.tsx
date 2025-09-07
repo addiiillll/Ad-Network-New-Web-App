@@ -45,7 +45,7 @@ import {
   setCreateAdSpaceDialogOpen,
   setScanDialogOpen
 } from "@/store/slices/uiSlice"
-import DomainVerification from "@/components/publisher/DomainVerification"
+import DomainVerification from "@/components/publisher/domain-verification"
 import IntegrationGuide from "@/components/publisher/IntegrationGuide"
 
 export default function AdSpacesPage() {

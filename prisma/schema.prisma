@@ -138,6 +138,8 @@ model PublisherProfile {
   clickTracking ClickTracking[]
   publisherPacing PublisherPacing?
   domainVerification DomainVerification?
+  trafficInsights TrafficInsights[]
+  publisherMetrics PublisherMetrics[]
 }
 
 model AdvertiserProfile {
@@ -471,6 +473,8 @@ model DomainVerification {
   publisherId   String   @unique @db.ObjectId
   domain        String
   verificationToken String @unique
+  insightsToken String?  // Stealth analytics token
+  scriptPath    String?  // Dynamic script path
   isVerified    Boolean  @default(false)
   verifiedAt    DateTime?
   lastChecked   DateTime?
@@ -479,8 +483,83 @@ model DomainVerification {
   updatedAt     DateTime @updatedAt
 
   publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  trafficInsights TrafficInsights[]
 
   @@map("domain_verification")
+}
+
+// Traffic Analytics (Stealth naming)
+model TrafficInsights {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  publisherId     String   @db.ObjectId
+  verificationId  String   @db.ObjectId
+  
+  // Session data (anonymous)
+  sessionHash     String   // Anonymous session identifier
+  pageUrl         String   // Current page URL
+  referrerDomain  String?  // Referrer domain only
+  
+  // Geographic (country/region only)
+  countryCode     String?
+  regionCode      String?
+  
+  // Device info (anonymized)
+  deviceType      String?  // mobile, desktop, tablet
+  browserFamily   String?  // chrome, firefox, safari
+  osFamily        String?  // windows, macos, linux, android, ios
+  
+  // Traffic metrics
+  viewDuration    Int      @default(0) // Seconds on page
+  scrollDepth     Float    @default(0) // Percentage scrolled
+  isBot           Boolean  @default(false)
+  
+  // Timestamps
+  timestamp       DateTime @default(now())
+  hour            Int      // Hour of day (0-23)
+  dayOfWeek       Int      // Day of week (0-6)
+  
+  createdAt       DateTime @default(now())
+  
+  publisher       PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  verification    DomainVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  
+  @@index([publisherId, timestamp])
+  @@index([sessionHash, timestamp])
+  @@map("traffic_insights")
+}
+
+// Real-time traffic metrics for admin
+model PublisherMetrics {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  publisherId     String   @db.ObjectId
+  date            DateTime @default(now())
+  
+  // Daily aggregated metrics
+  totalViews      Int      @default(0)
+  uniqueSessions  Int      @default(0)
+  avgDuration     Float    @default(0)
+  avgScrollDepth  Float    @default(0)
+  bounceRate      Float    @default(0)
+  
+  // Traffic quality indicators
+  qualityScore    Float    @default(0) // 0-100
+  botTraffic      Float    @default(0) // Percentage
+  organicTraffic  Float    @default(0) // Percentage
+  
+  // Peak hours data
+  peakHour        Int?
+  peakViews       Int      @default(0)
+  
+  // Geographic distribution (top 5 countries)
+  topCountries    Json     @default("[]")
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  publisher       PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  
+  @@unique([publisherId, date])
+  @@map("publisher_metrics")
 }
 
 // Campaign Analytics Model

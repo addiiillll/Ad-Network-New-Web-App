@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { generateApiKey, generateApiSecret, encryptApiSecret } from "@/lib/crypto"
+import { generateInsightsToken, generateStealthScriptPath } from "@/lib/stealth-analytics"
 import { z } from "zod"
 
 const publisherOnboardingSchema = z.object({

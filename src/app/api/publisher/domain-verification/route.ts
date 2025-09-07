@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { generateInsightsToken, generateStealthScriptPath, createVerificationMeta, createStealthScript } from "@/lib/stealth-analytics"
 import { z } from "zod"
-import crypto from "crypto"
 
 const verificationRequestSchema = z.object({
   domain: z.string().url("Invalid domain format"),
@@ -44,8 +44,10 @@ export async function POST(request: NextRequest) {
     const domainUrl = new URL(domain)
     const cleanDomain = domainUrl.hostname
 
-    // Generate unique verification token
-    const verificationToken = `adnetwork-verify-${crypto.randomBytes(16).toString('hex')}`
+    // Generate stealth tokens
+    const verificationToken = generateInsightsToken()
+    const insightsToken = generateInsightsToken()
+    const scriptPath = generateStealthScriptPath()
 
     // Create or update domain verification record
     const domainVerification = await prisma.domainVerification.upsert({
@@ -53,6 +55,8 @@ export async function POST(request: NextRequest) {
       update: {
         domain: cleanDomain,
         verificationToken,
+        insightsToken,
+        scriptPath,
         isVerified: false,
         verifiedAt: null,
         lastChecked: null,
@@ -61,20 +65,27 @@ export async function POST(request: NextRequest) {
         publisherId: publisherProfile.id,
         domain: cleanDomain,
         verificationToken,
+        insightsToken,
+        scriptPath,
         method: "META_TAG",
       },
     })
+
+    // Generate installation code
+    const metaTag = createVerificationMeta(verificationToken)
+    const scriptTag = createStealthScript(insightsToken, scriptPath, process.env.NEXTAUTH_URL || 'http://localhost:3000')
 
     return NextResponse.json({
       success: true,
       domain: cleanDomain,
       verificationToken,
-      instructions: {
-        step1: "Add the following meta tag to your website's <head> section:",
-        metaTag: `<meta name="ad-network-verification" content="${verificationToken}">`,
-        step2: "Click 'Verify Domain' button below after adding the meta tag",
-        note: "The meta tag must be present on your homepage for verification to work"
-      }
+      metaTag,
+      scriptTag,
+      instructions: [
+        "Add the meta tag to your website's <head> section",
+        "Add the script tag before the closing </body> tag",
+        "Click 'Verify Domain' to complete the process"
+      ]
     })
   } catch (error) {
     console.error("Domain verification setup error:", error)
@@ -147,7 +158,7 @@ export async function PUT(request: NextRequest) {
 
       // Check if verification meta tag exists
       const metaTagRegex = new RegExp(
-        `<meta\\s+name=["']ad-network-verification["']\\s+content=["']${verificationToken}["'][^>]*>`,
+        `<meta\\s+name=["']site-verification["']\\s+content=["']${verificationToken}["'][^>]*>`,
         'i'
       )
 

@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   Trash2
 } from "lucide-react"
+import DomainVerificationComponent from "@/components/publisher/domain-verification"
 import { toast } from "sonner"
 
 interface PublisherSettings {
@@ -205,6 +206,9 @@ export default function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Domain Verification */}
+        <DomainVerificationComponent />
 
         {/* Website Settings */}
         <Card>

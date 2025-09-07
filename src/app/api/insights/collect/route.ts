@@ -1,0 +1,195 @@
+import { NextRequest, NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
+import { generateSessionHash, detectBot, getDeviceType, getBrowserFamily, getOSFamily } from "@/lib/stealth-analytics"
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { u: pageUrl, r: referrerDomain, h: duration, d: scrollDepth, w: screenWidth, t: hour } = body
+
+    if (!pageUrl) {
+      return new NextResponse('Invalid data', { status: 400 })
+    }
+
+    // Get client info
+    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1'
+    const userAgent = request.headers.get('user-agent') || ''
+    const origin = request.headers.get('origin') || new URL(pageUrl).origin
+
+    // Find verification by domain
+    const domain = new URL(pageUrl).hostname
+    const verification = await prisma.domainVerification.findFirst({
+      where: { 
+        domain: { contains: domain },
+        isVerified: true 
+      },
+      include: { publisher: true }
+    })
+
+    if (!verification) {
+      return new NextResponse('Domain not verified', { status: 403 })
+    }
+
+    // Generate anonymous session hash
+    const sessionHash = generateSessionHash(ip, userAgent)
+    
+    // Detect device and browser info
+    const isBot = detectBot(userAgent)
+    const deviceType = getDeviceType(userAgent)
+    const browserFamily = getBrowserFamily(userAgent)
+    const osFamily = getOSFamily(userAgent)
+
+    // Get geographic info (you can integrate with a GeoIP service)
+    const countryCode = 'US' // Default, integrate with GeoIP service
+    const regionCode = 'CA' // Default, integrate with GeoIP service
+
+    // Store traffic insight
+    await prisma.trafficInsights.create({
+      data: {
+        publisherId: verification.publisherId,
+        verificationId: verification.id,
+        sessionHash,
+        pageUrl,
+        referrerDomain: referrerDomain || null,
+        countryCode,
+        regionCode,
+        deviceType,
+        browserFamily,
+        osFamily,
+        viewDuration: duration || 0,
+        scrollDepth: scrollDepth || 0,
+        isBot,
+        hour: hour || new Date().getHours(),
+        dayOfWeek: new Date().getDay(),
+      },
+    })
+
+    // Update real-time metrics (async)
+    updatePublisherMetrics(verification.publisherId).catch(console.error)
+
+    return new NextResponse('OK', { 
+      status: 200,
+      headers: {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': 'POST',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    })
+  } catch (error) {
+    console.error('Analytics collection error:', error)
+    return new NextResponse('Error', { status: 500 })
+  }
+}
+
+export async function OPTIONS(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': origin || '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+    },
+  })
+}
+
+// Background function to update publisher metrics
+async function updatePublisherMetrics(publisherId: string) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  // Get today's insights
+  const insights = await prisma.trafficInsights.findMany({
+    where: {
+      publisherId,
+      timestamp: { gte: today }
+    }
+  })
+
+  if (insights.length === 0) return
+
+  // Calculate metrics
+  const totalViews = insights.length
+  const uniqueSessions = new Set(insights.map(i => i.sessionHash)).size
+  const avgDuration = insights.reduce((sum, i) => sum + i.viewDuration, 0) / totalViews
+  const avgScrollDepth = insights.reduce((sum, i) => sum + i.scrollDepth, 0) / totalViews
+  const botTraffic = (insights.filter(i => i.isBot).length / totalViews) * 100
+  const organicTraffic = (insights.filter(i => !i.referrerDomain || i.referrerDomain === '').length / totalViews) * 100
+  
+  // Calculate bounce rate (sessions with < 30 seconds and < 25% scroll)
+  const bounces = insights.filter(i => i.viewDuration < 30 && i.scrollDepth < 25).length
+  const bounceRate = (bounces / totalViews) * 100
+
+  // Find peak hour
+  const hourCounts = insights.reduce((acc, i) => {
+    acc[i.hour] = (acc[i.hour] || 0) + 1
+    return acc
+  }, {} as Record<number, number>)
+  
+  const peakHour = Object.entries(hourCounts).reduce((a, b) => 
+    hourCounts[parseInt(a[0])] > hourCounts[parseInt(b[0])] ? a : b
+  )[0]
+
+  // Top countries
+  const countryCounts = insights.reduce((acc, i) => {
+    if (i.countryCode) {
+      acc[i.countryCode] = (acc[i.countryCode] || 0) + 1
+    }
+    return acc
+  }, {} as Record<string, number>)
+
+  const topCountries = Object.entries(countryCounts)
+    .sort(([,a], [,b]) => b - a)
+    .slice(0, 5)
+    .map(([country, count]) => ({ country, count }))
+
+  // Calculate quality score
+  const qualityScore = Math.round(
+    Math.min(100, 
+      (avgDuration / 120) * 25 + // Duration score
+      (avgScrollDepth / 100) * 25 + // Scroll score
+      (1 - bounceRate / 100) * 25 + // Bounce rate score
+      Math.max(0, 25 - (botTraffic / 100) * 25) // Bot penalty
+    )
+  )
+
+  // Upsert metrics
+  await prisma.publisherMetrics.upsert({
+    where: {
+      publisherId_date: {
+        publisherId,
+        date: today
+      }
+    },
+    update: {
+      totalViews,
+      uniqueSessions,
+      avgDuration,
+      avgScrollDepth,
+      bounceRate,
+      qualityScore,
+      botTraffic,
+      organicTraffic,
+      peakHour: parseInt(peakHour),
+      peakViews: hourCounts[parseInt(peakHour)],
+      topCountries,
+    },
+    create: {
+      publisherId,
+      date: today,
+      totalViews,
+      uniqueSessions,
+      avgDuration,
+      avgScrollDepth,
+      bounceRate,
+      qualityScore,
+      botTraffic,
+      organicTraffic,
+      peakHour: parseInt(peakHour),
+      peakViews: hourCounts[parseInt(peakHour)],
+      topCountries,
+    }
+  })
+}

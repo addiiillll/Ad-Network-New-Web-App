@@ -129,6 +129,12 @@ export default function AdminDashboard() {
               Bidding Analytics
             </Button>
           </Link>
+          <Link href="/dashboard/admin/analytics">
+            <Button variant="outline">
+              <Activity className="mr-2 h-4 w-4" />
+              Traffic Analytics
+            </Button>
+          </Link>
           <Button variant="outline">
             <Settings className="mr-2 h-4 w-4" />
             Settings
@@ -291,6 +297,12 @@ export default function AdminDashboard() {
               <Button className="w-full" variant="outline">
                 <BarChart3 className="mr-2 h-4 w-4" />
                 View Bidding Analytics
+              </Button>
+            </Link>
+            <Link href="/dashboard/admin/analytics">
+              <Button className="w-full" variant="outline">
+                <Activity className="mr-2 h-4 w-4" />
+                Publisher Analytics
               </Button>
             </Link>
             <Button className="w-full" variant="outline" disabled>
