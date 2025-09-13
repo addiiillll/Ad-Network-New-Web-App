@@ -8,7 +8,14 @@ export async function POST(request: NextRequest) {
     const { u: pageUrl, r: referrerDomain, h: duration, d: scrollDepth, w: screenWidth, t: hour } = body
 
     if (!pageUrl) {
-      return new NextResponse('Invalid data', { status: 400 })
+      return new NextResponse('Invalid data', { 
+        status: 400,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      })
     }
 
     // Get client info
@@ -27,7 +34,14 @@ export async function POST(request: NextRequest) {
     })
 
     if (!verification) {
-      return new NextResponse('Domain not verified', { status: 403 })
+      return new NextResponse('Domain not verified', { 
+        status: 403,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+        }
+      })
     }
 
     // Generate anonymous session hash
@@ -70,24 +84,29 @@ export async function POST(request: NextRequest) {
     return new NextResponse('OK', { 
       status: 200,
       headers: {
-        'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'POST',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',
       }
     })
   } catch (error) {
     console.error('Analytics collection error:', error)
-    return new NextResponse('Error', { status: 500 })
+    return new NextResponse('Error', { 
+      status: 500,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      }
+    })
   }
 }
 
 export async function OPTIONS(request: NextRequest) {
-  const origin = request.headers.get('origin')
-  
   return new NextResponse(null, {
     status: 200,
     headers: {
-      'Access-Control-Allow-Origin': origin || '*',
+      'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
