@@ -23,18 +23,17 @@ export async function POST(request: NextRequest) {
     const userAgent = request.headers.get('user-agent') || ''
     const origin = request.headers.get('origin') || new URL(pageUrl).origin
 
-    // Find verification by domain
+    // Find verification by domain (allow unverified domains for initial setup)
     const domain = new URL(pageUrl).hostname
     const verification = await prisma.domainVerification.findFirst({
       where: { 
-        domain: { contains: domain },
-        isVerified: true 
+        domain: { contains: domain }
       },
       include: { publisher: true }
     })
 
     if (!verification) {
-      return new NextResponse('Domain not verified', { 
+      return new NextResponse('Domain not found', { 
         status: 403,
         headers: {
           'Access-Control-Allow-Origin': '*',
