@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { generateSessionHash, detectBot, getDeviceType, getBrowserFamily, getOSFamily } from "@/lib/stealth-analytics"
-import { TrafficVerificationService } from "@/lib/traffic-verification"
 
 export async function POST(request: NextRequest) {
   try {
@@ -219,6 +218,7 @@ async function updatePublisherMetrics(publisherId: string) {
 // Background function to check traffic verification
 async function checkTrafficVerification(publisherId: string) {
   try {
+    const { TrafficVerificationService } = await import("@/lib/traffic-verification")
     const needsVerification = await TrafficVerificationService.needsVerification(publisherId)
     
     if (needsVerification) {
