@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { generateApiKey, generateApiSecret, encryptApiSecret } from "@/lib/crypto"
 import { generateInsightsToken, generateStealthScriptPath } from "@/lib/stealth-analytics"
+import { TrafficVerificationService } from "@/lib/traffic-verification"
 import { z } from "zod"
 
 const publisherOnboardingSchema = z.object({
@@ -53,6 +54,10 @@ export async function POST(request: NextRequest) {
     const apiSecret = generateApiSecret()
     const encryptedSecret = encryptApiSecret(apiSecret)
 
+    // Calculate claimed traffic tier
+    const monthlyTrafficNum = parseInt(validatedData.monthlyTraffic)
+    const claimedTrafficTier = TrafficVerificationService.calculateTrafficTier(monthlyTrafficNum)
+
     // Create publisher profile
     const publisherProfile = await prisma.publisherProfile.create({
       data: {
@@ -61,10 +66,11 @@ export async function POST(request: NextRequest) {
         websiteName: validatedData.websiteName,
         description: validatedData.description,
         category: validatedData.category,
-        monthlyTraffic: parseInt(validatedData.monthlyTraffic),
+        monthlyTraffic: monthlyTrafficNum,
         region: validatedData.primaryRegion,
         apiKey,
         apiSecret: encryptedSecret,
+        claimedTrafficTier,
       },
     })
 

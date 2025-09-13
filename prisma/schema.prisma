@@ -130,6 +130,15 @@ model PublisherProfile {
   isActive    Boolean  @default(true)
   balance     Float    @default(0)
   isVerified  Boolean  @default(false)
+  
+  // Traffic Verification System
+  claimedTrafficTier    String?   // Original onboarding selection
+  actualTrafficTier     String?   // Calculated from real data
+  isTrafficVerified     Boolean   @default(false)
+  trafficDiscrepancy    Float?    // Percentage difference
+  trafficVerifiedAt     DateTime? // When traffic was verified
+  trafficLastCalculated DateTime? // Last calculation date
+  
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

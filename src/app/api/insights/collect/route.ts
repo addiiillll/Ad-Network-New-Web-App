@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { generateSessionHash, detectBot, getDeviceType, getBrowserFamily, getOSFamily } from "@/lib/stealth-analytics"
+import { TrafficVerificationService } from "@/lib/traffic-verification"
 
 export async function POST(request: NextRequest) {
   try {
@@ -79,6 +80,9 @@ export async function POST(request: NextRequest) {
 
     // Update real-time metrics (async)
     updatePublisherMetrics(verification.publisherId).catch(console.error)
+    
+    // Check for traffic verification (async)
+    checkTrafficVerification(verification.publisherId).catch(console.error)
 
     return new NextResponse('OK', { 
       status: 200,
@@ -210,4 +214,27 @@ async function updatePublisherMetrics(publisherId: string) {
       topCountries,
     }
   })
+}
+
+// Background function to check traffic verification
+async function checkTrafficVerification(publisherId: string) {
+  try {
+    const needsVerification = await TrafficVerificationService.needsVerification(publisherId)
+    
+    if (needsVerification) {
+      console.log(`Running automatic traffic verification for publisher: ${publisherId}`)
+      const result = await TrafficVerificationService.verifyPublisherTraffic(publisherId)
+      
+      if (result.success) {
+        console.log(`Traffic verification completed for ${publisherId}:`, {
+          verified: result.isVerified,
+          discrepancy: result.discrepancy,
+          actualTier: result.actualTier,
+          claimedTier: result.claimedTier
+        })
+      }
+    }
+  } catch (error) {
+    console.error("Automatic traffic verification error:", error)
+  }
 }

@@ -25,14 +25,21 @@ export async function POST(request: NextRequest) {
     const verification = publisher.domainVerification
 
     try {
+      console.log(`Checking domain: ${domain}`)
+      console.log(`Looking for token: ${verification.verificationToken}`)
+      
       // Check if meta tag exists on the domain
-      const response = await fetch(`https://${domain}`, {
+      const response = await fetch(domain.startsWith('http') ? domain : `https://${domain}`, {
         headers: { 'User-Agent': 'AdNetwork-Verifier/1.0' },
         signal: AbortSignal.timeout(10000), // 10 second timeout
       })
 
       const html = await response.text()
+      console.log(`HTML length: ${html.length}`)
+      console.log(`HTML contains meta tag: ${html.includes('name="site-verification"')}`)
+      
       const metaTagExists = html.includes(`name="site-verification" content="${verification.verificationToken}"`)
+      console.log(`Meta tag exists: ${metaTagExists}`)
 
       if (metaTagExists) {
         // Update verification status
@@ -64,12 +71,21 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           verified: false,
           message: "Meta tag not found. Please ensure the verification tag is added to your website's <head> section.",
+          debug: {
+            domain,
+            expectedToken: verification.verificationToken,
+            htmlLength: html.length,
+            hasMetaTag: html.includes('name="site-verification"')
+          }
         })
       }
     } catch (fetchError) {
+      console.error(`Fetch error for ${domain}:`, fetchError)
       return NextResponse.json({
         verified: false,
         message: "Could not access your website. Please ensure it's accessible and try again.",
+        error: fetchError instanceof Error ? fetchError.message : 'Unknown error',
+        debug: { domain, fullUrl: domain.startsWith('http') ? domain : `https://${domain}` }
       })
     }
   } catch (error) {
