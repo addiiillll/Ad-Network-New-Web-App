@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
+import Link from "next/link"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,24 +11,13 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Loader2, Building, DollarSign, Target, ArrowLeft, Megaphone, CheckCircle } from "lucide-react"
+import { Loader2, Building, DollarSign, Target, ArrowLeft, Megaphone } from "lucide-react"
 import { toast } from "sonner"
 
 const industries = [
-  "Technology",
-  "E-commerce",
-  "Finance",
-  "Healthcare",
-  "Education",
-  "Real Estate",
-  "Automotive",
-  "Travel",
-  "Food & Beverage",
-  "Fashion",
-  "Gaming",
-  "Entertainment",
-  "B2B Services",
-  "Other"
+  "Technology", "E-commerce", "Finance", "Healthcare", "Education", "Real Estate",
+  "Automotive", "Travel", "Food & Beverage", "Fashion", "Gaming", "Entertainment",
+  "B2B Services", "Other"
 ]
 
 const budgetRanges = [
@@ -44,7 +34,6 @@ export default function AdvertiserOnboardingPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
-  const [mounted, setMounted] = useState(false)
   const [formData, setFormData] = useState({
     companyName: "",
     website: "",
@@ -54,14 +43,6 @@ export default function AdvertiserOnboardingPage() {
     monthlyBudget: "",
   })
 
-  useEffect(() => {
-    setMounted(true)
-    // Set dark theme
-    const root = window.document.documentElement
-    root.classList.remove("light", "system")
-    root.classList.add("dark")
-  }, [])
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
@@ -70,21 +51,14 @@ export default function AdvertiserOnboardingPage() {
     try {
       const response = await fetch("/api/onboarding/advertiser", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       })
 
       const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Onboarding failed")
 
-      if (!response.ok) {
-        throw new Error(data.message || "Onboarding failed")
-      }
-
-      // Update session to reflect onboarding completion
       await update({ isOnboarded: true })
-      
       toast.success("Advertiser profile created successfully!")
       router.push("/dashboard")
     } catch (error: any) {
@@ -99,126 +73,98 @@ export default function AdvertiserOnboardingPage() {
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  if (!session) {
-    return <div>Loading...</div>
-  }
+  if (!session) return <div>Loading...</div>
 
-  // Redirect if user is not an advertiser
   if (session?.user?.role !== "ADVERTISER") {
     router.push("/dashboard")
     return null
   }
 
-  if (!mounted) {
-    return null
-  }
-
   return (
-    <div className="min-h-screen w-full relative bg-black">
-      {/* Pearl Mist Background with Top Glow */}
-      <div
-        className="absolute inset-0 z-0"
-        style={{
-          background: "radial-gradient(ellipse 50% 35% at 50% 0%, rgba(226, 232, 240, 0.12), transparent 60%), #000000",
-        }}
-      />
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+      {/* Grid Background */}
+      <div className="absolute inset-0 grid-background dark:grid-background opacity-50" />
+      
+      {/* Gradient Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
 
-      {/* Back to Dashboard Button */}
-      <div className="absolute top-6 left-6 z-10">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push("/dashboard")}
-          className="text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+      {/* Back to Dashboard */}
+      <div className="absolute top-6 left-6 z-50">
+        <Link href="/dashboard">
+          <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent">
+            <ArrowLeft className="w-5 h-5 mr-2" />
+            Back to Dashboard
+          </Button>
+        </Link>
       </div>
 
-      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-2xl"
-        >
-          {/* Glassmorphism Card */}
-          <div className="bg-background/80 backdrop-blur-sm border border-border/50 rounded-2xl shadow-2xl p-8">
-            {/* Header */}
-            <div className="text-center mb-8">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="mb-6"
-              >
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                  <Megaphone className="h-8 w-8 text-primary" />
-                </div>
-                <h1 className="text-3xl font-bold text-foreground">
-                  Welcome, {session?.user?.name}!
-                </h1>
-                <p className="text-muted-foreground mt-2">
-                  Let&apos;s set up your advertiser profile to start running targeted campaigns
-                </p>
-              </motion.div>
+      <div className="relative z-10 container mx-auto px-4 py-12">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          {/* Main Content */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="text-center lg:text-left max-w-5xl mx-auto lg:mx-0"
+          >
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-6 lg:mx-0 mx-auto">
+              <Megaphone className="h-8 w-8 text-primary" />
             </div>
+            
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Welcome, <span className="text-balance">{session?.user?.name}!</span>
+            </h1>
+            
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto lg:mx-0 mb-12 leading-relaxed">
+              Let's set up your advertiser profile to start running targeted campaigns and reaching your ideal audience.
+            </p>
 
-            {/* Form */}
             <motion.form
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
+              transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
               onSubmit={handleSubmit}
-              className="space-y-6"
+              className="max-w-md mx-auto lg:mx-0 space-y-6"
             >
               {error && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Alert variant="destructive" className="bg-destructive/10 border-destructive/20">
-                    <AlertDescription className="text-destructive">{error}</AlertDescription>
-                  </Alert>
-                </motion.div>
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="companyName" className="text-foreground font-medium">
-                      Company Name
-                    </Label>
-                    <Input
-                      id="companyName"
-                      placeholder="Acme Corporation"
-                      value={formData.companyName}
-                      onChange={(e) => handleInputChange("companyName", e.target.value)}
-                      required
-                      disabled={isLoading}
-                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="website" className="text-foreground font-medium">
-                      Company Website
-                    </Label>
-                    <Input
-                      id="website"
-                      type="url"
-                      placeholder="https://company.com"
-                      value={formData.website}
-                      onChange={(e) => handleInputChange("website", e.target.value)}
-                      disabled={isLoading}
-                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
-                    />
-                  </div>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="companyName" className="text-base font-medium text-foreground mb-2 block">
+                    Company Name
+                  </Label>
+                  <Input
+                    id="companyName"
+                    placeholder="Acme Corporation"
+                    value={formData.companyName}
+                    onChange={(e) => handleInputChange("companyName", e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="py-4 text-lg"
+                  />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="description" className="text-foreground font-medium">
+                <div>
+                  <Label htmlFor="website" className="text-base font-medium text-foreground mb-2 block">
+                    Company Website
+                  </Label>
+                  <Input
+                    id="website"
+                    type="url"
+                    placeholder="https://company.com"
+                    value={formData.website}
+                    onChange={(e) => handleInputChange("website", e.target.value)}
+                    disabled={isLoading}
+                    className="py-4 text-lg"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="description" className="text-base font-medium text-foreground mb-2 block">
                     Company Description
                   </Label>
                   <Textarea
@@ -228,106 +174,97 @@ export default function AdvertiserOnboardingPage() {
                     onChange={(e) => handleInputChange("description", e.target.value)}
                     rows={3}
                     disabled={isLoading}
-                    className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 resize-none"
+                    className="resize-none text-lg"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2 text-foreground font-medium">
-                      <Target className="h-4 w-4" />
-                      Industry
-                    </Label>
-                    <Select
-                      value={formData.industry}
-                      onValueChange={(value) => handleInputChange("industry", value)}
-                      required
-                      disabled={isLoading}
-                    >
-                      <SelectTrigger className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200">
-                        <SelectValue placeholder="Select industry" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background/95 backdrop-blur-sm border-border/50">
-                        {industries.map((industry) => (
-                          <SelectItem key={industry} value={industry} className="hover:bg-background/80">
-                            {industry}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2 text-foreground font-medium">
-                      <DollarSign className="h-4 w-4" />
-                      Monthly Budget Range
-                    </Label>
-                    <Select
-                      value={formData.monthlyBudget}
-                      onValueChange={(value) => handleInputChange("monthlyBudget", value)}
-                      required
-                      disabled={isLoading}
-                    >
-                      <SelectTrigger className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200">
-                        <SelectValue placeholder="Select budget range" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background/95 backdrop-blur-sm border-border/50">
-                        {budgetRanges.map((range) => (
-                          <SelectItem key={range.value} value={range.value} className="hover:bg-background/80">
-                            {range.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <Label className="text-base font-medium text-foreground mb-2 block flex items-center gap-2">
+                    <Target className="h-4 w-4" />
+                    Industry
+                  </Label>
+                  <Select
+                    value={formData.industry}
+                    onValueChange={(value) => handleInputChange("industry", value)}
+                    required
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger className="py-4 text-lg">
+                      <SelectValue placeholder="Select your industry" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {industries.map((industry) => (
+                        <SelectItem key={industry} value={industry}>
+                          {industry}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                <div className="bg-primary/5 border border-primary/20 p-6 rounded-xl">
-                  <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-primary" />
-                    What happens next?
-                  </h3>
-                  <ul className="text-sm text-muted-foreground space-y-2">
-                    <li className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full"></div>
-                      Access your advertiser dashboard
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full"></div>
-                      Create and manage ad campaigns
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full"></div>
-                      Set targeting preferences and budgets
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full"></div>
-                      Track performance and analytics
-                    </li>
-                  </ul>
+                <div>
+                  <Label className="text-base font-medium text-foreground mb-2 block flex items-center gap-2">
+                    <DollarSign className="h-4 w-4" />
+                    Monthly Budget
+                  </Label>
+                  <Select
+                    value={formData.monthlyBudget}
+                    onValueChange={(value) => handleInputChange("monthlyBudget", value)}
+                    required
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger className="py-4 text-lg">
+                      <SelectValue placeholder="Select budget range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {budgetRanges.map((range) => (
+                        <SelectItem key={range.value} value={range.value}>
+                          {range.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-gradient-to-b from-primary to-primary/80 text-primary-foreground shadow-[0px_2px_0px_0px_rgba(255,255,255,0.3)_inset] hover:-translate-y-0.5 transition-all duration-200 font-semibold py-6"
+                size="lg"
+                className="w-full px-8 py-4 text-lg font-medium mt-8"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Setting up your profile...
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Setting up profile...
                   </>
                 ) : (
-                  <>
-                    <CheckCircle className="mr-2 h-4 w-4" />
-                    Complete Setup
-                  </>
+                  "Complete Setup"
                 )}
               </Button>
             </motion.form>
-          </div>
-        </motion.div>
+          </motion.div>
+
+          {/* Image Aside - Desktop Only */}
+          <motion.aside
+            initial={{ opacity: 0, x: 150 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, delay: 0.6, ease: "easeOut" }}
+            className="hidden lg:flex justify-center items-center"
+          >
+            <div className="w-full max-w-md aspect-square bg-muted/20 rounded-lg flex items-center justify-center shadow-lg overflow-hidden">
+              {/* Image placeholder - 400x400px */}
+              <div className="text-center p-8">
+                <Building className="w-16 h-16 mx-auto mb-4 text-primary" />
+                <div className="text-2xl font-light text-foreground mb-4">Advertiser Setup</div>
+                <div className="text-muted-foreground">Start your campaigns</div>
+                {/* Replace with: <img src="/advertiser-onboarding.gif" alt="Advertiser Setup" className="w-full h-full object-cover rounded-lg" /> */}
+                {/* Dimensions: 400x400px */}
+              </div>
+            </div>
+          </motion.aside>
+        </div>
       </div>
-    </div>
+    </section>
   )
 }

@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
+import Link from "next/link"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,33 +11,17 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Loader2, Globe, Users, MapPin, ArrowLeft, Sparkles, CheckCircle } from "lucide-react"
+import { Loader2, Globe, Users, MapPin, ArrowLeft } from "lucide-react"
 import { toast } from "sonner"
 
 const categories = [
-  "Technology",
-  "Business",
-  "Entertainment",
-  "Sports",
-  "News",
-  "Lifestyle",
-  "Health",
-  "Education",
-  "Travel",
-  "Food",
-  "Fashion",
-  "Gaming",
-  "Other"
+  "Technology", "Business", "Entertainment", "Sports", "News", "Lifestyle",
+  "Health", "Education", "Travel", "Food", "Fashion", "Gaming", "Other"
 ]
 
 const regions = [
-  "North America",
-  "Europe",
-  "Asia Pacific",
-  "Latin America",
-  "Middle East",
-  "Africa",
-  "Global"
+  "North America", "Europe", "Asia Pacific", "Latin America", 
+  "Middle East", "Africa", "Global"
 ]
 
 const trafficRanges = [
@@ -54,7 +39,6 @@ export default function PublisherOnboardingPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
-  const [mounted, setMounted] = useState(false)
   const [formData, setFormData] = useState({
     websiteUrl: "",
     websiteName: "",
@@ -65,14 +49,6 @@ export default function PublisherOnboardingPage() {
     primaryRegion: "",
   })
 
-  useEffect(() => {
-    setMounted(true)
-    // Set dark theme
-    const root = window.document.documentElement
-    root.classList.remove("light", "system")
-    root.classList.add("dark")
-  }, [])
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
@@ -81,21 +57,14 @@ export default function PublisherOnboardingPage() {
     try {
       const response = await fetch("/api/onboarding/publisher", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       })
 
       const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Onboarding failed")
 
-      if (!response.ok) {
-        throw new Error(data.message || "Onboarding failed")
-      }
-
-      // Update session to reflect onboarding completion
       await update({ isOnboarded: true })
-      
       toast.success("Publisher profile created successfully!")
       router.push("/dashboard")
     } catch (error: any) {
@@ -110,127 +79,99 @@ export default function PublisherOnboardingPage() {
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  if (!session) {
-    return <div>Loading...</div>
-  }
+  if (!session) return <div>Loading...</div>
 
-  // Redirect if user is not a publisher
   if (session?.user?.role !== "PUBLISHER") {
     router.push("/dashboard")
     return null
   }
 
-  if (!mounted) {
-    return null
-  }
-
   return (
-    <div className="min-h-screen w-full relative bg-black">
-      {/* Pearl Mist Background with Top Glow */}
-      <div
-        className="absolute inset-0 z-0"
-        style={{
-          background: "radial-gradient(ellipse 50% 35% at 50% 0%, rgba(226, 232, 240, 0.12), transparent 60%), #000000",
-        }}
-      />
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+      {/* Grid Background */}
+      <div className="absolute inset-0 grid-background dark:grid-background opacity-50" />
+      
+      {/* Gradient Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
 
-      {/* Back to Dashboard Button */}
-      <div className="absolute top-6 left-6 z-10">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push("/dashboard")}
-          className="text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
+      {/* Back to Dashboard */}
+      <div className="absolute top-6 left-6 z-50">
+        <Link href="/dashboard">
+          <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent">
+            <ArrowLeft className="w-5 h-5 mr-2" />
+            Back to Dashboard
+          </Button>
+        </Link>
       </div>
 
-      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-2xl"
-        >
-          {/* Glassmorphism Card */}
-          <div className="bg-background/80 backdrop-blur-sm border border-border/50 rounded-2xl shadow-2xl p-8">
-            {/* Header */}
-            <div className="text-center mb-8">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="mb-6"
-              >
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                  <Globe className="h-8 w-8 text-primary" />
-                </div>
-                <h1 className="text-3xl font-bold text-foreground">
-                  Welcome, {session?.user?.name}!
-                </h1>
-                <p className="text-muted-foreground mt-2">
-                  Let&apos;s set up your publisher profile to start monetizing your website
-                </p>
-              </motion.div>
+      <div className="relative z-10 container mx-auto px-4 py-12">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          {/* Main Content */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="text-center lg:text-left max-w-5xl mx-auto lg:mx-0"
+          >
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-6 lg:mx-0 mx-auto">
+              <Globe className="h-8 w-8 text-primary" />
             </div>
+            
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Welcome, <span className="text-balance">{session?.user?.name}!</span>
+            </h1>
+            
+            <p className="text-xl text-muted-foreground max-w-3xl mx-auto lg:mx-0 mb-12 leading-relaxed">
+              Let's set up your publisher profile to start monetizing your website and maximizing your revenue potential.
+            </p>
 
-            {/* Form */}
             <motion.form
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
+              transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
               onSubmit={handleSubmit}
-              className="space-y-6"
+              className="max-w-md mx-auto lg:mx-0 space-y-6"
             >
               {error && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Alert variant="destructive" className="bg-destructive/10 border-destructive/20">
-                    <AlertDescription className="text-destructive">{error}</AlertDescription>
-                  </Alert>
-                </motion.div>
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="websiteName" className="text-foreground font-medium">
-                      Website Name
-                    </Label>
-                    <Input
-                      id="websiteName"
-                      placeholder="My Awesome Blog"
-                      value={formData.websiteName}
-                      onChange={(e) => handleInputChange("websiteName", e.target.value)}
-                      required
-                      disabled={isLoading}
-                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="websiteUrl" className="text-foreground font-medium">
-                      Website URL
-                    </Label>
-                    <Input
-                      id="websiteUrl"
-                      type="url"
-                      placeholder="https://mywebsite.com"
-                      value={formData.websiteUrl}
-                      onChange={(e) => handleInputChange("websiteUrl", e.target.value)}
-                      required
-                      disabled={isLoading}
-                      className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
-                    />
-                  </div>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="websiteName" className="text-base font-medium text-foreground mb-2 block">
+                    Website Name
+                  </Label>
+                  <Input
+                    id="websiteName"
+                    placeholder="My Awesome Blog"
+                    value={formData.websiteName}
+                    onChange={(e) => handleInputChange("websiteName", e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="py-4 text-lg"
+                  />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="description" className="text-foreground font-medium">
+                <div>
+                  <Label htmlFor="websiteUrl" className="text-base font-medium text-foreground mb-2 block">
+                    Website URL
+                  </Label>
+                  <Input
+                    id="websiteUrl"
+                    type="url"
+                    placeholder="https://mywebsite.com"
+                    value={formData.websiteUrl}
+                    onChange={(e) => handleInputChange("websiteUrl", e.target.value)}
+                    required
+                    disabled={isLoading}
+                    className="py-4 text-lg"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="description" className="text-base font-medium text-foreground mb-2 block">
                     Website Description
                   </Label>
                   <Textarea
@@ -240,55 +181,59 @@ export default function PublisherOnboardingPage() {
                     onChange={(e) => handleInputChange("description", e.target.value)}
                     rows={3}
                     disabled={isLoading}
-                    className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200 resize-none"
+                    className="resize-none text-lg"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-foreground font-medium">Category</Label>
-                    <Select
-                      value={formData.category}
-                      onValueChange={(value) => handleInputChange("category", value)}
-                      required
-                      disabled={isLoading}
-                    >
-                      <SelectTrigger className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background/95 backdrop-blur-sm border-border/50">
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category} className="hover:bg-background/80">
-                            {category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-foreground font-medium">Primary Region</Label>
-                    <Select
-                      value={formData.primaryRegion}
-                      onValueChange={(value) => handleInputChange("primaryRegion", value)}
-                      required
-                      disabled={isLoading}
-                    >
-                      <SelectTrigger className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200">
-                        <SelectValue placeholder="Select region" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background/95 backdrop-blur-sm border-border/50">
-                        {regions.map((region) => (
-                          <SelectItem key={region} value={region} className="hover:bg-background/80">
-                            {region}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div>
+                  <Label className="text-base font-medium text-foreground mb-2 block">
+                    Category
+                  </Label>
+                  <Select
+                    value={formData.category}
+                    onValueChange={(value) => handleInputChange("category", value)}
+                    required
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger className="py-4 text-lg">
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category} value={category}>
+                          {category}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2 text-foreground font-medium">
+                <div>
+                  <Label className="text-base font-medium text-foreground mb-2 block flex items-center gap-2">
+                    <MapPin className="h-4 w-4" />
+                    Primary Region
+                  </Label>
+                  <Select
+                    value={formData.primaryRegion}
+                    onValueChange={(value) => handleInputChange("primaryRegion", value)}
+                    required
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger className="py-4 text-lg">
+                      <SelectValue placeholder="Select region" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {regions.map((region) => (
+                        <SelectItem key={region} value={region}>
+                          {region}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-base font-medium text-foreground mb-2 block flex items-center gap-2">
                     <Users className="h-4 w-4" />
                     Monthly Traffic
                   </Label>
@@ -298,12 +243,12 @@ export default function PublisherOnboardingPage() {
                     required
                     disabled={isLoading}
                   >
-                    <SelectTrigger className="bg-background/50 border-border/50 focus:border-primary/50 focus:ring-primary/20 transition-all duration-200">
+                    <SelectTrigger className="py-4 text-lg">
                       <SelectValue placeholder="Select traffic range" />
                     </SelectTrigger>
-                    <SelectContent className="bg-background/95 backdrop-blur-sm border-border/50">
+                    <SelectContent>
                       {trafficRanges.map((range) => (
-                        <SelectItem key={range.value} value={range.value} className="hover:bg-background/80">
+                        <SelectItem key={range.value} value={range.value}>
                           {range.label}
                         </SelectItem>
                       ))}
@@ -315,24 +260,41 @@ export default function PublisherOnboardingPage() {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-gradient-to-b from-primary to-primary/80 text-primary-foreground shadow-[0px_2px_0px_0px_rgba(255,255,255,0.3)_inset] hover:-translate-y-0.5 transition-all duration-200 font-semibold py-6"
+                size="lg"
+                className="w-full px-8 py-4 text-lg font-medium mt-8"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Setting up your profile...
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Setting up profile...
                   </>
                 ) : (
-                  <>
-                    <CheckCircle className="mr-2 h-4 w-4" />
-                    Complete Setup
-                  </>
+                  "Complete Setup"
                 )}
               </Button>
             </motion.form>
-          </div>
-        </motion.div>
+          </motion.div>
+
+          {/* Image Aside - Desktop Only */}
+          <motion.aside
+            initial={{ opacity: 0, x: 150 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, delay: 0.6, ease: "easeOut" }}
+            className="hidden lg:flex justify-center items-center"
+          >
+            <div className="w-full max-w-md aspect-square bg-muted/20 rounded-lg flex items-center justify-center shadow-lg overflow-hidden">
+              {/* Image placeholder - 400x400px */}
+              <div className="text-center p-8">
+                <Globe className="w-16 h-16 mx-auto mb-4 text-primary" />
+                <div className="text-2xl font-light text-foreground mb-4">Publisher Setup</div>
+                <div className="text-muted-foreground">Monetize your website</div>
+                {/* Replace with: <img src="/publisher-onboarding.gif" alt="Publisher Setup" className="w-full h-full object-cover rounded-lg" /> */}
+                {/* Dimensions: 400x400px */}
+              </div>
+            </div>
+          </motion.aside>
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
