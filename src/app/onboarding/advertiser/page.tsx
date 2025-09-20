@@ -82,21 +82,6 @@ export default function AdvertiserOnboardingPage() {
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
-      {/* Grid Background */}
-      <div className="absolute inset-0 grid-background dark:grid-background opacity-50" />
-      
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
-
-      {/* Back to Dashboard */}
-      <div className="absolute top-6 left-6 z-50">
-        <Link href="/dashboard">
-          <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent">
-            <ArrowLeft className="w-5 h-5 mr-2" />
-            Back to Dashboard
-          </Button>
-        </Link>
-      </div>
 
       <div className="relative z-10 container mx-auto px-4 py-12">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
@@ -107,9 +92,6 @@ export default function AdvertiserOnboardingPage() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="text-center lg:text-left max-w-5xl mx-auto lg:mx-0"
           >
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-6 lg:mx-0 mx-auto">
-              <Megaphone className="h-8 w-8 text-primary" />
-            </div>
             
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
               Welcome, <span className="text-balance">{session?.user?.name}!</span>

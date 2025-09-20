@@ -122,7 +122,7 @@ export default function DomainVerificationComponent() {
         <CardContent className="space-y-4">
           <div className="flex gap-2">
             <div className="flex-1">
-              <Label htmlFor="domain">Website Domain</Label>
+              <Label htmlFor="domain" className="mb-2">Website Domain</Label>
               <Input
                 id="domain"
                 placeholder="example.com"

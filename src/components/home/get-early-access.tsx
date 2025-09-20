@@ -29,7 +29,7 @@ export function GetEarlyAccess() {
   }
 
   return (
-    <section ref={ref} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+    <section ref={ref} className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Parallax Background */}
       <motion.div 
         style={{ y: backgroundY }}

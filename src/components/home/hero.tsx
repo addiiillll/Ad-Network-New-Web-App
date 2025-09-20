@@ -44,11 +44,11 @@ export function Hero() {
               transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
               className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16"
             >
-              <Button size="lg" className="px-8 py-4 text-lg font-medium">
-                <Link href={'/auth/signup'}>
+              <Link href={'/auth/signup'}>
+                <Button size="lg" className="px-8 py-4 text-lg font-medium">
                   Signup
-                </Link>
-              </Button>
+                </Button>
+              </Link>
               <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent">
                 <Play className="w-5 h-5 mr-2" />
                 Watch demo

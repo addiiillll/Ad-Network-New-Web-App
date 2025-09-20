@@ -61,6 +61,7 @@ export default function AnalyticsPage() {
   })
   const [selectedMetric, setSelectedMetric] = useState("earnings")
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData[]>([])
+  const [totalStats, setTotalStats] = useState({ impressions: 0, clicks: 0, earnings: 0, ctr: 0 })
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -70,47 +71,41 @@ export default function AnalyticsPage() {
   const fetchAnalyticsData = async () => {
     try {
       setIsLoading(true)
-      // For now, generate mock data
-      const mockData: AnalyticsData[] = []
-      const days = Math.ceil((dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24))
       
-      for (let i = 0; i < days; i++) {
-        const date = new Date(dateRange.from)
-        date.setDate(date.getDate() + i)
+      const params = new URLSearchParams({
+        from: dateRange.from.toISOString(),
+        to: dateRange.to.toISOString()
+      })
+      
+      const response = await fetch(`/api/publisher/analytics?${params}`)
+      
+      if (response.ok) {
+        const data = await response.json()
         
-        const impressions = Math.floor(Math.random() * 2000) + 500
-        const clicks = Math.floor(impressions * (Math.random() * 0.05 + 0.01))
-        const earnings = clicks * (Math.random() * 0.5 + 0.2)
-        const ctr = (clicks / impressions) * 100
+        // Format data for charts
+        const formattedData = data.data.map((item: any) => ({
+          date: format(new Date(item.date), "MMM dd"),
+          impressions: item.impressions,
+          clicks: item.clicks,
+          earnings: item.earnings,
+          ctr: item.ctr
+        }))
         
-        mockData.push({
-          date: format(date, "MMM dd"),
-          impressions,
-          clicks,
-          earnings: parseFloat(earnings.toFixed(2)),
-          ctr: parseFloat(ctr.toFixed(2)),
-        })
+        setAnalyticsData(formattedData)
+        setTotalStats(data.totals)
+      } else {
+        console.error('Failed to fetch analytics data')
+        setAnalyticsData([])
       }
-      
-      setAnalyticsData(mockData)
     } catch (error) {
       console.error("Failed to fetch analytics data:", error)
+      setAnalyticsData([])
     } finally {
       setIsLoading(false)
     }
   }
 
-  const totalStats = analyticsData.reduce(
-    (acc, day) => ({
-      impressions: acc.impressions + day.impressions,
-      clicks: acc.clicks + day.clicks,
-      earnings: acc.earnings + day.earnings,
-      ctr: 0, // Will calculate separately
-    }),
-    { impressions: 0, clicks: 0, earnings: 0, ctr: 0 }
-  )
 
-  totalStats.ctr = totalStats.impressions > 0 ? (totalStats.clicks / totalStats.impressions) * 100 : 0
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -124,21 +119,23 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6">
+    <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
-        <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
+        <div className="flex flex-col space-y-6 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Analytics</h2>
-            <p className="text-muted-foreground">
-              Detailed performance metrics for your ad spaces
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Analytics <span className="text-balance">Dashboard</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Detailed performance metrics and insights for your ad spaces to optimize revenue.
             </p>
           </div>
           
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-4">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                <Button variant="outline" size="lg" className="w-[320px] justify-start text-left font-normal px-8 py-4 text-lg bg-transparent">
+                  <CalendarIcon className="mr-2 h-5 w-5" />
                   {dateRange?.from ? (
                     dateRange.to ? (
                       <>
@@ -169,79 +166,80 @@ export default function AnalyticsPage() {
               </PopoverContent>
             </Popover>
             
-            <Button variant="outline" size="icon">
-              <Download className="h-4 w-4" />
+            <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent">
+              <Download className="h-5 w-5 mr-2" />
+              Export
             </Button>
           </div>
         </div>
 
         {/* Summary Stats */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Earnings</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(totalStats.earnings)}</div>
-              <p className="text-xs text-muted-foreground">
-                +12.5% from last period
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(totalStats.earnings)}</div>
+              <p className="text-muted-foreground">
+                {isLoading ? 'Loading...' : 'Total for selected period'}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Impressions</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Impressions</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(totalStats.impressions)}</div>
-              <p className="text-xs text-muted-foreground">
-                +8.2% from last period
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(totalStats.impressions)}</div>
+              <p className="text-muted-foreground">
+                {isLoading ? 'Loading...' : 'Total for selected period'}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Clicks</CardTitle>
-              <MousePointer className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Clicks</CardTitle>
+              <MousePointer className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(totalStats.clicks)}</div>
-              <p className="text-xs text-muted-foreground">
-                +15.3% from last period
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(totalStats.clicks)}</div>
+              <p className="text-muted-foreground">
+                {isLoading ? 'Loading...' : 'Total for selected period'}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Average CTR</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Average CTR</CardTitle>
+              <TrendingUp className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalStats.ctr.toFixed(2)}%</div>
-              <p className="text-xs text-muted-foreground">
-                +0.3% from last period
+              <div className="text-3xl font-light text-foreground mb-2">{totalStats.ctr?.toFixed(2) || '0.00'}%</div>
+              <p className="text-muted-foreground">
+                {isLoading ? 'Loading...' : 'Average for selected period'}
               </p>
             </CardContent>
           </Card>
         </div>
 
         {/* Main Chart */}
-        <Card>
-          <CardHeader>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Performance Trends</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-2xl font-light text-foreground">Performance Trends</CardTitle>
+                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                   Track your ad performance over time
                 </CardDescription>
               </div>
               <Select value={selectedMetric} onValueChange={setSelectedMetric}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[200px] py-3 text-base">
                   <SelectValue placeholder="Select metric" />
                 </SelectTrigger>
                 <SelectContent>
@@ -275,11 +273,11 @@ export default function AnalyticsPage() {
         </Card>
 
         {/* Detailed Charts */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Impressions vs Clicks</CardTitle>
-              <CardDescription>Daily comparison of impressions and clicks</CardDescription>
+        <div className="grid gap-8 md:grid-cols-2">
+          <Card className="border-border/50">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-xl font-medium text-foreground">Impressions vs Clicks</CardTitle>
+              <CardDescription className="text-base text-muted-foreground leading-relaxed">Daily comparison of impressions and clicks</CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-[300px]">
@@ -297,10 +295,10 @@ export default function AnalyticsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Click-Through Rate</CardTitle>
-              <CardDescription>CTR trend over selected period</CardDescription>
+          <Card className="border-border/50">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-xl font-medium text-foreground">Click-Through Rate</CardTitle>
+              <CardDescription className="text-base text-muted-foreground leading-relaxed">CTR trend over selected period</CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-[300px]">

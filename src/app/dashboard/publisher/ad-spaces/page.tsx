@@ -260,21 +260,23 @@ export default function AdSpacesPage() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6">
+    <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Ad Spaces</h2>
-            <p className="text-muted-foreground">
-              Manage your website ad placements and monitor their performance
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Ad <span className="text-balance">Spaces</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Manage your website ad placements and monitor their performance to maximize revenue.
             </p>
           </div>
           
-          <div className="flex gap-2">
+          <div className="flex gap-4">
             <Dialog open={isScanDialogOpen} onOpenChange={(open) => dispatch(setScanDialogOpen(open))}>
               <DialogTrigger asChild>
-                <Button variant="outline" disabled={!isVerified}>
-                  <Scan className="mr-2 h-4 w-4" />
+                <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent" disabled={!isVerified}>
+                  <Scan className="mr-2 h-5 w-5" />
                   Scan Website
                 </Button>
               </DialogTrigger>
@@ -378,8 +380,8 @@ export default function AdSpacesPage() {
 
             <Dialog open={isCreateAdSpaceDialogOpen} onOpenChange={(open) => dispatch(setCreateAdSpaceDialogOpen(open))}>
               <DialogTrigger asChild>
-                <Button disabled={!isVerified}>
-                  <Plus className="mr-2 h-4 w-4" />
+                <Button size="lg" className="px-8 py-4 text-lg font-medium" disabled={!isVerified}>
+                  <Plus className="mr-2 h-5 w-5" />
                   Create Ad Space
                 </Button>
               </DialogTrigger>
@@ -490,10 +492,10 @@ export default function AdSpacesPage() {
         )}
 
         {/* Ad Spaces Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Your Ad Spaces</CardTitle>
-            <CardDescription>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-2xl font-light text-foreground">Your Ad Spaces</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Manage and monitor all your ad placements
             </CardDescription>
           </CardHeader>
@@ -574,45 +576,45 @@ export default function AdSpacesPage() {
         </Card>
 
         {/* Performance Summary */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Ad Spaces</CardTitle>
-              <Globe className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-8 md:grid-cols-3">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Ad Spaces</CardTitle>
+              <Globe className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{adSpaces.length}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{adSpaces.length}</div>
+              <p className="text-muted-foreground">
                 {adSpaces.filter((space: any) => space.isActive).length} active
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Impressions</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Impressions</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {formatNumber(adSpaces.reduce((sum: number, space: any) => sum + (space.impressions || 0), 0))}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 Across all ad spaces
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Earnings</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {formatCurrency(adSpaces.reduce((sum: number, space: any) => sum + (space.earnings || 0), 0))}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 From all ad spaces
               </p>
             </CardContent>

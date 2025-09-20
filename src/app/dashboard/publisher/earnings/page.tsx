@@ -159,21 +159,23 @@ export default function EarningsPage() {
   const canRequestPayout = currentBalance >= minimumPayout
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6">
+    <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
-        <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
+        <div className="flex flex-col space-y-6 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Earnings</h2>
-            <p className="text-muted-foreground">
-              Track your revenue and manage payouts
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Earnings <span className="text-balance">Overview</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Track your revenue, manage payouts, and optimize your monetization strategy.
             </p>
           </div>
           
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-4">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                <Button variant="outline" size="lg" className="w-[320px] justify-start text-left font-normal px-8 py-4 text-lg bg-transparent">
+                  <CalendarIcon className="mr-2 h-5 w-5" />
                   {dateRange?.from ? (
                     dateRange.to ? (
                       <>
@@ -204,61 +206,62 @@ export default function EarningsPage() {
               </PopoverContent>
             </Popover>
             
-            <Button variant="outline" size="icon">
-              <Download className="h-4 w-4" />
+            <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent">
+              <Download className="h-5 w-5 mr-2" />
+              Export
             </Button>
           </div>
         </div>
 
         {/* Earnings Summary */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Current Balance</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Current Balance</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(currentBalance)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(currentBalance)}</div>
+              <p className="text-muted-foreground">
                 Available for payout
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Period Earnings</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Period Earnings</CardTitle>
+              <TrendingUp className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(totalEarnings)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(totalEarnings)}</div>
+              <p className="text-muted-foreground">
                 Selected date range
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Next Payout</CardTitle>
-              <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Next Payout</CardTitle>
+              <CalendarIcon className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{format(nextPayoutDate, "MMM dd")}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{format(nextPayoutDate, "MMM dd")}</div>
+              <p className="text-muted-foreground">
                 Automatic payout date
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Minimum Payout</CardTitle>
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Minimum Payout</CardTitle>
+              <CreditCard className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(minimumPayout)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(minimumPayout)}</div>
+              <p className="text-muted-foreground">
                 Required for payout
               </p>
             </CardContent>
@@ -266,26 +269,26 @@ export default function EarningsPage() {
         </div>
 
         {/* Payout Request */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Request Payout</CardTitle>
-            <CardDescription>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-2xl font-light text-foreground">Request Payout</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Request a payout of your current balance
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium">Available Balance: {formatCurrency(currentBalance)}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-base font-medium text-foreground mb-2">Available Balance: {formatCurrency(currentBalance)}</p>
+                <p className="text-muted-foreground">
                   {canRequestPayout 
                     ? "You can request a payout now" 
                     : `You need ${formatCurrency(minimumPayout - currentBalance)} more to request a payout`
                   }
                 </p>
               </div>
-              <Button disabled={!canRequestPayout}>
-                <CreditCard className="mr-2 h-4 w-4" />
+              <Button size="lg" className="px-8 py-4 text-lg font-medium" disabled={!canRequestPayout}>
+                <CreditCard className="mr-2 h-5 w-5" />
                 Request Payout
               </Button>
             </div>
@@ -293,10 +296,10 @@ export default function EarningsPage() {
         </Card>
 
         {/* Earnings Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Earnings Trend</CardTitle>
-            <CardDescription>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-2xl font-light text-foreground">Earnings Trend</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Your earnings over the selected period
             </CardDescription>
           </CardHeader>
@@ -322,10 +325,10 @@ export default function EarningsPage() {
         </Card>
 
         {/* Payout History */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Payout History</CardTitle>
-            <CardDescription>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-2xl font-light text-foreground">Payout History</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Your recent payout requests and their status
             </CardDescription>
           </CardHeader>

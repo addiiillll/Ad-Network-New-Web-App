@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { CodeBlock } from '@/components/ui/code-block'
 import { Copy, Code, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -279,58 +280,34 @@ add_action('init', 'register_adnetwork_block');
           
           <TabsContent value="html" className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium">HTML Integration</h4>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => copyCode(htmlCode, 'HTML')}
-                >
-                  <Copy className="h-3 w-3 mr-1" />
-                  Copy
-                </Button>
-              </div>
-              <pre className="bg-muted p-4 rounded-md text-sm overflow-x-auto">
-                <code>{htmlCode}</code>
-              </pre>
+              <h4 className="font-medium mb-4">HTML Integration</h4>
+              <CodeBlock
+                language="html"
+                filename="index.html"
+                code={htmlCode}
+              />
             </div>
           </TabsContent>
           
           <TabsContent value="react" className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium">React Component</h4>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => copyCode(reactCode, 'React')}
-                >
-                  <Copy className="h-3 w-3 mr-1" />
-                  Copy
-                </Button>
-              </div>
-              <pre className="bg-muted p-4 rounded-md text-sm overflow-x-auto">
-                <code>{reactCode}</code>
-              </pre>
+              <h4 className="font-medium mb-4">React Component</h4>
+              <CodeBlock
+                language="jsx"
+                filename={`${adSpace.name.replace(/\s+/g, '')}AdSpace.jsx`}
+                code={reactCode}
+              />
             </div>
           </TabsContent>
           
           <TabsContent value="wordpress" className="space-y-4">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium">WordPress Functions.php</h4>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => copyCode(wordpressCode, 'WordPress')}
-                >
-                  <Copy className="h-3 w-3 mr-1" />
-                  Copy
-                </Button>
-              </div>
-              <pre className="bg-muted p-4 rounded-md text-sm overflow-x-auto">
-                <code>{wordpressCode}</code>
-              </pre>
+              <h4 className="font-medium mb-4">WordPress Functions.php</h4>
+              <CodeBlock
+                language="php"
+                filename="functions.php"
+                code={wordpressCode}
+              />
             </div>
           </TabsContent>
           
@@ -362,9 +339,9 @@ add_action('init', 'register_adnetwork_block');
         </Tabs>
 
         <div className="mt-4 space-y-4">
-          <div className="p-4 bg-green-50 border border-green-200 rounded-md">
-            <h5 className="font-medium mb-2 text-green-800">🔒 Security Features Enabled:</h5>
-            <ul className="text-sm space-y-1 list-disc list-inside text-green-700">
+          <div className="p-4 bg-muted/50 border border-border rounded-md">
+            <h5 className="font-medium mb-2 text-foreground">🔒 Security Features Enabled:</h5>
+            <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
               <li><strong>Signature Verification:</strong> All requests are cryptographically signed</li>
               <li><strong>Fraud Detection:</strong> Advanced bot and click fraud prevention</li>
               <li><strong>Rate Limiting:</strong> Prevents abuse and ensures fair usage</li>
@@ -372,9 +349,9 @@ add_action('init', 'register_adnetwork_block');
             </ul>
           </div>
           
-          <div className="p-4 bg-blue-50 border border-blue-200 rounded-md">
-            <h5 className="font-medium mb-2 text-blue-800">📋 Integration Steps:</h5>
-            <ol className="text-sm space-y-1 list-decimal list-inside text-blue-700">
+          <div className="p-4 bg-muted/50 border border-border rounded-md">
+            <h5 className="font-medium mb-2 text-foreground">📋 Integration Steps:</h5>
+            <ol className="text-sm space-y-1 list-decimal list-inside text-muted-foreground">
               <li>Copy the secure integration code for your platform above</li>
               <li>Paste it into your website where you want the ad to appear</li>
               <li>The SDK will automatically handle security and fraud prevention</li>
@@ -384,9 +361,9 @@ add_action('init', 'register_adnetwork_block');
             </ol>
           </div>
           
-          <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-md">
-            <h5 className="font-medium mb-2 text-yellow-800">⚠️ Important Notes:</h5>
-            <ul className="text-sm space-y-1 list-disc list-inside text-yellow-700">
+          <div className="p-4 bg-muted/50 border border-border rounded-md">
+            <h5 className="font-medium mb-2 text-foreground">⚠️ Important Notes:</h5>
+            <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
               <li>Keep your API key secure and never expose it in client-side code</li>
               <li>The SDK automatically handles signature generation for security</li>
               <li>Fraudulent clicks are automatically detected and blocked</li>

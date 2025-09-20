@@ -27,12 +27,7 @@ export async function GET(request: NextRequest) {
       include: {
         adSpaces: {
           include: {
-            adPlacements: {
-              include: {
-                campaign: true,
-                ad: true,
-              },
-            },
+            adPlacements: true,
           },
         },
       },

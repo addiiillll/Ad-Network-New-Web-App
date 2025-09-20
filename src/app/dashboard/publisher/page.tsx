@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-
 import { 
   DollarSign, 
   Eye, 
@@ -141,18 +140,20 @@ export default function PublisherDashboardPage() {
   }
 
   return (
-    <div className="flex-1 space-y-6 p-8 pt-6">
+    <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Dashboard Overview</h2>
-            <p className="text-muted-foreground">
-              Track your website monetization performance
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Dashboard <span className="text-balance">Overview</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Track your website monetization performance and maximize your revenue potential.
             </p>
           </div>
           <div className="flex items-center space-x-2">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">
+            <Calendar className="h-5 w-5 text-muted-foreground" />
+            <span className="text-base text-muted-foreground">
               {new Date().toLocaleDateString("en-US", { 
                 weekday: "long", 
                 year: "numeric", 
@@ -164,54 +165,54 @@ export default function PublisherDashboardPage() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Earnings</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(stats.totalEarnings)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(stats.totalEarnings)}</div>
+              <p className="text-muted-foreground">
                 Today: {formatCurrency(stats.todayEarnings)}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Impressions</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Impressions</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(stats.totalImpressions)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(stats.totalImpressions)}</div>
+              <p className="text-muted-foreground">
                 Today: {formatNumber(stats.todayImpressions)}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Clicks</CardTitle>
-              <MousePointer className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Clicks</CardTitle>
+              <MousePointer className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(stats.totalClicks)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(stats.totalClicks)}</div>
+              <p className="text-muted-foreground">
                 Today: {formatNumber(stats.todayClicks)}
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">CTR</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">CTR</CardTitle>
+              <TrendingUp className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.ctr}%</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{stats.ctr}%</div>
+              <p className="text-muted-foreground">
                 Click-through rate
               </p>
             </CardContent>
@@ -219,52 +220,52 @@ export default function PublisherDashboardPage() {
         </div>
 
         {/* Quick Actions & Status */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Globe className="h-5 w-5" />
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center gap-2 text-xl font-medium text-foreground">
+                <Globe className="h-6 w-6" />
                 Ad Spaces
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold mb-2">{stats.activeAdSpaces}</div>
-              <p className="text-sm text-muted-foreground mb-4">Active ad spaces</p>
-              <Button className="w-full" size="sm">
+              <div className="text-3xl font-light text-foreground mb-4">{stats.activeAdSpaces}</div>
+              <p className="text-muted-foreground mb-6 leading-relaxed">Active ad spaces</p>
+              <Button size="lg" className="w-full px-8 py-4 text-lg font-medium">
                 Manage Ad Spaces
               </Button>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center gap-2 text-xl font-medium text-foreground">
+                <DollarSign className="h-6 w-6" />
                 Pending Payment
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold mb-2">{formatCurrency(stats.pendingPayment)}</div>
-              <p className="text-sm text-muted-foreground mb-4">Ready for payout</p>
-              <Button variant="outline" className="w-full" size="sm">
+              <div className="text-3xl font-light text-foreground mb-4">{formatCurrency(stats.pendingPayment)}</div>
+              <p className="text-muted-foreground mb-6 leading-relaxed">Ready for payout</p>
+              <Button variant="outline" size="lg" className="w-full px-8 py-4 text-lg font-medium bg-transparent">
                 Request Payout
               </Button>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Performance</CardTitle>
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-xl font-medium text-foreground">Performance</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Revenue Goal</span>
-                  <span>78%</span>
+              <div className="space-y-4">
+                <div className="flex justify-between text-base">
+                  <span className="text-foreground">Revenue Goal</span>
+                  <span className="text-foreground font-medium">78%</span>
                 </div>
-                <Progress value={78} className="h-2" />
-                <p className="text-xs text-muted-foreground">
-                  ${formatCurrency(stats.totalEarnings)} of $1,600 monthly goal
+                <Progress value={78} className="h-3" />
+                <p className="text-muted-foreground leading-relaxed">
+                  {formatCurrency(stats.totalEarnings)} of $1,600 monthly goal
                 </p>
               </div>
             </CardContent>
@@ -272,40 +273,40 @@ export default function PublisherDashboardPage() {
         </div>
 
         {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-2xl font-light text-foreground">Recent Activity</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Latest impressions, clicks, and earnings from your ad spaces
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-6">
               {recentActivity.length > 0 ? (
                 recentActivity.map((activity) => (
-                  <div key={activity.id} className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
+                  <div key={activity.id} className="flex items-center justify-between py-4 border-b border-border/30 last:border-0">
+                    <div className="flex items-center space-x-4">
                       {getActivityIcon(activity.type)}
                       <div>
-                        <p className="text-sm font-medium">
+                        <p className="text-base font-medium text-foreground">
                           {activity.type === "earning" && `Earned ${formatCurrency(activity.amount!)}`}
                           {activity.type === "click" && "New click"}
                           {activity.type === "impression" && "New impression"}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-muted-foreground">
                           {activity.adSpaceName} • {activity.timestamp instanceof Date && !isNaN(activity.timestamp.getTime())
                             ? activity.timestamp.toLocaleTimeString()
                             : 'Invalid time'}
                         </p>
                       </div>
                     </div>
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge variant="secondary" className="text-sm px-3 py-1">
                       {activity.type}
                     </Badge>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground text-center py-4">
+                <p className="text-muted-foreground text-center py-8 text-lg">
                   No recent activity
                 </p>
               )}

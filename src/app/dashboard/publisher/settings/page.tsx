@@ -75,26 +75,41 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
-    fetchSettings()
-  }, [])
+    if (session) {
+      fetchSettings()
+    }
+  }, [session])
 
   const fetchSettings = async () => {
+    if (!session?.user) {
+      setIsLoading(false)
+      return
+    }
+
     try {
       setIsLoading(true)
-      // Mock data for now
+      // Try to fetch from publisher dashboard API first
+      const response = await fetch('/api/publisher/dashboard')
+      let profileData = {}
+      
+      if (response.ok) {
+        const data = await response.json()
+        profileData = data.profile || {}
+      }
+
       setSettings({
-        name: session?.user?.name || "",
-        email: session?.user?.email || "",
-        websiteName: "My Tech Blog",
-        websiteUrl: "https://mytechblog.com",
+        name: session.user.name || "",
+        email: session.user.email || "",
+        websiteName: profileData.websiteName || "My Tech Blog",
+        websiteUrl: profileData.websiteUrl || "https://mytechblog.com",
         description: "A blog about the latest technology trends and tutorials",
-        category: "Technology",
-        region: "North America",
+        category: profileData.category || "Technology",
+        region: profileData.region || "North America",
         emailNotifications: true,
         performanceAlerts: true,
         payoutNotifications: true,
         payoutMethod: "paypal",
-        paypalEmail: session?.user?.email || "",
+        paypalEmail: session.user.email || "",
         bankAccount: "",
         minimumPayout: 50,
         dataRetention: 90,
@@ -152,7 +167,7 @@ export default function SettingsPage() {
     "Global"
   ]
 
-  if (isLoading) {
+  if (isLoading || !session) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">

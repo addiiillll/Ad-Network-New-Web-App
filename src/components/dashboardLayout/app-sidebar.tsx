@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { usePathname } from "next/navigation"
+import { useSession } from "next-auth/react"
 import {
   BarChart3,
   DollarSign,
@@ -26,11 +27,6 @@ import {
 } from "@/components/ui/sidebar"
 
 const publisherData = {
-  user: {
-    name: "Publisher",
-    email: "publisher@example.com",
-    avatar: "/avatars/publisher.jpg",
-  },
   teams: [
     {
       name: "Ad Network",
@@ -74,11 +70,6 @@ const publisherData = {
 }
 
 const advertiserData = {
-  user: {
-    name: "Advertiser",
-    email: "advertiser@example.com",
-    avatar: "/avatars/advertiser.jpg",
-  },
   teams: [
     {
       name: "Ad Network",
@@ -118,8 +109,15 @@ const advertiserData = {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
+  const { data: session } = useSession()
   const isPublisher = pathname.startsWith('/dashboard/publisher')
   const data = isPublisher ? publisherData : advertiserData
+
+  const user = {
+    name: session?.user?.name || 'User',
+    email: session?.user?.email || 'user@example.com',
+    avatar: '', // We'll use initials instead
+  }
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -130,7 +128,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
