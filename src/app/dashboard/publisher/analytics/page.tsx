@@ -123,7 +123,7 @@ export default function AnalyticsPage() {
         {/* Header */}
         <div className="flex flex-col space-y-6 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Analytics <span className="text-balance">Dashboard</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">

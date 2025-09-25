@@ -150,6 +150,9 @@ export interface AdvertiserStats {
   remainingBudget: number
   conversions: number
   costPerConversion: number
+  adminVerified: boolean
+  adminVerifiedAt?: Date | null
+  adminNotes?: string | null
 }
 
 // Analytics data interfaces

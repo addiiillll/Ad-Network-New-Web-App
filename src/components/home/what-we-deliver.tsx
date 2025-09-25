@@ -77,7 +77,7 @@ export function WhatWeDeliver() {
           viewport={{ once: true, margin: "-100px" }}
           className="text-center max-w-5xl mx-auto mb-16"
         >
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+          <h2 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
             Everything you need to <span className="text-balance">succeed in digital advertising.</span>
           </h2>
           

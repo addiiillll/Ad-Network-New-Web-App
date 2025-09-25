@@ -98,7 +98,7 @@ export default function PublisherOnboardingPage() {
             className="text-center lg:text-left max-w-5xl mx-auto lg:mx-0"
           >
             
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Welcome, <span className="text-balance">{session?.user?.name}!</span>
             </h1>
             

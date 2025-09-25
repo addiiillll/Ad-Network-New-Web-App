@@ -90,7 +90,7 @@ export default function SettingsPage() {
       setIsLoading(true)
       // Try to fetch from publisher dashboard API first
       const response = await fetch('/api/publisher/dashboard')
-      let profileData = {}
+      let profileData: any = {}
       
       if (response.ok) {
         const data = await response.json()

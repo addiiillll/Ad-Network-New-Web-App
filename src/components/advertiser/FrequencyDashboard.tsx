@@ -150,7 +150,7 @@ export default function FrequencyDashboard() {
     <div className="flex-1 space-y-12 p-8 pt-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+          <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
             Frequency <span className="text-balance">Management</span>
           </h1>
           <p className="text-xl text-muted-foreground leading-relaxed">

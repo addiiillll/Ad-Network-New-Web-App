@@ -64,6 +64,9 @@ export async function GET(request: NextRequest) {
       ctr: parseFloat(ctr.toFixed(2)),
       activeAdSpaces: publisherProfile.adSpaces.filter(space => space.isActive).length,
       pendingPayment: publisherProfile.balance,
+      adminVerified: publisherProfile.adminVerified,
+      adminVerifiedAt: publisherProfile.adminVerifiedAt,
+      adminNotes: publisherProfile.adminNotes,
     }
 
     // Generate recent activity (mock for now)

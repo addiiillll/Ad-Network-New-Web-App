@@ -56,7 +56,7 @@ export default function SignInPage() {
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="text-center max-w-2xl mx-auto"
         >
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+          <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
             Welcome back to our <span className="text-balance">network.</span>
           </h1>
 
@@ -142,6 +142,12 @@ export default function SignInPage() {
                 Sign up here
               </Link>
             </p>
+            
+            <div className="text-center mt-4">
+              <Link href="/auth/admin" className="text-sm text-muted-foreground hover:text-foreground">
+                Admin Login
+              </Link>
+            </div>
           </motion.form>
         </motion.div>
       </div>

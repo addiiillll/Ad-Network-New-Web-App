@@ -152,6 +152,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Check if publisher is admin verified
+    if (!publisherProfile.adminVerified) {
+      return NextResponse.json(
+        { message: "Account pending admin verification. Please wait for approval before creating ad spaces." },
+        { status: 403 }
+      )
+    }
+
     // Check if domain is verified
     if (!publisherProfile.isVerified) {
       return NextResponse.json(

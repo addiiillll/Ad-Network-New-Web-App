@@ -575,7 +575,7 @@ export default function CreateCampaignPage() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Create <span className="text-balance">Campaign</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">

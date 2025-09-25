@@ -18,11 +18,13 @@ enum UserRole {
 
 enum CampaignStatus {
   DRAFT
+  PENDING_APPROVAL
   PENDING
   ACTIVE
   PAUSED
   COMPLETED
   CANCELLED
+  REJECTED
 }
 
 enum PacingStrategy {
@@ -130,6 +132,9 @@ model PublisherProfile {
   isActive    Boolean  @default(true)
   balance     Float    @default(0)
   isVerified  Boolean  @default(false)
+  adminVerified Boolean @default(false)
+  adminVerifiedAt DateTime?
+  adminNotes  String?
   
   // Traffic Verification System
   claimedTrafficTier    String?   // Original onboarding selection
@@ -158,6 +163,9 @@ model AdvertiserProfile {
   website     String?
   description String?
   industry    String
+  adminVerified Boolean @default(false)
+  adminVerifiedAt DateTime?
+  adminNotes  String?
 
   balance     Float    @default(0)
   createdAt   DateTime @default(now())

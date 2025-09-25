@@ -159,6 +159,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Check if advertiser is admin verified
+    if (!advertiserProfile.adminVerified) {
+      return NextResponse.json(
+        { message: "Account pending admin verification. Please wait for approval before creating campaigns." },
+        { status: 403 }
+      )
+    }
+
     // Check if advertiser has sufficient balance
     if (advertiserProfile.balance < validatedData.budget) {
       return NextResponse.json(
@@ -189,7 +197,7 @@ export async function POST(request: NextRequest) {
         endDate: validatedData.endDate ? new Date(validatedData.endDate) : null,
         frequencyCap: validatedData.frequencyCap || 5,
         frequencyPeriod: validatedData.frequencyPeriod || "DAILY",
-        status: "DRAFT",
+        status: "PENDING_APPROVAL",
       },
     })
 

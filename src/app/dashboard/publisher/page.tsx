@@ -18,6 +18,7 @@ import {
   ArrowDownRight
 } from "lucide-react"
 import { toast } from "sonner"
+import { VerificationStatus } from "@/components/VerificationStatus"
 
 interface PublisherStats {
   totalEarnings: number
@@ -29,6 +30,9 @@ interface PublisherStats {
   ctr: number
   activeAdSpaces: number
   pendingPayment: number
+  adminVerified: boolean
+  adminVerifiedAt?: Date | null
+  adminNotes?: string | null
 }
 
 interface RecentActivity {
@@ -51,6 +55,7 @@ export default function PublisherDashboardPage() {
     ctr: 0,
     activeAdSpaces: 0,
     pendingPayment: 0,
+    adminVerified: false,
   })
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -87,6 +92,7 @@ export default function PublisherDashboardPage() {
           ctr: 0,
           activeAdSpaces: 0,
           pendingPayment: 0,
+          adminVerified: false,
         })
         
         setRecentActivity([])
@@ -144,7 +150,7 @@ export default function PublisherDashboardPage() {
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Dashboard <span className="text-balance">Overview</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
@@ -163,6 +169,14 @@ export default function PublisherDashboardPage() {
             </span>
           </div>
         </div>
+
+        {/* Verification Status */}
+        <VerificationStatus 
+          adminVerified={stats.adminVerified}
+          adminVerifiedAt={stats.adminVerifiedAt}
+          adminNotes={stats.adminNotes}
+          type="publisher"
+        />
 
         {/* Stats Cards */}
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">

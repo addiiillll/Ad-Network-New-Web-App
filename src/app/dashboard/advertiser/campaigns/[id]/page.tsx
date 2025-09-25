@@ -181,7 +181,7 @@ export default function CampaignDetailsPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-6">
             <div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
                 {campaign.name}
               </h1>
               <p className="text-xl text-muted-foreground leading-relaxed">

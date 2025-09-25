@@ -26,6 +26,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { AdvertiserStats, Campaign } from "@/lib/types"
+import { VerificationStatus } from "@/components/VerificationStatus"
 
 export default function AdvertiserDashboardPage() {
   const { data: session } = useSession()
@@ -41,6 +42,9 @@ export default function AdvertiserDashboardPage() {
     remainingBudget: 0,
     conversions: 0,
     costPerConversion: 0,
+    adminVerified: false,
+    adminVerifiedAt: null,
+    adminNotes: null,
   })
   const [recentCampaigns, setRecentCampaigns] = useState<Campaign[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -107,7 +111,7 @@ export default function AdvertiserDashboardPage() {
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Campaign <span className="text-balance">Overview</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
@@ -126,6 +130,14 @@ export default function AdvertiserDashboardPage() {
             </span>
           </div>
         </div>
+
+        {/* Verification Status */}
+        <VerificationStatus 
+          adminVerified={stats.adminVerified}
+          adminVerifiedAt={stats.adminVerifiedAt}
+          adminNotes={stats.adminNotes}
+          type="advertiser"
+        />
 
         {/* Stats Cards */}
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">

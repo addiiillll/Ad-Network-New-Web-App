@@ -8,6 +8,7 @@ export default withAuth(
     const isAuthPage = req.nextUrl.pathname.startsWith("/auth")
     const isOnboardingPage = req.nextUrl.pathname.startsWith("/onboarding")
     const isDashboardPage = req.nextUrl.pathname.startsWith("/dashboard")
+    const isAdminPage = req.nextUrl.pathname.startsWith("/dashboard/admin")
     const isApiRoute = req.nextUrl.pathname.startsWith("/api")
     const isHomePage = req.nextUrl.pathname === "/"
 
@@ -58,6 +59,22 @@ export default withAuth(
       // Redirect onboarded users away from onboarding pages
       if (token.isOnboarded && isOnboardingPage) {
         return NextResponse.redirect(new URL("/dashboard", req.url))
+      }
+
+      // Admin route protection
+      if (isAdminPage && token.role !== "ADMIN") {
+        return NextResponse.redirect(new URL("/dashboard", req.url))
+      }
+
+      // Role-based dashboard redirects
+      if (isDashboardPage && req.nextUrl.pathname === "/dashboard" && token.isOnboarded) {
+        if (token.role === "ADMIN") {
+          return NextResponse.redirect(new URL("/dashboard/admin", req.url))
+        } else if (token.role === "PUBLISHER") {
+          return NextResponse.redirect(new URL("/dashboard/publisher", req.url))
+        } else if (token.role === "ADVERTISER") {
+          return NextResponse.redirect(new URL("/dashboard/advertiser", req.url))
+        }
       }
     }
 

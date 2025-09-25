@@ -156,15 +156,17 @@ export default function CampaignsPage() {
     }
   }
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | null | undefined) => {
+    const value = amount || 0
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
-    }).format(amount)
+    }).format(value)
   }
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
+  const formatNumber = (num: number | null | undefined) => {
+    const value = num || 0
+    return new Intl.NumberFormat("en-US").format(value)
   }
 
   const getStatusBadge = (status: CampaignStatus) => {
@@ -198,7 +200,7 @@ export default function CampaignsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Campaign <span className="text-balance">Management</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
@@ -311,13 +313,21 @@ export default function CampaignsPage() {
                       <div>
                         <div className="font-medium">{formatCurrency(campaign.spent || 0)}</div>
                         <div className="text-xs text-muted-foreground">
-                          {(((campaign.spent || 0) / campaign.budget) * 100).toFixed(1)}% used
+                          {campaign.budget > 0 
+                            ? (((campaign.spent || 0) / campaign.budget) * 100).toFixed(1)
+                            : '0.0'
+                          }% used
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>{formatNumber(campaign.impressions || 0)}</TableCell>
                     <TableCell>{formatNumber(campaign.clicks || 0)}</TableCell>
-                    <TableCell>{(campaign.ctr || 0).toFixed(2)}%</TableCell>
+                    <TableCell>
+                      {campaign.impressions && campaign.clicks 
+                        ? ((campaign.clicks / campaign.impressions) * 100).toFixed(2)
+                        : '0.00'
+                      }%
+                    </TableCell>
                     <TableCell>
                       <div>
                         <div className="font-medium">{campaign.conversions || 0}</div>

@@ -110,7 +110,7 @@ export default function SignUpPage() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="text-center lg:text-left max-w-5xl mx-auto lg:mx-0"
           >
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
               Join our <span className="text-balance">advertising network.</span>
             </h1>
             

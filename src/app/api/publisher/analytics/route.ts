@@ -78,7 +78,6 @@ export async function GET(request: NextRequest) {
     // Convert to array and calculate CTR
     const analyticsData = Array.from(dailyData.values()).map(day => ({
       ...day,
-      ctr: day.impressions > 0 ? (day.clicks / day.impressions) * 100 : 0,
       earnings: parseFloat(day.earnings.toFixed(2)),
       ctr: parseFloat(((day.clicks / day.impressions) * 100 || 0).toFixed(2))
     })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())

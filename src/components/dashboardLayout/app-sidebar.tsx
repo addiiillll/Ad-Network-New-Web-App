@@ -13,6 +13,10 @@ import {
   TrendingUp,
   Users,
   Zap,
+  Shield,
+  UserCheck,
+  CheckCircle,
+  Building2,
 } from "lucide-react"
 
 import { NavMain } from "@/components/dashboardLayout/nav-main"
@@ -107,11 +111,60 @@ const advertiserData = {
   ],
 }
 
+const adminData = {
+  teams: [
+    {
+      name: "Ad Network",
+      logo: Shield,
+      plan: "Administrator",
+    },
+  ],
+  navMain: [
+    {
+      title: "Dashboard",
+      url: "/dashboard/admin",
+      icon: BarChart3,
+      isActive: true,
+    },
+    {
+      title: "Publishers",
+      url: "/dashboard/admin/publishers",
+      icon: Globe,
+    },
+    {
+      title: "Advertisers",
+      url: "/dashboard/admin/advertisers",
+      icon: Building2,
+    },
+    {
+      title: "Verifications",
+      url: "/dashboard/admin/verifications",
+      icon: UserCheck,
+    },
+    {
+      title: "Campaigns",
+      url: "/dashboard/admin/campaigns",
+      icon: CheckCircle,
+    },
+    {
+      title: "Analytics",
+      url: "/dashboard/admin/analytics",
+      icon: TrendingUp,
+    },
+    {
+      title: "Settings",
+      url: "/dashboard/admin/settings",
+      icon: Settings,
+    },
+  ],
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const isPublisher = pathname.startsWith('/dashboard/publisher')
-  const data = isPublisher ? publisherData : advertiserData
+  const isAdmin = pathname.startsWith('/dashboard/admin')
+  const data = isAdmin ? adminData : (isPublisher ? publisherData : advertiserData)
 
   const user = {
     name: session?.user?.name || 'User',
