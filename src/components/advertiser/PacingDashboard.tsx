@@ -152,66 +152,68 @@ export default function PacingDashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-12 p-8 pt-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Pacing Dashboard</h1>
-          <p className="text-muted-foreground">
-            Monitor and optimize your campaign performance with intelligent pacing
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            Pacing <span className="text-balance">Dashboard</span>
+          </h1>
+          <p className="text-xl text-muted-foreground leading-relaxed">
+            Monitor and optimize your campaign performance with intelligent pacing.
           </p>
         </div>
-        <Button onClick={triggerOptimization} variant="outline">
-          <TrendingUp className="h-4 w-4 mr-2" />
+        <Button onClick={triggerOptimization} variant="outline" size="lg" className="px-8 py-4 text-lg font-medium">
+          <TrendingUp className="h-5 w-5 mr-2" />
           Optimize Now
         </Button>
       </div>
 
       {/* Overall Performance Cards */}
       {insights?.overallPerformance && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Impressions</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Impressions</CardTitle>
+              <BarChart3 className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {insights.overallPerformance.impressions.toLocaleString()}
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Average CTR</CardTitle>
-              <Target className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Average CTR</CardTitle>
+              <Target className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {insights.overallPerformance.averageCTR.toFixed(2)}%
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Spend</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Spend</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 ₹{insights.overallPerformance.cost.toFixed(2)}
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg CPA</CardTitle>
-              <TrendingDown className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Avg CPA</CardTitle>
+              <TrendingDown className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 ₹{insights.overallPerformance.averageCPA.toFixed(2)}
               </div>
             </CardContent>
@@ -219,20 +221,20 @@ export default function PacingDashboard() {
         </div>
       )}
 
-      <Tabs defaultValue="campaigns" className="space-y-4">
+      <Tabs defaultValue="campaigns" className="space-y-8">
         <TabsList>
           <TabsTrigger value="campaigns">Campaign Performance</TabsTrigger>
           <TabsTrigger value="settings">Pacing Settings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="campaigns" className="space-y-4">
+        <TabsContent value="campaigns" className="space-y-8">
           {insights?.campaignInsights?.map((campaign) => (
-            <Card key={campaign.campaignId}>
-              <CardHeader>
+            <Card key={campaign.campaignId} className="border-border/50">
+              <CardHeader className="pb-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-lg">{campaign.campaignName}</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-2xl font-light text-foreground">{campaign.campaignName}</CardTitle>
+                    <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                       Campaign ID: {campaign.campaignId}
                     </CardDescription>
                   </div>
@@ -293,14 +295,14 @@ export default function PacingDashboard() {
           ))}
         </TabsContent>
 
-        <TabsContent value="settings" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Settings className="h-5 w-5 mr-2" />
+        <TabsContent value="settings" className="space-y-8">
+          <Card className="border-border/50">
+            <CardHeader className="pb-8">
+              <CardTitle className="flex items-center text-2xl font-light text-foreground">
+                <Settings className="h-7 w-7 mr-3" />
                 Pacing Configuration
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                 Configure how your campaigns should pace their spending and optimize bids
               </CardDescription>
             </CardHeader>

@@ -286,20 +286,22 @@ export default function AdsPage() {
   }
 
   return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Ads</h2>
-            <p className="text-muted-foreground">
-              Create and manage your ad creatives
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Ad <span className="text-balance">Creatives</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Create and manage your ad creatives with precision.
             </p>
           </div>
           
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button size="lg" className="px-8 py-4 text-lg font-medium">
+                <Plus className="mr-2 h-5 w-5" />
                 Create Ad
               </Button>
             </DialogTrigger>
@@ -493,25 +495,25 @@ export default function AdsPage() {
         </div>
 
         {/* Filters */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Filters</CardTitle>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
+            <CardTitle className="text-2xl font-light text-foreground">Filters</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col md:flex-row gap-4">
+            <div className="flex flex-col md:flex-row gap-6">
               <div className="flex-1">
                 <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
                   <Input
                     placeholder="Search ads..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8"
+                    className="pl-10 py-3 text-base"
                   />
                 </div>
               </div>
               <Select value={formatFilter} onValueChange={setFormatFilter}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[200px] py-3 text-base">
                   <SelectValue placeholder="Filter by format" />
                 </SelectTrigger>
                 <SelectContent>
@@ -527,9 +529,9 @@ export default function AdsPage() {
         </Card>
 
         {/* Ads Grid */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {filteredAds.map((ad) => (
-            <Card key={ad.id} className="overflow-hidden">
+            <Card key={ad.id} className="overflow-hidden border-border/50 hover:border-border transition-colors">
               <div className="aspect-video bg-muted flex items-center justify-center">
                 {ad.imageUrl ? (
                   <img
@@ -550,11 +552,11 @@ export default function AdsPage() {
                 )}
               </div>
               
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-4">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <CardTitle className="text-lg">{ad.title}</CardTitle>
-                    <CardDescription className="text-sm">
+                    <CardTitle className="text-xl font-medium text-foreground">{ad.title}</CardTitle>
+                    <CardDescription className="text-base text-muted-foreground">
                       {ad.campaignName}
                     </CardDescription>
                   </div>
@@ -568,51 +570,52 @@ export default function AdsPage() {
                 </div>
               </CardHeader>
               
-              <CardContent className="space-y-4">
-                <div className="text-sm">
-                  <p className="text-muted-foreground line-clamp-2">
+              <CardContent className="space-y-6">
+                <div className="text-base">
+                  <p className="text-muted-foreground line-clamp-2 leading-relaxed">
                     {ad.description || "No description"}
                   </p>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="grid grid-cols-2 gap-6 text-base">
                   <div>
-                    <p className="font-medium">{formatNumber(ad.impressions || 0)}</p>
+                    <p className="font-medium text-foreground">{formatNumber(ad.impressions || 0)}</p>
                     <p className="text-muted-foreground">Impressions</p>
                   </div>
                   <div>
-                    <p className="font-medium">{formatNumber(ad.clicks || 0)}</p>
+                    <p className="font-medium text-foreground">{formatNumber(ad.clicks || 0)}</p>
                     <p className="text-muted-foreground">Clicks</p>
                   </div>
                   <div>
-                    <p className="font-medium">{(ad.ctr || 0).toFixed(2)}%</p>
+                    <p className="font-medium text-foreground">{(ad.ctr || 0).toFixed(2)}%</p>
                     <p className="text-muted-foreground">CTR</p>
                   </div>
                   <div>
-                    <p className="font-medium">{ad.conversions || 0}</p>
+                    <p className="font-medium text-foreground">{ad.conversions || 0}</p>
                     <p className="text-muted-foreground">Conversions</p>
                   </div>
                 </div>
                 
-                <div className="flex items-center justify-between pt-2 border-t">
-                  <span className="text-sm text-muted-foreground">
+                <div className="flex items-center justify-between pt-4 border-t border-border/30">
+                  <span className="text-base text-muted-foreground">
                     {ad.width > 0 ? `${ad.width} × ${ad.height}` : 'Responsive'}
                     {ad.sizeType && (
-                      <Badge variant="outline" className="ml-2 text-xs">
+                      <Badge variant="outline" className="ml-2 text-sm px-3 py-1">
                         {ad.sizeType.replace('_', ' ')}
                       </Badge>
                     )}
                   </span>
-                  <div className="flex items-center space-x-1">
-                    <Button variant="outline" size="icon" title="View">
+                  <div className="flex items-center space-x-2">
+                    <Button variant="outline" size="lg" className="px-4 py-2" title="View">
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button variant="outline" size="icon" title="Edit">
+                    <Button variant="outline" size="lg" className="px-4 py-2" title="Edit">
                       <Edit className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="outline"
-                      size="icon"
+                      size="lg"
+                      className="px-4 py-2"
                       onClick={() => duplicateAd(ad)}
                       title="Duplicate"
                     >
@@ -626,60 +629,60 @@ export default function AdsPage() {
         </div>
 
         {/* Summary Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Ads</CardTitle>
-              <ImageIcon className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-8 md:grid-cols-4">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Ads</CardTitle>
+              <ImageIcon className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{ads.length}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{ads.length}</div>
+              <p className="text-muted-foreground">
                 {ads.filter(ad => ad.isActive).length} active
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Impressions</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Impressions</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {formatNumber(ads.reduce((sum, ad) => sum + (ad.impressions || 0), 0))}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 Across all ads
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Clicks</CardTitle>
-              <MousePointer className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Clicks</CardTitle>
+              <MousePointer className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {formatNumber(ads.reduce((sum, ad) => sum + (ad.clicks || 0), 0))}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 Total engagement
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Conversions</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Conversions</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {ads.reduce((sum, ad) => sum + (ad.conversions || 0), 0)}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 Total conversions
               </p>
             </CardContent>

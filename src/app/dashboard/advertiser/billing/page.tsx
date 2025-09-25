@@ -240,37 +240,39 @@ export default function BillingPage() {
   }
 
   return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="flex-1 space-y-12 p-8 pt-6">
         <div>
-          <h1 className="text-3xl font-bold">Billing & Wallet</h1>
-          <p className="text-muted-foreground">
-            Manage your account balance and payment history
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            Billing & <span className="text-balance">Wallet</span>
+          </h1>
+          <p className="text-xl text-muted-foreground leading-relaxed">
+            Manage your account balance and payment history with ease.
           </p>
         </div>
 
         {/* Current Balance */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" />
+        <Card className="border-border/50 hover:border-border transition-colors">
+          <CardHeader className="pb-6">
+            <CardTitle className="flex items-center gap-3 text-2xl font-light text-foreground">
+              <Wallet className="h-7 w-7" />
               Current Balance
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Available funds for your advertising campaigns
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-3xl font-bold text-green-600">
+                <div className="text-4xl font-light text-green-600 mb-2">
                   {formatCurrency(balance)}
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-base text-muted-foreground">
                   Available for campaigns
                 </p>
               </div>
-              <Button onClick={() => fetchWalletData()} variant="outline" size="sm">
-                <RefreshCw className="h-4 w-4 mr-2" />
+              <Button onClick={() => fetchWalletData()} variant="outline" size="lg" className="px-6 py-3 text-base font-medium">
+                <RefreshCw className="h-5 w-5 mr-2" />
                 Refresh
               </Button>
             </div>
@@ -278,20 +280,20 @@ export default function BillingPage() {
         </Card>
 
         {/* Add Funds */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Plus className="h-5 w-5" />
+        <Card className="border-border/50 hover:border-border transition-colors">
+          <CardHeader className="pb-6">
+            <CardTitle className="flex items-center gap-3 text-2xl font-light text-foreground">
+              <Plus className="h-7 w-7" />
               Add Funds
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               Top up your wallet to start or continue your campaigns
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-4">
+          <CardContent className="space-y-6">
+            <div className="flex gap-6">
               <div className="flex-1">
-                <Label htmlFor="amount">Amount (₹)</Label>
+                <Label htmlFor="amount" className="text-base font-medium text-foreground">Amount (₹)</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -300,72 +302,75 @@ export default function BillingPage() {
                   onChange={(e) => setAddAmount(e.target.value)}
                   min="100"
                   max="100000"
+                  className="py-3 text-base mt-2"
                 />
               </div>
               <div className="flex items-end">
                 <Button
                   onClick={handleAddFunds}
                   disabled={isAddingFunds || !addAmount}
-                  className="flex items-center gap-2"
+                  size="lg"
+                  className="flex items-center gap-2 px-8 py-4 text-lg font-medium"
                 >
-                  <CreditCard className="h-4 w-4" />
+                  <CreditCard className="h-5 w-5" />
                   {isAddingFunds ? "Processing..." : "Add Funds"}
                 </Button>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-3">
               {[500, 1000, 2000, 5000].map((amount) => (
                 <Button
                   key={amount}
                   variant="outline"
-                  size="sm"
+                  size="lg"
+                  className="px-6 py-3 text-base font-medium"
                   onClick={() => setAddAmount(amount.toString())}
                 >
                   ₹{amount}
                 </Button>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-base text-muted-foreground leading-relaxed">
               Secure payments powered by Razorpay. Minimum ₹100, Maximum ₹1,00,000 per transaction.
             </p>
           </CardContent>
         </Card>
 
         {/* Transaction History */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Wallet Transactions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Transactions</CardTitle>
-              <CardDescription>
+          <Card className="border-border/50">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Recent Transactions</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                 Your wallet transaction history
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {transactions.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">
+                  <p className="text-base text-muted-foreground text-center py-8">
                     No transactions yet
                   </p>
                 ) : (
                   transactions.slice(0, 10).map((transaction) => (
-                    <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
+                    <div key={transaction.id} className="flex items-center justify-between py-4 border-b border-border/30 last:border-0">
+                      <div className="flex items-center gap-4">
                         {getTransactionIcon(transaction.type)}
                         <div>
-                          <p className="text-sm font-medium">{transaction.description}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-base font-medium text-foreground">{transaction.description}</p>
+                          <p className="text-muted-foreground">
                             {formatDate(transaction.createdAt)}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className={`text-sm font-medium ${
+                        <p className={`text-base font-medium ${
                           transaction.type === "CREDIT" ? "text-green-600" : "text-red-600"
                         }`}>
                           {transaction.type === "CREDIT" ? "+" : "-"}{formatCurrency(transaction.amount)}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-muted-foreground">
                           Balance: {formatCurrency(transaction.balanceAfter)}
                         </p>
                       </div>
@@ -377,35 +382,35 @@ export default function BillingPage() {
           </Card>
 
           {/* Payment Orders */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Payment History</CardTitle>
-              <CardDescription>
+          <Card className="border-border/50">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Payment History</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                 Your payment order history
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {paymentOrders.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">
+                  <p className="text-base text-muted-foreground text-center py-8">
                     No payments yet
                   </p>
                 ) : (
                   paymentOrders.slice(0, 10).map((order) => (
-                    <div key={order.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
+                    <div key={order.id} className="flex items-center justify-between py-4 border-b border-border/30 last:border-0">
+                      <div className="flex items-center gap-4">
                         {getStatusIcon(order.status)}
                         <div>
-                          <p className="text-sm font-medium">
+                          <p className="text-base font-medium text-foreground">
                             Payment Order #{order.razorpayOrderId.slice(-8)}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-muted-foreground">
                             {formatDate(order.createdAt)}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">
+                        <p className="text-base font-medium text-foreground">
                           {formatCurrency(order.amount)}
                         </p>
                         <Badge className={getStatusColor(order.status)} variant="secondary">

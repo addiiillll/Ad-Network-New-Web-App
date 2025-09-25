@@ -176,24 +176,20 @@ export default function CampaignDetailsPage() {
   }
 
   return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/dashboard/advertiser/campaigns">
-              <Button variant="outline" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
-              </Button>
-            </Link>
+          <div className="flex items-center gap-6">
             <div>
-              <h1 className="text-3xl font-bold">{campaign.name}</h1>
-              <p className="text-muted-foreground">
-                Campaign details and performance
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+                {campaign.name}
+              </h1>
+              <p className="text-xl text-muted-foreground leading-relaxed">
+                Campaign details and performance insights.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <Badge className={getStatusColor(campaign.status)} variant="secondary">
               {campaign.status}
             </Badge>
@@ -201,9 +197,10 @@ export default function CampaignDetailsPage() {
               <Button
                 onClick={() => handleStatusChange("ACTIVE")}
                 disabled={isUpdatingStatus}
-                size="sm"
+                size="lg"
+                className="px-6 py-3 text-base font-medium"
               >
-                <Play className="h-4 w-4 mr-2" />
+                <Play className="h-5 w-5 mr-2" />
                 Activate
               </Button>
             )}
@@ -212,15 +209,16 @@ export default function CampaignDetailsPage() {
                 onClick={() => handleStatusChange("PAUSED")}
                 disabled={isUpdatingStatus}
                 variant="outline"
-                size="sm"
+                size="lg"
+                className="px-6 py-3 text-base font-medium"
               >
-                <Pause className="h-4 w-4 mr-2" />
+                <Pause className="h-5 w-5 mr-2" />
                 Pause
               </Button>
             )}
             <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`}>
-              <Button variant="outline" size="sm">
-                <Edit className="h-4 w-4 mr-2" />
+              <Button variant="outline" size="lg" className="px-6 py-3 text-base font-medium">
+                <Edit className="h-5 w-5 mr-2" />
                 Edit
               </Button>
             </Link>
@@ -230,12 +228,12 @@ export default function CampaignDetailsPage() {
         {/* Campaign Status Alert */}
         {campaign.status === "DRAFT" && (
           <Card className="border-yellow-200 bg-yellow-50">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="h-2 w-2 bg-yellow-500 rounded-full"></div>
+            <CardContent className="pt-8">
+              <div className="flex items-center gap-4">
+                <div className="h-3 w-3 bg-yellow-500 rounded-full"></div>
                 <div>
-                  <p className="font-medium text-yellow-800">Campaign is in Draft Mode</p>
-                  <p className="text-sm text-yellow-700">
+                  <p className="text-base font-medium text-yellow-800">Campaign is in Draft Mode</p>
+                  <p className="text-base text-yellow-700 leading-relaxed">
                     {ads.length === 0 
                       ? "Create at least one ad to activate this campaign."
                       : ads.filter(ad => ad.isActive).length === 0
@@ -250,71 +248,71 @@ export default function CampaignDetailsPage() {
         )}
 
         {/* Performance Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Budget Used</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Budget Used</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(campaign.spent || 0)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(campaign.spent || 0)}</div>
+              <p className="text-muted-foreground mb-3">
                 of {formatCurrency(campaign.budget)}
               </p>
               <Progress 
                 value={((campaign.spent || 0) / campaign.budget) * 100} 
-                className="mt-2"
+                className="h-3"
               />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Impressions</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Impressions</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(campaign.impressions || 0)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(campaign.impressions || 0)}</div>
+              <p className="text-muted-foreground">
                 Total views
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Clicks</CardTitle>
-              <MousePointer className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Clicks</CardTitle>
+              <MousePointer className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(campaign.clicks || 0)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(campaign.clicks || 0)}</div>
+              <p className="text-muted-foreground">
                 {(campaign.ctr || 0).toFixed(2)}% CTR
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Conversions</CardTitle>
-              <Target className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Conversions</CardTitle>
+              <Target className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{campaign.conversions || 0}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{campaign.conversions || 0}</div>
+              <p className="text-muted-foreground">
                 {formatCurrency(campaign.costPerConversion || 0)} CPA
               </p>
             </CardContent>
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Campaign Details */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-8">
             {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Campaign Information</CardTitle>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Campaign Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -343,9 +341,9 @@ export default function CampaignDetailsPage() {
             </Card>
 
             {/* Targeting */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Targeting</CardTitle>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Targeting</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -368,28 +366,28 @@ export default function CampaignDetailsPage() {
             </Card>
 
             {/* Campaign Ads */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+            <Card className="border-border/50">
+              <CardHeader className="flex flex-row items-center justify-between pb-6">
                 <div>
-                  <CardTitle>Campaign Ads</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-2xl font-light text-foreground">Campaign Ads</CardTitle>
+                  <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                     Ads running in this campaign
                   </CardDescription>
                 </div>
                 <Link href={`/dashboard/advertiser/ads?campaignId=${campaign.id}`}>
-                  <Button size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
+                  <Button size="lg" className="px-6 py-3 text-base font-medium">
+                    <Plus className="h-5 w-5 mr-2" />
                     Add Ad
                   </Button>
                 </Link>
               </CardHeader>
               <CardContent>
                 {ads.length === 0 ? (
-                  <div className="text-center py-8">
-                    <p className="text-muted-foreground mb-4">No ads created yet</p>
+                  <div className="text-center py-12">
+                    <p className="text-lg text-muted-foreground mb-6">No ads created yet</p>
                     <Link href={`/dashboard/advertiser/ads?campaignId=${campaign.id}`}>
-                      <Button>
-                        <Plus className="h-4 w-4 mr-2" />
+                      <Button size="lg" className="px-8 py-4 text-lg font-medium">
+                        <Plus className="h-5 w-5 mr-2" />
                         Create First Ad
                       </Button>
                     </Link>
@@ -431,12 +429,12 @@ export default function CampaignDetailsPage() {
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-8">
             {/* Schedule */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5" />
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="flex items-center gap-3 text-2xl font-light text-foreground">
+                  <Calendar className="h-7 w-7" />
                   Schedule
                 </CardTitle>
               </CardHeader>
@@ -457,26 +455,26 @@ export default function CampaignDetailsPage() {
             </Card>
 
             {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Quick Actions</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`} className="block">
-                  <Button variant="outline" className="w-full">
-                    <Edit className="h-4 w-4 mr-2" />
+                  <Button variant="outline" size="lg" className="w-full px-6 py-4 text-base font-medium">
+                    <Edit className="h-5 w-5 mr-2" />
                     Edit Campaign
                   </Button>
                 </Link>
                 <Link href={`/dashboard/advertiser/ads?campaignId=${campaign.id}`} className="block">
-                  <Button variant="outline" className="w-full">
-                    <Plus className="h-4 w-4 mr-2" />
+                  <Button variant="outline" size="lg" className="w-full px-6 py-4 text-base font-medium">
+                    <Plus className="h-5 w-5 mr-2" />
                     Manage Ads
                   </Button>
                 </Link>
                 <Link href={`/dashboard/advertiser/analytics?campaignId=${campaign.id}`} className="block">
-                  <Button variant="outline" className="w-full">
-                    <Target className="h-4 w-4 mr-2" />
+                  <Button variant="outline" size="lg" className="w-full px-6 py-4 text-base font-medium">
+                    <Target className="h-5 w-5 mr-2" />
                     View Analytics
                   </Button>
                 </Link>

@@ -147,66 +147,68 @@ export default function FrequencyDashboard() {
   const selectedCampaignData = analytics?.campaigns.find(c => c.campaign.id === selectedCampaign)
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-12 p-8 pt-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Frequency Management</h1>
-          <p className="text-muted-foreground">
-            Control how often your ads are shown to the same users
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+            Frequency <span className="text-balance">Management</span>
+          </h1>
+          <p className="text-xl text-muted-foreground leading-relaxed">
+            Control how often your ads are shown to the same users.
           </p>
         </div>
-        <Button onClick={fetchFrequencyAnalytics} variant="outline">
-          <BarChart3 className="h-4 w-4 mr-2" />
+        <Button onClick={fetchFrequencyAnalytics} variant="outline" size="lg" className="px-8 py-4 text-lg font-medium">
+          <BarChart3 className="h-5 w-5 mr-2" />
           Refresh Data
         </Button>
       </div>
 
       {/* Summary Cards */}
       {analytics?.summary && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Campaigns</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Campaigns</CardTitle>
+              <BarChart3 className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analytics.summary.totalCampaigns}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{analytics.summary.totalCampaigns}</div>
+              <p className="text-muted-foreground">
                 {analytics.summary.activeCampaigns} active
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Users</CardTitle>
+              <Users className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analytics.summary.totalUsers.toLocaleString()}</div>
+              <div className="text-3xl font-light text-foreground mb-2">{analytics.summary.totalUsers.toLocaleString()}</div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg Frequency</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Avg Frequency</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{analytics.summary.averageFrequency.toFixed(1)}</div>
+              <div className="text-3xl font-light text-foreground mb-2">{analytics.summary.averageFrequency.toFixed(1)}</div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Frequency Health</CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Frequency Health</CardTitle>
+              <CheckCircle className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-3xl font-light text-foreground mb-2">
                 {analytics.summary.averageFrequency <= 5 ? "Good" : "High"}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground">
                 {analytics.summary.averageFrequency <= 3 ? "Optimal range" : 
                  analytics.summary.averageFrequency <= 5 ? "Acceptable" : "Consider reducing"}
               </p>
@@ -215,21 +217,21 @@ export default function FrequencyDashboard() {
         </div>
       )}
 
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs defaultValue="overview" className="space-y-8">
         <TabsList>
           <TabsTrigger value="overview">Campaign Overview</TabsTrigger>
           <TabsTrigger value="settings">Frequency Settings</TabsTrigger>
           <TabsTrigger value="analytics">Detailed Analytics</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
+        <TabsContent value="overview" className="space-y-8">
           {analytics?.campaigns.map(({ campaign, analytics: campAnalytics }) => (
-            <Card key={campaign.id}>
-              <CardHeader>
+            <Card key={campaign.id} className="border-border/50">
+              <CardHeader className="pb-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-lg">{campaign.name}</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-2xl font-light text-foreground">{campaign.name}</CardTitle>
+                    <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                       Frequency Cap: {campaign.frequencyCap} per {campaign.frequencyPeriod.toLowerCase()}
                     </CardDescription>
                   </div>
@@ -312,14 +314,14 @@ export default function FrequencyDashboard() {
           ))}
         </TabsContent>
 
-        <TabsContent value="settings" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Settings className="h-5 w-5 mr-2" />
+        <TabsContent value="settings" className="space-y-8">
+          <Card className="border-border/50">
+            <CardHeader className="pb-8">
+              <CardTitle className="flex items-center text-2xl font-light text-foreground">
+                <Settings className="h-7 w-7 mr-3" />
                 Frequency Configuration
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                 Set frequency caps to control how often users see your ads
               </CardDescription>
             </CardHeader>
@@ -418,12 +420,12 @@ export default function FrequencyDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="analytics" className="space-y-4">
+        <TabsContent value="analytics" className="space-y-8">
           {selectedCampaignData && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Detailed Analytics: {selectedCampaignData.campaign.name}</CardTitle>
-                <CardDescription>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Detailed Analytics: {selectedCampaignData.campaign.name}</CardTitle>
+                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                   In-depth frequency analysis and user behavior
                 </CardDescription>
               </CardHeader>

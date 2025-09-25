@@ -568,37 +568,39 @@ export default function CreateCampaignPage() {
   }
 
   return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4" />
+        <div className="flex items-center gap-6">
+          <Button variant="outline" size="lg" className="px-4 py-3" onClick={() => router.back()}>
+            <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Create Campaign</h2>
-            <p className="text-muted-foreground">
-              Set up a new advertising campaign to reach your target audience
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Create <span className="text-balance">Campaign</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Set up a new advertising campaign to reach your target audience.
             </p>
           </div>
         </div>
 
         {/* Progress Steps */}
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="border-border/50">
+          <CardContent className="pt-8">
             <div className="flex items-center justify-between">
               {steps.map((step, index) => (
                 <div key={step.id} className="flex items-center">
                   <div className={cn(
-                    "flex items-center justify-center w-8 h-8 rounded-full border-2",
+                    "flex items-center justify-center w-10 h-10 rounded-full border-2",
                     currentStep >= step.id 
                       ? "bg-primary border-primary text-primary-foreground" 
                       : "border-muted-foreground text-muted-foreground"
                   )}>
-                    <step.icon className="h-4 w-4" />
+                    <step.icon className="h-5 w-5" />
                   </div>
-                  <div className="ml-2">
+                  <div className="ml-3">
                     <p className={cn(
-                      "text-sm font-medium",
+                      "text-base font-medium",
                       currentStep >= step.id ? "text-primary" : "text-muted-foreground"
                     )}>
                       {step.title}
@@ -606,7 +608,7 @@ export default function CreateCampaignPage() {
                   </div>
                   {index < steps.length - 1 && (
                     <div className={cn(
-                      "w-12 h-0.5 mx-4",
+                      "w-16 h-0.5 mx-6",
                       currentStep > step.id ? "bg-primary" : "bg-muted"
                     )} />
                   )}
@@ -617,10 +619,10 @@ export default function CreateCampaignPage() {
         </Card>
 
         {/* Step Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{steps[currentStep - 1].title}</CardTitle>
-            <CardDescription>
+        <Card className="border-border/50">
+          <CardHeader className="pb-8">
+            <CardTitle className="text-2xl font-light text-foreground">{steps[currentStep - 1].title}</CardTitle>
+            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               {currentStep === 1 && "Enter basic information about your campaign"}
               {currentStep === 2 && "Set your budget and pricing preferences"}
               {currentStep === 3 && "Choose your target audience"}
@@ -637,20 +639,22 @@ export default function CreateCampaignPage() {
         <div className="flex justify-between">
           <Button
             variant="outline"
+            size="lg"
+            className="px-8 py-4 text-lg font-medium"
             onClick={handlePrevious}
             disabled={currentStep === 1}
           >
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowLeft className="mr-2 h-5 w-5" />
             Previous
           </Button>
           
           {currentStep < steps.length ? (
-            <Button onClick={handleNext}>
+            <Button size="lg" className="px-8 py-4 text-lg font-medium" onClick={handleNext}>
               Next
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
           ) : (
-            <Button onClick={handleSubmit} disabled={isLoading}>
+            <Button size="lg" className="px-8 py-4 text-lg font-medium" onClick={handleSubmit} disabled={isLoading}>
               {isLoading ? "Creating..." : "Create Campaign"}
             </Button>
           )}

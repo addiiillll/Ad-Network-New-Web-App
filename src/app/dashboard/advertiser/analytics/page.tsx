@@ -118,21 +118,23 @@ export default function AdvertiserAnalyticsPage() {
   }
 
   return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
-        <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
+        <div className="flex flex-col space-y-6 md:flex-row md:items-center md:justify-between md:space-y-0">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Analytics</h2>
-            <p className="text-muted-foreground">
-              Detailed performance insights for your advertising campaigns
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Campaign <span className="text-balance">Analytics</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Detailed performance insights for your advertising campaigns.
             </p>
           </div>
           
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-4">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                <Button variant="outline" size="lg" className="w-[320px] justify-start text-left font-normal px-6 py-4 text-base">
+                  <CalendarIcon className="mr-3 h-5 w-5" />
                   {dateRange?.from ? (
                     dateRange.to ? (
                       <>
@@ -163,61 +165,61 @@ export default function AdvertiserAnalyticsPage() {
               </PopoverContent>
             </Popover>
             
-            <Button variant="outline" size="icon">
-              <Download className="h-4 w-4" />
+            <Button variant="outline" size="lg" className="px-6 py-4">
+              <Download className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
         {/* Summary Stats */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Total Spent</CardTitle>
+              <DollarSign className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatCurrency(totalStats.spent)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(totalStats.spent)}</div>
+              <p className="text-muted-foreground">
                 +12.5% from last period
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Impressions</CardTitle>
-              <Eye className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Impressions</CardTitle>
+              <Eye className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(totalStats.impressions)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(totalStats.impressions)}</div>
+              <p className="text-muted-foreground">
                 +8.2% from last period
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Clicks</CardTitle>
-              <MousePointer className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Clicks</CardTitle>
+              <MousePointer className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{formatNumber(totalStats.clicks)}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(totalStats.clicks)}</div>
+              <p className="text-muted-foreground">
                 +15.3% from last period
               </p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Conversions</CardTitle>
-              <Target className="h-4 w-4 text-muted-foreground" />
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+              <CardTitle className="text-base font-medium text-foreground">Conversions</CardTitle>
+              <Target className="h-6 w-6 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalStats.conversions}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-3xl font-light text-foreground mb-2">{totalStats.conversions}</div>
+              <p className="text-muted-foreground">
                 +22.1% from last period
               </p>
             </CardContent>
@@ -225,17 +227,17 @@ export default function AdvertiserAnalyticsPage() {
         </div>
 
         {/* Main Performance Chart */}
-        <Card>
-          <CardHeader>
+        <Card className="border-border/50">
+          <CardHeader className="pb-6">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Performance Trends</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-2xl font-light text-foreground">Performance Trends</CardTitle>
+                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                   Track your advertising performance over time
                 </CardDescription>
               </div>
               <Select value={selectedMetric} onValueChange={setSelectedMetric}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[200px] py-3 text-base">
                   <SelectValue placeholder="Select metric" />
                 </SelectTrigger>
                 <SelectContent>
@@ -269,11 +271,11 @@ export default function AdvertiserAnalyticsPage() {
         </Card>
 
         {/* Campaign Performance & Regional Distribution */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Campaign Performance</CardTitle>
-              <CardDescription>Compare performance across campaigns</CardDescription>
+        <div className="grid gap-8 md:grid-cols-2">
+          <Card className="border-border/50">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Campaign Performance</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">Compare performance across campaigns</CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-[300px]">
@@ -290,10 +292,10 @@ export default function AdvertiserAnalyticsPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Regional Distribution</CardTitle>
-              <CardDescription>Spending by geographic region</CardDescription>
+          <Card className="border-border/50">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Regional Distribution</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">Spending by geographic region</CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-[300px]">
@@ -322,85 +324,85 @@ export default function AdvertiserAnalyticsPage() {
         </div>
 
         {/* Performance Metrics */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardTitle>Cost Efficiency</CardTitle>
-              <CardDescription>Average costs and efficiency metrics</CardDescription>
+        <div className="grid gap-8 md:grid-cols-3">
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Cost Efficiency</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">Average costs and efficiency metrics</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
               <div className="flex justify-between">
-                <span className="text-sm font-medium">Average CTR</span>
-                <span className="text-sm">{avgCTR.toFixed(2)}%</span>
+                <span className="text-base font-medium text-foreground">Average CTR</span>
+                <span className="text-base text-foreground">{avgCTR.toFixed(2)}%</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm font-medium">Cost per Click</span>
-                <span className="text-sm">{formatCurrency(avgCostPerClick)}</span>
+                <span className="text-base font-medium text-foreground">Cost per Click</span>
+                <span className="text-base text-foreground">{formatCurrency(avgCostPerClick)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm font-medium">Cost per Conversion</span>
-                <span className="text-sm">{formatCurrency(avgCostPerConversion)}</span>
+                <span className="text-base font-medium text-foreground">Cost per Conversion</span>
+                <span className="text-base text-foreground">{formatCurrency(avgCostPerConversion)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm font-medium">Conversion Rate</span>
-                <span className="text-sm">{((totalStats.conversions / totalStats.clicks) * 100).toFixed(2)}%</span>
+                <span className="text-base font-medium text-foreground">Conversion Rate</span>
+                <span className="text-base text-foreground">{((totalStats.conversions / totalStats.clicks) * 100).toFixed(2)}%</span>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Top Performing Campaign</CardTitle>
-              <CardDescription>Best campaign by conversion rate</CardDescription>
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Top Performing Campaign</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">Best campaign by conversion rate</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-6">
               <div>
-                <h4 className="font-medium">Summer Sale Campaign</h4>
-                <p className="text-sm text-muted-foreground">5.04% conversion rate</p>
+                <h4 className="text-base font-medium text-foreground">Summer Sale Campaign</h4>
+                <p className="text-muted-foreground">5.04% conversion rate</p>
               </div>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Conversions</span>
-                  <span>45</span>
+              <div className="space-y-4">
+                <div className="flex justify-between text-base">
+                  <span className="text-foreground">Conversions</span>
+                  <span className="text-foreground">45</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span>Spent</span>
-                  <span>{formatCurrency(687.50)}</span>
+                <div className="flex justify-between text-base">
+                  <span className="text-foreground">Spent</span>
+                  <span className="text-foreground">{formatCurrency(687.50)}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span>ROI</span>
-                  <span className="text-green-600">+234%</span>
+                <div className="flex justify-between text-base">
+                  <span className="text-foreground">ROI</span>
+                  <span className="text-green-600 font-medium">+234%</span>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Optimization Suggestions</CardTitle>
-              <CardDescription>Recommendations to improve performance</CardDescription>
+          <Card className="border-border/50 hover:border-border transition-colors">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-2xl font-light text-foreground">Optimization Suggestions</CardTitle>
+              <CardDescription className="text-lg text-muted-foreground leading-relaxed">Recommendations to improve performance</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-start space-x-2">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-start space-x-3">
+                  <div className="w-3 h-3 bg-blue-500 rounded-full mt-2"></div>
                   <div>
-                    <p className="text-sm font-medium">Increase budget for Summer Sale</p>
-                    <p className="text-xs text-muted-foreground">High conversion rate campaign</p>
+                    <p className="text-base font-medium text-foreground">Increase budget for Summer Sale</p>
+                    <p className="text-muted-foreground">High conversion rate campaign</p>
                   </div>
                 </div>
-                <div className="flex items-start space-x-2">
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
+                <div className="flex items-start space-x-3">
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full mt-2"></div>
                   <div>
-                    <p className="text-sm font-medium">Optimize Product Launch ads</p>
-                    <p className="text-xs text-muted-foreground">Lower than average CTR</p>
+                    <p className="text-base font-medium text-foreground">Optimize Product Launch ads</p>
+                    <p className="text-muted-foreground">Lower than average CTR</p>
                   </div>
                 </div>
-                <div className="flex items-start space-x-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
+                <div className="flex items-start space-x-3">
+                  <div className="w-3 h-3 bg-green-500 rounded-full mt-2"></div>
                   <div>
-                    <p className="text-sm font-medium">Expand to Asia Pacific</p>
-                    <p className="text-xs text-muted-foreground">Untapped market potential</p>
+                    <p className="text-base font-medium text-foreground">Expand to Asia Pacific</p>
+                    <p className="text-muted-foreground">Untapped market potential</p>
                   </div>
                 </div>
               </div>

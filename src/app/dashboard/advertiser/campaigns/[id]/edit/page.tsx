@@ -194,31 +194,27 @@ export default function EditCampaignPage() {
   }
 
   return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="flex-1 space-y-12 p-8 pt-6">
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <Link href="/dashboard/advertiser/campaigns">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-          </Link>
+        <div className="flex items-center gap-6">
           <div>
-            <h1 className="text-3xl font-bold">Edit Campaign</h1>
-            <p className="text-muted-foreground">
-              Update your campaign settings and targeting
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-8">
+              Edit <span className="text-balance">Campaign</span>
+            </h1>
+            <p className="text-xl text-muted-foreground leading-relaxed">
+              Update your campaign settings and targeting preferences.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Form */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-8">
             {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-                <CardDescription>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Basic Information</CardTitle>
+                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                   Update your campaign name and description
                 </CardDescription>
               </CardHeader>
@@ -230,6 +226,7 @@ export default function EditCampaignPage() {
                     value={formData.name}
                     onChange={(e) => handleInputChange("name", e.target.value)}
                     placeholder="Enter campaign name"
+                    className="mt-2"
                   />
                 </div>
                 <div>
@@ -240,16 +237,17 @@ export default function EditCampaignPage() {
                     onChange={(e) => handleInputChange("description", e.target.value)}
                     placeholder="Describe your campaign"
                     rows={3}
+                    className="mt-2"
                   />
                 </div>
               </CardContent>
             </Card>
 
             {/* Budget & Pricing */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Budget & Pricing</CardTitle>
-                <CardDescription>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Budget & Pricing</CardTitle>
+                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                   Set your campaign budget and bidding strategy
                 </CardDescription>
               </CardHeader>
@@ -263,6 +261,7 @@ export default function EditCampaignPage() {
                       value={formData.budget}
                       onChange={(e) => handleInputChange("budget", parseFloat(e.target.value) || 0)}
                       min="1"
+                      className="mt-2"
                     />
                   </div>
                   <div>
@@ -273,6 +272,7 @@ export default function EditCampaignPage() {
                       value={formData.dailyBudget}
                       onChange={(e) => handleInputChange("dailyBudget", parseFloat(e.target.value) || 0)}
                       min="0"
+                      className="mt-2"
                     />
                   </div>
                 </div>
@@ -283,7 +283,7 @@ export default function EditCampaignPage() {
                       value={formData.pricingModel}
                       onValueChange={(value) => handleInputChange("pricingModel", value)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="mt-2">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -300,6 +300,7 @@ export default function EditCampaignPage() {
                       type="number"
                       step="0.01"
                       value={formData.bidAmount}
+                      className="mt-2"
                       onChange={(e) => handleInputChange("bidAmount", parseFloat(e.target.value) || 0)}
                       min="0.01"
                     />
@@ -309,10 +310,10 @@ export default function EditCampaignPage() {
             </Card>
 
             {/* Targeting */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Targeting</CardTitle>
-                <CardDescription>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Targeting</CardTitle>
+                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
                   Define your target audience and regions
                 </CardDescription>
               </CardHeader>
@@ -357,11 +358,11 @@ export default function EditCampaignPage() {
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-8">
             {/* Campaign Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Campaign Status</CardTitle>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Campaign Status</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -389,30 +390,31 @@ export default function EditCampaignPage() {
             </Card>
 
             {/* Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Actions</CardTitle>
+            <Card className="border-border/50">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-2xl font-light text-foreground">Actions</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 <Button 
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="w-full"
+                  size="lg"
+                  className="w-full px-8 py-4 text-lg font-medium"
                 >
                   {isSaving ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="h-4 w-4 mr-2" />
+                      <Save className="h-5 w-5 mr-2" />
                       Save Changes
                     </>
                   )}
                 </Button>
                 <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`} className="block">
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" size="lg" className="w-full px-8 py-4 text-lg font-medium">
                     View Details
                   </Button>
                 </Link>
