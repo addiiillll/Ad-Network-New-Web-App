@@ -65,8 +65,11 @@ export class BiddingEngine {
 
   async processBidRequest(request: BidRequest): Promise<BidResponse> {
     try {
+      console.log("🔍 Processing bid request:", request)
+      
       // 1. Validate request
       if (!this.validateBidRequest(request)) {
+        console.log("❌ Bid request validation failed")
         return {
           success: false,
           bidAmount: 0,
@@ -75,9 +78,11 @@ export class BiddingEngine {
           error: "Invalid bid request"
         }
       }
+      console.log("✅ Bid request validation passed")
 
       // 2. Fraud detection
       if (await this.detectFraud(request)) {
+        console.log("❌ Request blocked by fraud detection")
         return {
           success: false,
           bidAmount: 0,
@@ -86,11 +91,14 @@ export class BiddingEngine {
           error: "Request blocked by fraud detection"
         }
       }
+      console.log("✅ Fraud detection passed")
 
       // 3. Find eligible campaigns
       const eligibleCampaigns = await this.findEligibleCampaigns(request)
+      console.log(`📊 Found ${eligibleCampaigns.length} eligible campaigns:`, eligibleCampaigns.map(c => ({ id: c.id, name: c.name, ads: c.ads.length })))
 
       if (eligibleCampaigns.length === 0) {
+        console.log("❌ No eligible campaigns found")
         return {
           success: false,
           bidAmount: 0,
@@ -300,28 +308,52 @@ export class BiddingEngine {
 
       // Filter campaigns based on targeting and budget availability
       const eligibleCampaigns: any[] = []
+      console.log(`📊 Found ${campaigns.length} active campaigns to evaluate`)
 
       for (const campaign of campaigns) {
+        console.log(`🔍 Evaluating campaign: ${campaign.name} (${campaign.id})`)
+        
         // Check if campaign has suitable ads
-        if (campaign.ads.length === 0) continue
+        if (campaign.ads.length === 0) {
+          console.log(`❌ Campaign ${campaign.name} has no suitable ads`)
+          continue
+        }
+        console.log(`✅ Campaign ${campaign.name} has ${campaign.ads.length} suitable ads`)
 
         // Check advertiser balance
-        if (campaign.advertiser.balance <= 0) continue
+        if (campaign.advertiser.balance <= 0) {
+          console.log(`❌ Campaign ${campaign.name} advertiser has no balance`)
+          continue
+        }
+        console.log(`✅ Campaign ${campaign.name} advertiser balance: ${campaign.advertiser.balance}`)
 
         // Calculate daily spending
         const dailySpent = campaign.adPlacements.reduce((sum: number, placement: any) => sum + placement.cost, 0)
+        console.log(`💰 Campaign ${campaign.name} daily spent: ${dailySpent}, daily budget: ${campaign.dailyBudget}`)
 
         // Check daily budget
-        if (campaign.dailyBudget && dailySpent >= campaign.dailyBudget) continue
+        if (campaign.dailyBudget && dailySpent >= campaign.dailyBudget) {
+          console.log(`❌ Campaign ${campaign.name} daily budget exceeded`)
+          continue
+        }
 
         // Check total budget vs spending
         const totalSpent = await this.calculateTotalSpent(campaign.id)
-        if (totalSpent >= campaign.budget) continue
+        console.log(`💰 Campaign ${campaign.name} total spent: ${totalSpent}, total budget: ${campaign.budget}`)
+        if (totalSpent >= campaign.budget) {
+          console.log(`❌ Campaign ${campaign.name} total budget exceeded`)
+          continue
+        }
 
         // Check targeting match
         const targetingMatch = this.calculateTargetingMatch(campaign, request)
-        if (targetingMatch <= 0.3) continue // Minimum 30% targeting match
+        console.log(`🎯 Campaign ${campaign.name} targeting match: ${targetingMatch}`)
+        if (targetingMatch <= 0.3) {
+          console.log(`❌ Campaign ${campaign.name} targeting match too low`)
+          continue
+        }
 
+        console.log(`✅ Campaign ${campaign.name} is eligible!`)
         // Add calculated spent for scoring
         eligibleCampaigns.push({
           ...campaign,
