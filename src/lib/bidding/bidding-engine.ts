@@ -205,8 +205,24 @@ export class BiddingEngine {
   }
 
   private isSuspiciousReferrer(referrer: string): boolean {
+    // Allow known publisher domains
+    const allowedDomains = [
+      'purple-frog-117783.hostingersite.com',
+      'localhost',
+      '127.0.0.1'
+    ]
+    
+    try {
+      const referrerDomain = new URL(referrer).hostname
+      if (allowedDomains.some(domain => referrerDomain.includes(domain))) {
+        return false
+      }
+    } catch (error) {
+      // Invalid URL, treat as suspicious
+      return true
+    }
+    
     const suspiciousPatterns = [
-      /localhost/i, /127\.0\.0\.1/i, /192\.168\./i,
       /test/i, /staging/i, /dev/i
     ]
     return suspiciousPatterns.some(pattern => pattern.test(referrer))
