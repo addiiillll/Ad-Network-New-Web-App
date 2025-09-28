@@ -91,14 +91,15 @@ async function getLocationDetails(countryId?: string, stateId?: string, cityId?:
   return { country, state, city };
 }
 
-export default async function VerificationDetailPage({ params }: { params: { id: string } }) {
+export default async function VerificationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const session = await getServerSession(authOptions);
 
   if (!session?.user || session.user.role !== "ADMIN") {
     redirect("/auth/signin");
   }
 
-  const result = await getProfileDetails(params.id);
+  const result = await getProfileDetails(id);
 
   if (!result) {
     notFound();
