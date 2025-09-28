@@ -250,8 +250,20 @@
   window.AdNetwork = new AdNetworkSDK();
 
   // Auto-initialize if config is provided
-  if (window.AdNetworkConfig) {
-    window.AdNetwork.init(window.AdNetworkConfig);
+  function tryAutoInit() {
+    if (window.AdNetworkConfig && !window.AdNetwork.initialized) {
+      window.AdNetwork.init(window.AdNetworkConfig);
+    }
+  }
+  
+  // Try immediate init
+  tryAutoInit();
+  
+  // Try on DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tryAutoInit);
+  } else {
+    setTimeout(tryAutoInit, 100);
   }
 
   // Add ready check function
@@ -266,10 +278,20 @@
   // WordPress compatibility - ensure SDK is ready
   window.AdNetwork.loadAdWhenReady = function(containerId, adConfig) {
     const attemptLoad = () => {
+      // Try to auto-init if config exists but not initialized
+      if (!this.initialized && window.AdNetworkConfig) {
+        this.init(window.AdNetworkConfig);
+      }
+      
       if (this.initialized) {
         this.loadAd(containerId, adConfig);
       } else {
-        setTimeout(attemptLoad, 100);
+        console.log('[AdNetwork] Waiting for initialization...', {
+          initialized: this.initialized,
+          hasConfig: !!window.AdNetworkConfig,
+          apiKey: this.apiKey
+        });
+        setTimeout(attemptLoad, 200);
       }
     };
     attemptLoad();
