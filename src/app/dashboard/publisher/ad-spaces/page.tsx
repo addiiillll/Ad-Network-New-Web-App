@@ -548,8 +548,8 @@ export default function AdSpacesPage() {
                     </TableCell>
                     <TableCell>{formatNumber(adSpace.impressions)}</TableCell>
                     <TableCell>{formatNumber(adSpace.clicks)}</TableCell>
-                    <TableCell>{adSpace.ctr.toFixed(2)}%</TableCell>
-                    <TableCell>{formatCurrency(adSpace.earnings)}</TableCell>
+                    <TableCell>{(adSpace.ctr || 0).toFixed(2)}%</TableCell>
+                    <TableCell>{formatCurrency(adSpace.earnings || 0)}</TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         <Button

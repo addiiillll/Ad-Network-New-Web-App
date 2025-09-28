@@ -7,7 +7,8 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Calendar, Target, DollarSign, Eye, MousePointer, TrendingUp } from "lucide-react";
+import { ArrowLeft, Calendar, Target, DollarSign, Eye, MousePointer, TrendingUp, User, Check, X } from "lucide-react";
+import { toast } from "sonner";
 
 interface CampaignDetail {
   id: string;
@@ -31,11 +32,13 @@ interface CampaignDetail {
   createdAt: string;
   updatedAt: string;
   advertiser: {
+    id?: string;
     companyName: string;
     user: {
       email: string;
     };
   };
+  advertiserId?: string;
   ads: any[];
 }
 
@@ -43,6 +46,7 @@ export default function CampaignDetailPage() {
   const params = useParams();
   const [campaign, setCampaign] = useState<CampaignDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isApproving, setIsApproving] = useState(false);
 
   useEffect(() => {
     if (params.id) {
@@ -61,6 +65,37 @@ export default function CampaignDetailPage() {
       console.error("Failed to fetch campaign:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleApproveReject = async (action: 'approve' | 'reject') => {
+    if (!campaign) return;
+    
+    setIsApproving(true);
+    try {
+      const response = await fetch('/api/admin/approve-campaign', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          campaignId: campaign.id,
+          approved: action === 'approve'
+        }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(result.message);
+        fetchCampaign(); // Refresh campaign data
+      } else {
+        throw new Error(`Failed to ${action} campaign`);
+      }
+    } catch (error) {
+      console.error(`Failed to ${action} campaign:`, error);
+      toast.error(`Failed to ${action} campaign`);
+    } finally {
+      setIsApproving(false);
     }
   };
 
@@ -84,7 +119,9 @@ export default function CampaignDetailPage() {
       case "PAUSED":
         return <Badge className="bg-yellow-100 text-yellow-800">Paused</Badge>;
       case "PENDING_APPROVAL":
-        return <Badge className="bg-orange-100 text-orange-800">Pending</Badge>;
+        return <Badge className="bg-orange-100 text-orange-800">Pending Approval</Badge>;
+      case "PENDING":
+        return <Badge className="bg-blue-100 text-blue-800">Approved - Ready to Activate</Badge>;
       case "REJECTED":
         return <Badge variant="destructive">Rejected</Badge>;
       case "COMPLETED":
@@ -112,7 +149,7 @@ export default function CampaignDetailPage() {
 
   return (
     <div className="flex-1 space-y-12 p-8 pt-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-4">
             {campaign.name}
@@ -120,6 +157,37 @@ export default function CampaignDetailPage() {
           <p className="text-xl text-muted-foreground leading-relaxed">
             Campaign details and performance metrics
           </p>
+        </div>
+        <div className="flex gap-4">
+          <Link href={`/dashboard/admin/verifications/${campaign.advertiser.id}`}>
+            <Button variant="outline" size="lg" className="px-6 py-3">
+              <User className="mr-2 h-4 w-4" />
+              View Advertiser Profile
+            </Button>
+          </Link>
+          {campaign.status === 'PENDING_APPROVAL' && (
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => handleApproveReject('approve')}
+                disabled={isApproving}
+                size="lg"
+                className="px-6 py-3"
+              >
+                <Check className="mr-2 h-4 w-4" />
+                {isApproving ? 'Processing...' : 'Approve'}
+              </Button>
+              <Button 
+                onClick={() => handleApproveReject('reject')}
+                disabled={isApproving}
+                variant="destructive"
+                size="lg"
+                className="px-6 py-3"
+              >
+                <X className="mr-2 h-4 w-4" />
+                Reject
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -77,6 +77,9 @@ export async function GET(request: NextRequest) {
       remainingBudget: advertiserProfile.balance,
       conversions: totalConversions,
       costPerConversion: parseFloat(costPerConversion.toFixed(2)),
+      adminVerified: advertiserProfile.adminVerified,
+      adminVerifiedAt: advertiserProfile.adminVerifiedAt,
+      adminNotes: advertiserProfile.adminNotes,
     }
 
     // Get recent campaigns with their performance

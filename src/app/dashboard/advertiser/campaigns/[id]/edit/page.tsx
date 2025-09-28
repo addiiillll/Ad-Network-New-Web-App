@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ArrowLeft, Save, Loader2 } from "lucide-react"
+import { ArrowLeft, Save, Loader2, Play, Pause } from "lucide-react"
 import { toast } from "sonner"
 import { PricingModel, Campaign } from "@/lib/types"
 import Link from "next/link"
@@ -32,6 +32,7 @@ export default function EditCampaignPage() {
   const [campaign, setCampaign] = useState<Campaign | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
 
   const [formData, setFormData] = useState({
     name: "",
@@ -164,6 +165,33 @@ export default function EditCampaignPage() {
       toast.error(error instanceof Error ? error.message : "Failed to update campaign")
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleStatusChange = async (newStatus: string) => {
+    try {
+      setIsUpdatingStatus(true)
+      
+      const response = await fetch(`/api/advertiser/campaigns/${params.id}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: newStatus }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to update campaign status")
+      }
+
+      toast.success(`Campaign ${newStatus.toLowerCase()} successfully!`)
+      fetchCampaign() // Refresh campaign data
+    } catch (error) {
+      console.error("Failed to update campaign status:", error)
+      toast.error(error instanceof Error ? error.message : "Failed to update campaign status")
+    } finally {
+      setIsUpdatingStatus(false)
     }
   }
 
@@ -395,6 +423,71 @@ export default function EditCampaignPage() {
                 <CardTitle className="text-2xl font-light text-foreground">Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Campaign Status Actions */}
+                {campaign.status === "PENDING" && (
+                  <Button 
+                    onClick={() => handleStatusChange("ACTIVE")}
+                    disabled={isUpdatingStatus}
+                    size="lg"
+                    className="w-full px-8 py-4 text-lg font-medium bg-green-600 hover:bg-green-700"
+                  >
+                    {isUpdatingStatus ? (
+                      <>
+                        <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                        Activating...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-5 w-5 mr-2" />
+                        Activate Campaign
+                      </>
+                    )}
+                  </Button>
+                )}
+                
+                {campaign.status === "ACTIVE" && (
+                  <Button 
+                    onClick={() => handleStatusChange("PAUSED")}
+                    disabled={isUpdatingStatus}
+                    variant="outline"
+                    size="lg"
+                    className="w-full px-8 py-4 text-lg font-medium"
+                  >
+                    {isUpdatingStatus ? (
+                      <>
+                        <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                        Pausing...
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-5 w-5 mr-2" />
+                        Pause Campaign
+                      </>
+                    )}
+                  </Button>
+                )}
+                
+                {campaign.status === "PAUSED" && (
+                  <Button 
+                    onClick={() => handleStatusChange("ACTIVE")}
+                    disabled={isUpdatingStatus}
+                    size="lg"
+                    className="w-full px-8 py-4 text-lg font-medium bg-green-600 hover:bg-green-700"
+                  >
+                    {isUpdatingStatus ? (
+                      <>
+                        <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                        Resuming...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-5 w-5 mr-2" />
+                        Resume Campaign
+                      </>
+                    )}
+                  </Button>
+                )}
+
                 <Button 
                   onClick={handleSave}
                   disabled={isSaving}

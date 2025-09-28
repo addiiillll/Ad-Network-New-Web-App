@@ -19,7 +19,9 @@ export async function GET(
       where: { id },
       include: {
         advertiser: {
-          include: {
+          select: {
+            id: true,
+            companyName: true,
             user: {
               select: {
                 email: true,

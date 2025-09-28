@@ -29,7 +29,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ 
       success: true, 
-      message: `Campaign ${approved ? "approved" : "rejected"} successfully` 
+      message: approved 
+        ? "Campaign approved successfully. The advertiser can now activate it." 
+        : "Campaign rejected successfully." 
     });
 
   } catch (error) {
