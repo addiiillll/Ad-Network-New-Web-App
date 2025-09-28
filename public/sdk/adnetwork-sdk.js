@@ -1,412 +1,243 @@
 /**
- * Ad Network SDK
- * JavaScript SDK for publishers to integrate ads into their websites
+ * AdNetwork SDK - Secure Ad Loading Library
  * Version: 1.0.0
  */
 
-(function(window, document) {
+(function(window) {
   'use strict';
 
   const SDK_VERSION = '1.0.0';
-  const DEFAULT_API_URL = 'https://ad-network-new-web-app.vercel.app/api';
+  const API_BASE_URL = 'https://ad-network-new-web-app.vercel.app';
   
-  window.AdNetwork = window.AdNetwork || {};
-
   class AdNetworkSDK {
     constructor() {
-      this.config = {
-        apiUrl: DEFAULT_API_URL,
-        apiKey: null,
-        autoRefresh: false,
-        refreshInterval: 30000,
-        debug: false,
-      };
-      this.adSpaces = new Map();
-      this.refreshTimers = new Map();
+      this.apiKey = null;
+      this.debug = false;
+      this.initialized = false;
+      this.fraudDetection = true;
+      this.signatureRequired = false;
     }
 
-    async init(options = {}) {
-      this.config = { ...this.config, ...options };
-      
-      if (!this.config.apiKey) {
-        this.log('error', 'API key is required');
-        return false;
-      }
-
-      this.log('info', `AdNetwork SDK v${SDK_VERSION} initialized`);
-      
-      if (options.container) {
-        this.loadAd(options.container, options);
-      }
-
-      return true;
-    }
-
-    async loadAd(container, options = {}) {
+    /**
+     * Initialize the SDK
+     */
+    async init(config = {}) {
       try {
-        this.log('info', `Starting ad load for container: ${container}`);
-        
-        const element = this.getElement(container);
-        if (!element) {
-          this.log('error', `Container not found: ${container}`);
-          return false;
+        this.apiKey = config.apiKey;
+        this.debug = config.debug || false;
+        this.fraudDetection = config.fraudDetection !== false;
+        this.signatureRequired = config.signatureRequired || false;
+
+        if (!this.apiKey) {
+          throw new Error('API key is required');
         }
 
-        const adConfig = this.getAdConfig(element, options);
-        this.log('info', `Ad config: ${JSON.stringify(adConfig)}`);
-        
-        if (!adConfig.adSpaceId) {
-          this.log('error', 'Ad space ID is required');
-          return false;
-        }
-
-        this.showLoading(element);
-        this.log('info', 'Requesting ad from server...');
-
-        const adData = await this.requestAd(adConfig);
-        this.log('info', `Ad response: ${JSON.stringify(adData)}`);
-        
-        if (adData && adData.success && adData.ad) {
-          this.log('info', 'Rendering ad...');
-          this.renderAd(element, adData);
-          
-          this.adSpaces.set(element.id || this.generateId(), {
-            element,
-            config: adConfig,
-            data: adData,
-          });
-
-          if (this.config.autoRefresh) {
-            this.setupAutoRefresh(element, adConfig);
-          }
-
-          this.log('info', `Ad loaded successfully for space: ${adConfig.adSpaceId}`);
-          return true;
-        } else {
-          this.log('warn', `No ad available: ${adData?.error || 'Unknown reason'}`);
-          this.showFallback(element, adData);
-          return false;
-        }
+        this.log('AdNetwork SDK initialized', { version: SDK_VERSION, config });
+        this.initialized = true;
+        return true;
       } catch (error) {
-        this.log('error', `Failed to load ad: ${error.message}`);
-        this.log('error', `Error stack: ${error.stack}`);
-        const errorElement = this.getElement(container);
-        if (errorElement) {
-          this.showError(errorElement);
-        }
+        this.log('SDK initialization failed:', error);
         return false;
       }
     }
 
+    /**
+     * Load an ad into a container
+     */
+    async loadAd(containerId, adConfig) {
+      try {
+        if (!this.initialized) {
+          throw new Error('SDK not initialized. Call AdNetwork.init() first.');
+        }
+
+        const container = document.getElementById(containerId);
+        if (!container) {
+          throw new Error(`Container with ID '${containerId}' not found`);
+        }
+
+        this.log('Loading ad for container:', containerId, adConfig);
+
+        // Request ad from server
+        const adData = await this.requestAd(adConfig);
+        
+        if (adData.success && adData.ad) {
+          this.renderAd(container, adData);
+        } else {
+          this.renderFallback(container, adData.error || 'No ads available');
+        }
+
+      } catch (error) {
+        this.log('Failed to load ad:', error);
+        const container = document.getElementById(containerId);
+        if (container) {
+          this.renderError(container, error.message);
+        }
+      }
+    }
+
+    /**
+     * Request ad from server
+     */
     async requestAd(adConfig) {
       const requestData = {
+        apiKey: this.apiKey,
         adSpaceId: adConfig.adSpaceId,
-        apiKey: this.config.apiKey,
         format: adConfig.format,
         width: adConfig.width,
         height: adConfig.height,
         position: adConfig.position,
         userAgent: navigator.userAgent,
-        referrer: document.referrer,
+        referrer: document.referrer
       };
 
-      this.log('info', `Request URL: ${this.config.apiUrl}/ads/request`);
-      this.log('info', `Request data: ${JSON.stringify(requestData)}`);
+      this.log('Requesting ad with data:', requestData);
 
-      const response = await fetch(`${this.config.apiUrl}/ads/request`, {
+      const response = await fetch(`${API_BASE_URL}/api/ads/request`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(requestData),
+        body: JSON.stringify(requestData)
       });
-
-      this.log('info', `Response status: ${response.status} ${response.statusText}`);
 
       if (!response.ok) {
-        const errorText = await response.text();
-        this.log('error', `Response error: ${errorText}`);
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const errorData = await response.json();
+        this.log('Response error:', errorData);
+        throw new Error(`HTTP ${response.status}: ${errorData.error || 'Unknown error'}`);
       }
 
-      const responseData = await response.json();
-      this.log('info', `Response data: ${JSON.stringify(responseData)}`);
-      return responseData;
+      return await response.json();
     }
 
-    renderAd(element, adData) {
+    /**
+     * Render ad in container
+     */
+    renderAd(container, adData) {
       const { ad, tracking } = adData;
       
-      const adContainer = document.createElement('div');
-      adContainer.className = 'adnetwork-ad';
-      adContainer.style.cssText = `
-        width: ${ad.width}px;
-        height: ${ad.height}px;
-        position: relative;
-        overflow: hidden;
-        border: 1px solid #e0e0e0;
-        border-radius: 4px;
-      `;
-
-      let adContent;
+      // Create ad HTML
+      let adHtml = '';
       
-      if (ad.format === 'VIDEO' && ad.videoUrl) {
-        adContent = this.createVideoAd(ad, tracking);
-      } else if (ad.imageUrl) {
-        adContent = this.createImageAd(ad, tracking);
+      if (ad.format === 'BANNER' && ad.imageUrl) {
+        adHtml = `
+          <div style="width: ${ad.width}px; height: ${ad.height}px; position: relative; overflow: hidden;">
+            <a href="${ad.clickUrl}" target="_blank" rel="noopener" onclick="AdNetwork.trackClick('${tracking.clickUrl}')">
+              <img src="${ad.imageUrl}" 
+                   alt="${ad.title || 'Advertisement'}" 
+                   style="width: 100%; height: 100%; object-fit: cover; border: none; display: block;" />
+            </a>
+          </div>
+        `;
+      } else if (ad.format === 'NATIVE') {
+        adHtml = `
+          <div style="border: 1px solid #e0e0e0; padding: 15px; border-radius: 8px; background: #fff;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              ${ad.imageUrl ? `<img src="${ad.imageUrl}" style="width: 60px; height: 60px; border-radius: 4px; object-fit: cover;" />` : ''}
+              <div style="flex: 1;">
+                <h4 style="margin: 0 0 5px 0; font-size: 16px; color: #333;">${ad.title}</h4>
+                ${ad.description ? `<p style="margin: 0; font-size: 14px; color: #666;">${ad.description}</p>` : ''}
+                <a href="${ad.clickUrl}" target="_blank" rel="noopener" 
+                   onclick="AdNetwork.trackClick('${tracking.clickUrl}')"
+                   style="color: #007cba; text-decoration: none; font-size: 14px;">Learn More</a>
+              </div>
+            </div>
+          </div>
+        `;
       } else {
-        adContent = this.createTextAd(ad, tracking);
+        // Fallback for other formats
+        adHtml = `
+          <div style="width: ${ad.width}px; height: ${ad.height}px; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; background: #f9f9f9;">
+            <a href="${ad.clickUrl}" target="_blank" rel="noopener" onclick="AdNetwork.trackClick('${tracking.clickUrl}')" style="text-decoration: none; color: #333;">
+              <div style="text-align: center; padding: 10px;">
+                <div style="font-weight: bold; margin-bottom: 5px;">${ad.title}</div>
+                ${ad.description ? `<div style="font-size: 12px;">${ad.description}</div>` : ''}
+              </div>
+            </a>
+          </div>
+        `;
       }
 
-      // Add close button
-      const closeButton = document.createElement('button');
-      closeButton.innerHTML = '×';
-      closeButton.style.cssText = `
-        position: absolute;
-        top: 2px;
-        right: 2px;
-        width: 20px;
-        height: 20px;
-        background: rgba(0,0,0,0.7);
-        color: white;
-        border: none;
-        border-radius: 50%;
-        cursor: pointer;
-        font-size: 14px;
-        line-height: 1;
-        z-index: 1000;
-      `;
-      
-      closeButton.addEventListener('click', (e) => {
-        e.stopPropagation();
-        element.style.display = 'none';
-      });
+      container.innerHTML = adHtml;
 
-      adContainer.appendChild(adContent);
-      adContainer.appendChild(closeButton);
-      
-      element.innerHTML = '';
-      element.appendChild(adContainer);
-
+      // Track impression
       this.trackImpression(tracking.impressionUrl);
-
-      if (this.config.onAdLoaded) {
-        this.config.onAdLoaded(ad);
-      }
-    }
-
-    createImageAd(ad, tracking) {
-      const link = document.createElement('a');
-      link.href = '#';
-      link.style.cssText = 'display: block; text-decoration: none; color: inherit;';
       
-      const img = document.createElement('img');
-      img.src = ad.imageUrl;
-      img.alt = ad.title;
-      img.style.cssText = `
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      `;
-
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.trackClick(tracking.clickUrl, ad.clickUrl);
-      });
-
-      link.appendChild(img);
-      return link;
+      this.log('Ad rendered successfully');
     }
 
-    createVideoAd(ad, tracking) {
-      const video = document.createElement('video');
-      video.src = ad.videoUrl;
-      video.controls = true;
-      video.style.cssText = `
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+    /**
+     * Render fallback content
+     */
+    renderFallback(container, message) {
+      container.innerHTML = `
+        <div style="width: 100%; height: 100%; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; background: #f9f9f9; color: #666; font-size: 12px;">
+          ${message}
+        </div>
       `;
-
-      video.addEventListener('click', () => {
-        this.trackClick(tracking.clickUrl, ad.clickUrl);
-      });
-
-      return video;
+      this.log('Fallback rendered:', message);
     }
 
-    createTextAd(ad, tracking) {
-      const link = document.createElement('a');
-      link.href = '#';
-      link.style.cssText = `
-        display: block;
-        padding: 16px;
-        text-decoration: none;
-        color: #333;
-        background: #f9f9f9;
-        height: 100%;
-        box-sizing: border-box;
-      `;
-
-      const title = document.createElement('h3');
-      title.textContent = ad.title;
-      title.style.cssText = 'margin: 0 0 8px 0; font-size: 16px; font-weight: bold;';
-
-      const description = document.createElement('p');
-      description.textContent = ad.description || '';
-      description.style.cssText = 'margin: 0; font-size: 14px; color: #666;';
-
-      link.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.trackClick(tracking.clickUrl, ad.clickUrl);
-      });
-
-      link.appendChild(title);
-      if (ad.description) {
-        link.appendChild(description);
+    /**
+     * Render error content
+     */
+    renderError(container, error) {
+      if (this.debug) {
+        container.innerHTML = `
+          <div style="width: 100%; height: 100%; border: 1px solid #ff0000; display: flex; align-items: center; justify-content: center; background: #ffe6e6; color: #cc0000; font-size: 12px; padding: 10px; text-align: center;">
+            Error: ${error}
+          </div>
+        `;
+      } else {
+        this.renderFallback(container, 'Ad temporarily unavailable');
       }
-
-      return link;
+      this.log('Error rendered:', error);
     }
 
+    /**
+     * Track impression
+     */
     trackImpression(impressionUrl) {
-      const img = new Image();
-      img.src = impressionUrl;
-      this.log('debug', `Impression tracked: ${impressionUrl}`);
-    }
-
-    trackClick(clickUrl, destinationUrl) {
-      fetch(clickUrl, { method: 'POST' }).catch(() => {
+      if (impressionUrl) {
         const img = new Image();
-        img.src = clickUrl;
-      });
-
-      if (this.config.onAdClicked) {
-        this.config.onAdClicked({ clickUrl, destinationUrl });
+        img.src = impressionUrl;
+        this.log('Impression tracked:', impressionUrl);
       }
-
-      setTimeout(() => {
-        window.open(destinationUrl, '_blank');
-      }, 100);
-
-      this.log('debug', `Click tracked: ${clickUrl}`);
     }
 
-    getAdConfig(element, options) {
-      return {
-        adSpaceId: options.adSpaceId || element.dataset.adSpaceId,
-        format: options.format || element.dataset.format || 'BANNER',
-        width: parseInt(options.width || element.dataset.width || element.offsetWidth || 300),
-        height: parseInt(options.height || element.dataset.height || element.offsetHeight || 250),
-        position: options.position || element.dataset.position || 'content',
-      };
-    }
-
-    getElement(container) {
-      if (typeof container === 'string') {
-        return document.getElementById(container);
+    /**
+     * Track click
+     */
+    trackClick(clickUrl) {
+      if (clickUrl) {
+        fetch(clickUrl, { method: 'POST' }).catch(() => {});
+        this.log('Click tracked:', clickUrl);
       }
-      return container;
     }
 
-    showLoading(element) {
-      element.innerHTML = `
-        <div style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          height: 100%;
-          min-height: 100px;
-          background: #f5f5f5;
-          border: 1px solid #e0e0e0;
-          border-radius: 4px;
-          color: #666;
-          font-family: Arial, sans-serif;
-        ">
-          Loading ad...
-        </div>
-      `;
-    }
-
-    showFallback(element, adData) {
-      element.innerHTML = `
-        <div style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          height: 100%;
-          min-height: 100px;
-          background: #f9f9f9;
-          border: 1px solid #e0e0e0;
-          border-radius: 4px;
-          color: #999;
-          font-family: Arial, sans-serif;
-        ">
-          No ads available
-        </div>
-      `;
-    }
-
-    showError(element) {
-      if (!element) return;
-      element.innerHTML = `
-        <div style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          height: 100%;
-          min-height: 100px;
-          background: #fff5f5;
-          border: 1px solid #fed7d7;
-          border-radius: 4px;
-          color: #c53030;
-          font-family: Arial, sans-serif;
-        ">
-          Ad loading failed
-        </div>
-      `;
-    }
-
-    generateId() {
-      return 'ad_' + Math.random().toString(36).substr(2, 9);
-    }
-
-    setupAutoRefresh(element, adConfig) {
-      const id = element.id || this.generateId();
-      
-      if (this.refreshTimers.has(id)) {
-        clearInterval(this.refreshTimers.get(id));
-      }
-
-      const timer = setInterval(() => {
-        this.loadAd(element, adConfig);
-      }, this.config.refreshInterval);
-
-      this.refreshTimers.set(id, timer);
-    }
-
-    log(level, message) {
-      if (this.config.debug || level === 'error') {
+    /**
+     * Debug logging
+     */
+    log(...args) {
+      if (this.debug) {
         const timestamp = new Date().toLocaleTimeString();
-        console[level](`[${timestamp}] [AdNetwork SDK] ${message}`);
+        console.log(`[${timestamp}] [AdNetwork SDK]`, ...args);
       }
+    }
+
+    /**
+     * Get SDK version
+     */
+    getVersion() {
+      return SDK_VERSION;
     }
   }
 
   // Create global instance
-  const globalSDK = new AdNetworkSDK();
-  
-  // Expose both class and instance methods
-  window.AdNetwork = {
-    SDK: AdNetworkSDK,
-    init: (options) => globalSDK.init(options),
-    loadAd: (container, options) => globalSDK.loadAd(container, options),
-    instance: globalSDK
-  };
+  window.AdNetwork = new AdNetworkSDK();
 
+  // Auto-initialize if config is provided
   if (window.AdNetworkConfig) {
-    globalSDK.init(window.AdNetworkConfig);
+    window.AdNetwork.init(window.AdNetworkConfig);
   }
 
-})(window, document);
+})(window);
