@@ -116,11 +116,18 @@ export default async function VerificationsPage() {
                       </p>
                     </div>
                   )}
-                  <VerificationActions 
-                    type="publisher" 
-                    profileId={publisher.id}
-                    userId={publisher.userId}
-                  />
+                  <div className="flex gap-2">
+                    <Button variant="outline" asChild>
+                      <a href={`/dashboard/admin/verifications/${publisher.id}`}>
+                        View Details
+                      </a>
+                    </Button>
+                    <VerificationActions 
+                      type="publisher" 
+                      profileId={publisher.id}
+                      userId={publisher.userId}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             ))
@@ -175,11 +182,18 @@ export default async function VerificationsPage() {
                       </p>
                     </div>
                   )}
-                  <VerificationActions 
-                    type="advertiser" 
-                    profileId={advertiser.id}
-                    userId={advertiser.userId}
-                  />
+                  <div className="flex gap-2">
+                    <Button variant="outline" asChild>
+                      <a href={`/dashboard/admin/verifications/${advertiser.id}`}>
+                        View Details
+                      </a>
+                    </Button>
+                    <VerificationActions 
+                      type="advertiser" 
+                      profileId={advertiser.id}
+                      userId={advertiser.userId}
+                    />
+                  </div>
                 </CardContent>
               </Card>
             ))

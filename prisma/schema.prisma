@@ -99,7 +99,58 @@ enum PricingModel {
   CPA
 }
 
+model Country {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  code      String @unique // ISO 3166-1 alpha-2 (e.g., "IN", "US", "GB")
+  code3     String @unique // ISO 3166-1 alpha-3 (e.g., "IND", "USA", "GBR")
+  latitude  Float
+  longitude Float
+  // GeoJSON point for geospatial queries (lng, lat)
+  location  Json?
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
+  states State[]
+}
+
+model State {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  countryId String @db.ObjectId
+  name      String
+  code      String // State/Province code
+  latitude  Float
+  longitude Float
+  // GeoJSON point for geospatial queries (lng, lat)
+  location  Json?
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cities  City[]
+
+  @@unique([countryId, code])
+}
+
+model City {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  stateId   String @db.ObjectId
+  name      String
+  latitude  Float
+  longitude Float
+  // GeoJSON point for geospatial queries (lng, lat)
+  location  Json?
+  pincode   String?
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  state State @relation(fields: [stateId], references: [id], onDelete: Cascade)
+
+  @@index([stateId, name])
+}
 
 model User {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
@@ -113,6 +164,11 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  // Optional precise geo location
+  latitude      Float?
+  longitude     Float?
+  // GeoJSON point for geospatial queries (lng, lat)
+  location      Json?
 
   publisherProfile PublisherProfile?
   advertiserProfile AdvertiserProfile?
@@ -127,6 +183,13 @@ model PublisherProfile {
   category    String
   monthlyTraffic Int
   region      String
+  
+  // Location fields
+  countryId   String?  @db.ObjectId
+  stateId     String?  @db.ObjectId
+  cityId      String?  @db.ObjectId
+  pincode     String?
+  
   apiKey      String   @unique
   apiSecret   String
   isActive    Boolean  @default(true)
@@ -163,6 +226,13 @@ model AdvertiserProfile {
   website     String?
   description String?
   industry    String
+  
+  // Location fields
+  countryId   String?  @db.ObjectId
+  stateId     String?  @db.ObjectId
+  cityId      String?  @db.ObjectId
+  pincode     String?
+  
   adminVerified Boolean @default(false)
   adminVerifiedAt DateTime?
   adminNotes  String?

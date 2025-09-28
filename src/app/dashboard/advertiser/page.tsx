@@ -27,6 +27,7 @@ import {
 import { toast } from "sonner"
 import { AdvertiserStats, Campaign } from "@/lib/types"
 import { VerificationStatus } from "@/components/VerificationStatus"
+import { DashboardLocationPrompt } from "@/components/DashboardLocationPrompt"
 
 export default function AdvertiserDashboardPage() {
   const { data: session } = useSession()
@@ -108,6 +109,9 @@ export default function AdvertiserDashboardPage() {
 
   return (
     <div className="flex-1 space-y-12 p-8 pt-6">
+        {/* Location Prompt */}
+        <DashboardLocationPrompt />
+        
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>

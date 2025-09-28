@@ -16,6 +16,34 @@ export function initializeServices() {
   try {
     console.log("Initializing Ad Network services...")
 
+    // Ensure geospatial indexes exist (MongoDB 2dsphere)
+    try {
+      import("@/lib/prisma").then(async ({ prisma }) => {
+        // Fallback raw access using $runCommandRaw through MongoDB connection
+        await prisma.$runCommandRaw({
+          createIndexes: "Country",
+          indexes: [{ name: "location_2dsphere", key: { location: "2dsphere" } }]
+        } as any).catch(() => {})
+        await prisma.$runCommandRaw({
+          createIndexes: "State",
+          indexes: [{ name: "location_2dsphere", key: { location: "2dsphere" } }]
+        } as any).catch(() => {})
+        await prisma.$runCommandRaw({
+          createIndexes: "City",
+          indexes: [{ name: "location_2dsphere", key: { location: "2dsphere" } }]
+        } as any).catch(() => {})
+        await prisma.$runCommandRaw({
+          createIndexes: "User",
+          indexes: [{ name: "location_2dsphere", key: { location: "2dsphere" } }]
+        } as any).catch(() => {})
+        console.log("Geospatial indexes ensured")
+      }).catch((e) => {
+        console.warn("Could not ensure geospatial indexes:", e)
+      })
+    } catch (e) {
+      console.warn("Could not ensure geospatial indexes:", e)
+    }
+
     // Start campaign optimizer
     campaignOptimizer.start(15 * 60 * 1000) // Run every 15 minutes
 

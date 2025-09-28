@@ -1,32 +1,16 @@
-import { PrismaClient } from '@prisma/client'
-import bcrypt from 'bcryptjs'
-
-const prisma = new PrismaClient()
+import { seedLocations } from './seeds/locations';
+import { seedAdmin } from './seeds/admin';
 
 async function main() {
-  // Create admin user
-  const hashedPassword = await bcrypt.hash('admin123', 12)
-  
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@adnetwork.com' },
-    update: {},
-    create: {
-      email: 'admin@adnetwork.com',
-      name: 'Admin',
-      password: hashedPassword,
-      role: 'ADMIN',
-      isOnboarded: true,
-    },
-  })
-
-  console.log('Admin user created:', admin)
+  await seedLocations();
+  await seedAdmin();
 }
 
 main()
   .catch((e) => {
-    console.error(e)
-    process.exit(1)
+    console.error(e);
+    process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect()
-  })
+    process.exit(0);
+  });

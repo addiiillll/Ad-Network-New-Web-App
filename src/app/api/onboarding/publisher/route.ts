@@ -14,6 +14,10 @@ const publisherOnboardingSchema = z.object({
   category: z.string().min(1, "Category is required"),
   monthlyTraffic: z.string().min(1, "Monthly traffic is required"),
   primaryRegion: z.string().min(1, "Primary region is required"),
+  countryId: z.string().optional(),
+  stateId: z.string().optional(),
+  cityId: z.string().optional(),
+  pincode: z.string().optional(),
 })
 
 export async function POST(request: NextRequest) {
@@ -68,6 +72,10 @@ export async function POST(request: NextRequest) {
         category: validatedData.category,
         monthlyTraffic: monthlyTrafficNum,
         region: validatedData.primaryRegion,
+        countryId: validatedData.countryId || undefined,
+        stateId: validatedData.stateId || undefined,
+        cityId: validatedData.cityId || undefined,
+        pincode: validatedData.pincode || undefined,
         apiKey,
         apiSecret: encryptedSecret,
         claimedTrafficTier,

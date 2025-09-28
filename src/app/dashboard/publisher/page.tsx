@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { VerificationStatus } from "@/components/VerificationStatus"
+import { DashboardLocationPrompt } from "@/components/DashboardLocationPrompt"
 
 interface PublisherStats {
   totalEarnings: number
@@ -147,6 +148,9 @@ export default function PublisherDashboardPage() {
 
   return (
     <div className="flex-1 space-y-12 p-8 pt-6">
+        {/* Location Prompt */}
+        <DashboardLocationPrompt />
+        
         {/* Welcome Section */}
         <div className="flex items-center justify-between">
           <div>

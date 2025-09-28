@@ -42,8 +42,9 @@ export async function GET(request: NextRequest) {
       prisma.publisherProfile.findMany({
         where,
         include: {
-          user: { select: { name: true, email: true } },
-          adSpaces: { select: { id: true, isActive: true } }
+          user: { select: { name: true, email: true, isOnboarded: true } },
+          adSpaces: { select: { id: true, isActive: true } },
+          domainVerification: { select: { isVerified: true, verifiedAt: true } }
         },
         skip,
         take: limit,
@@ -61,10 +62,16 @@ export async function GET(request: NextRequest) {
       category: publisher.category,
       region: publisher.region,
       monthlyTraffic: publisher.monthlyTraffic,
+      claimedTrafficTier: publisher.claimedTrafficTier,
+      actualTrafficTier: publisher.actualTrafficTier,
+      isTrafficVerified: publisher.isTrafficVerified,
       balance: publisher.balance,
       adminVerified: publisher.adminVerified,
       adminVerifiedAt: publisher.adminVerifiedAt,
       isActive: publisher.isActive,
+      isOnboarded: publisher.user.isOnboarded,
+      isDomainVerified: publisher.domainVerification?.isVerified || false,
+      domainVerifiedAt: publisher.domainVerification?.verifiedAt,
       adSpacesCount: publisher.adSpaces.length,
       activeAdSpaces: publisher.adSpaces.filter(space => space.isActive).length,
       createdAt: publisher.createdAt

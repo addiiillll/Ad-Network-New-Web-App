@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, Building, DollarSign, Target, ArrowLeft, Megaphone } from "lucide-react"
 import { toast } from "sonner"
+import { LocationPermission } from "@/components/LocationPermission"
+import { LocationSelector } from "@/components/LocationSelector"
 
 const industries = [
   "Technology", "E-commerce", "Finance", "Healthcare", "Education", "Real Estate",
@@ -41,7 +43,12 @@ export default function AdvertiserOnboardingPage() {
     industry: "",
     budget: "",
     monthlyBudget: "",
+    countryId: "",
+    stateId: "",
+    cityId: "",
+    pincode: "",
   })
+  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,6 +56,15 @@ export default function AdvertiserOnboardingPage() {
     setError("")
 
     try {
+      // Update user location if captured
+      if (location) {
+        await fetch('/api/user/location', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(location),
+        })
+      }
+
       const response = await fetch("/api/onboarding/advertiser", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -113,6 +129,11 @@ export default function AdvertiserOnboardingPage() {
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
+
+              <LocationPermission
+                onLocationCaptured={(lat, lng) => setLocation({ latitude: lat, longitude: lng })}
+                showSkipOption={true}
+              />
 
               <div className="space-y-4">
                 <div>
@@ -207,6 +228,25 @@ export default function AdvertiserOnboardingPage() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                <LocationSelector
+                  value={{
+                    countryId: formData.countryId,
+                    stateId: formData.stateId,
+                    cityId: formData.cityId,
+                    pincode: formData.pincode,
+                  }}
+                  onChange={(location) => {
+                    setFormData(prev => ({
+                      ...prev,
+                      countryId: location.countryId || '',
+                      stateId: location.stateId || '',
+                      cityId: location.cityId || '',
+                      pincode: location.pincode || '',
+                    }))
+                  }}
+                  disabled={isLoading}
+                />
               </div>
 
               <Button

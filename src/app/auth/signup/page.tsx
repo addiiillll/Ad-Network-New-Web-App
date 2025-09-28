@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Loader2, Users, Megaphone, ArrowLeft, Eye, EyeOff } from "lucide-react"
 import { toast } from "sonner"
 import { UserRole } from "@prisma/client"
+import { LocationPermission } from "@/components/LocationPermission"
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -22,6 +23,7 @@ export default function SignUpPage() {
     confirmPassword: "",
     role: "" as UserRole | "",
   })
+  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -52,6 +54,14 @@ export default function SignUpPage() {
     }
 
     try {
+      console.log('Registration data:', {
+        name: formData.name,
+        email: formData.email,
+        role: formData.role,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+      })
+      
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -60,6 +70,8 @@ export default function SignUpPage() {
           email: formData.email,
           password: formData.password,
           role: formData.role,
+          latitude: location?.latitude,
+          longitude: location?.longitude,
         }),
       })
 
@@ -130,6 +142,11 @@ export default function SignUpPage() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
+
+            <LocationPermission
+              onLocationCaptured={(lat, lng) => setLocation({ latitude: lat, longitude: lng })}
+              showSkipOption={true}
+            />
 
             <div className="space-y-4">
               <div>

@@ -10,6 +10,10 @@ const advertiserOnboardingSchema = z.object({
   description: z.string().optional(),
   industry: z.string().min(1, "Industry is required"),
   monthlyBudget: z.string().min(1, "Monthly budget is required"),
+  countryId: z.string().optional(),
+  stateId: z.string().optional(),
+  cityId: z.string().optional(),
+  pincode: z.string().optional(),
 })
 
 export async function POST(request: NextRequest) {
@@ -53,7 +57,10 @@ export async function POST(request: NextRequest) {
         website: validatedData.website || null,
         description: validatedData.description,
         industry: validatedData.industry,
-
+        countryId: validatedData.countryId || undefined,
+        stateId: validatedData.stateId || undefined,
+        cityId: validatedData.cityId || undefined,
+        pincode: validatedData.pincode || undefined,
       },
     })
 

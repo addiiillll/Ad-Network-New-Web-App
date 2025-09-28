@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       prisma.advertiserProfile.findMany({
         where,
         include: {
-          user: { select: { name: true, email: true } },
+          user: { select: { name: true, email: true, isOnboarded: true } },
           campaigns: { select: { id: true, status: true, budget: true } }
         },
         skip,
@@ -62,6 +62,7 @@ export async function GET(request: NextRequest) {
       balance: advertiser.balance,
       adminVerified: advertiser.adminVerified,
       adminVerifiedAt: advertiser.adminVerifiedAt,
+      isOnboarded: advertiser.user.isOnboarded,
       campaignsCount: advertiser.campaigns.length,
       activeCampaigns: advertiser.campaigns.filter(c => c.status === "ACTIVE").length,
       totalBudget: advertiser.campaigns.reduce((sum, c) => sum + c.budget, 0),

@@ -46,15 +46,15 @@ export function VerificationStatus({
   }
 
   return (
-    <Card className="border-orange-200 bg-orange-50">
+    <Card className="border-orange-200 bg-orange-50 dark:border-orange-400 dark:bg-orange-300/70">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-orange-800">
+        <CardTitle className="flex items-center gap-2 text-orange-800 dark:text-orange-50">
           <Clock className="h-5 w-5" />
           Pending Verification
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-orange-700">
+        <p className="text-sm text-orange-700 dark:text-orange-50">
           Your {type} account is pending admin verification. 
           {type === "publisher" 
             ? " You cannot create ad spaces until verified."
@@ -62,7 +62,7 @@ export function VerificationStatus({
           }
         </p>
         <div className="flex items-center gap-2 mt-3">
-          <Badge variant="outline" className="text-orange-700 border-orange-300">
+          <Badge variant="outline" className="text-orange-700 border-orange-300 dark:text-red-200 dark:border-orange-50">
             <AlertCircle className="h-3 w-3 mr-1" />
             Verification Required
           </Badge>
