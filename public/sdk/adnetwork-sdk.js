@@ -60,10 +60,14 @@
         // Request ad from server
         const adData = await this.requestAd(adConfig);
         
+        this.log('Ad request response:', adData);
+        
         if (adData.success && adData.ad) {
           this.renderAd(container, adData);
         } else {
-          this.renderFallback(container, adData.error || 'No ads available');
+          const errorMsg = adData.error || 'No ads available';
+          this.log('No ad to display:', errorMsg, adData);
+          this.renderFallback(container, errorMsg);
         }
 
       } catch (error) {
@@ -239,5 +243,14 @@
   if (window.AdNetworkConfig) {
     window.AdNetwork.init(window.AdNetworkConfig);
   }
+
+  // Add ready check function
+  window.AdNetwork.whenReady = function(callback) {
+    if (this.initialized) {
+      callback();
+    } else {
+      setTimeout(() => this.whenReady(callback), 100);
+    }
+  };
 
 })(window);
