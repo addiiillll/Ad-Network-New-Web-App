@@ -173,9 +173,12 @@
      * Render fallback content
      */
     renderFallback(container, message) {
+      // Show debug info in fallback too
       container.innerHTML = `
-        <div style="width: 100%; height: 100%; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; background: #f9f9f9; color: #666; font-size: 12px;">
-          ${message}
+        <div style="width: 100%; height: 100%; border: 1px solid #ddd; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f9f9f9; color: #666; font-size: 11px; padding: 5px; text-align: center;">
+          <div><strong>Status:</strong> ${message}</div>
+          ${this.debug ? `<div><strong>API Key:</strong> ${this.apiKey ? this.apiKey.substring(0, 10) + '...' : 'Missing'}</div>` : ''}
+          ${this.debug ? `<div><strong>Initialized:</strong> ${this.initialized}</div>` : ''}
         </div>
       `;
       this.log('Fallback rendered:', message);
@@ -185,16 +188,23 @@
      * Render error content
      */
     renderError(container, error) {
-      if (this.debug) {
-        container.innerHTML = `
-          <div style="width: 100%; height: 100%; border: 1px solid #ff0000; display: flex; align-items: center; justify-content: center; background: #ffe6e6; color: #cc0000; font-size: 12px; padding: 10px; text-align: center;">
-            Error: ${error}
-          </div>
-        `;
-      } else {
-        this.renderFallback(container, 'Ad temporarily unavailable');
-      }
+      // Always show debug info for troubleshooting
+      container.innerHTML = `
+        <div style="width: 100%; height: 100%; border: 1px solid #ff0000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffe6e6; color: #cc0000; font-size: 11px; padding: 5px; text-align: center;">
+          <div><strong>Error:</strong> ${error}</div>
+          <div><strong>API Key:</strong> ${this.apiKey ? this.apiKey.substring(0, 10) + '...' : 'Missing'}</div>
+          <div><strong>Initialized:</strong> ${this.initialized}</div>
+        </div>
+      `;
       this.log('Error rendered:', error);
+      // Also alert for WordPress debugging
+      if (typeof window.wp !== 'undefined') {
+        console.error('[AdNetwork WordPress Debug]', error, {
+          apiKey: this.apiKey,
+          initialized: this.initialized,
+          url: window.location.href
+        });
+      }
     }
 
     /**
