@@ -253,6 +253,29 @@
     }
   };
 
+  // WordPress compatibility - ensure SDK is ready
+  window.AdNetwork.loadAdWhenReady = function(containerId, adConfig) {
+    const attemptLoad = () => {
+      if (this.initialized) {
+        this.loadAd(containerId, adConfig);
+      } else {
+        setTimeout(attemptLoad, 100);
+      }
+    };
+    attemptLoad();
+  };
+
+  // Prevent multiple initializations
+  let initPromise = null;
+  const originalInit = window.AdNetwork.init;
+  window.AdNetwork.init = function(config) {
+    if (initPromise) return initPromise;
+    if (this.initialized) return Promise.resolve(true);
+    
+    initPromise = originalInit.call(this, config);
+    return initPromise;
+  };
+
   // Add test function for debugging
   window.AdNetwork.testAd = function() {
     if (!this.initialized) {
