@@ -253,4 +253,28 @@
     }
   };
 
+  // Add test function for debugging
+  window.AdNetwork.testAd = function() {
+    if (!this.initialized) {
+      console.log('SDK not initialized');
+      return;
+    }
+    
+    // Create test container
+    const testContainer = document.createElement('div');
+    testContainer.id = 'test-ad-container';
+    testContainer.style.cssText = 'width: 728px; height: 90px; border: 2px solid red; margin: 20px; background: yellow;';
+    testContainer.innerHTML = 'Testing ad load...';
+    document.body.appendChild(testContainer);
+    
+    // Load test ad
+    this.loadAd('test-ad-container', {
+      adSpaceId: '68d8d8f552b33f4f7cea42d8',
+      format: 'BANNER',
+      width: 728,
+      height: 90,
+      position: 'test'
+    });
+  };
+
 })(window);
