@@ -146,15 +146,6 @@ function adnetwork_enqueue_scripts() {
         '1.0.0',
         true
     );
-    
-    wp_add_inline_script('adnetwork-sdk', '
-        document.addEventListener("DOMContentLoaded", function() {
-            AdNetwork.init({
-                apiKey: "' . esc_js('${apiKey}') . '",
-                debug: false
-            });
-        });
-    ');
 }
 add_action('wp_enqueue_scripts', 'adnetwork_enqueue_scripts');
 
@@ -174,17 +165,31 @@ function ${adSpace.name.toLowerCase().replace(/\s+/g, '_')}_shortcode($atts) {
         Loading ad...
     </div>
     <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        if (window.AdNetwork) {
-            AdNetwork.loadAd("<?php echo esc_js($unique_id); ?>", {
-                adSpaceId: "${adSpace.id}",
-                format: "${adSpace.format}",
-                width: ${adSpace.width},
-                height: ${adSpace.height},
-                position: "${adSpace.position}"
-            });
+    (function() {
+        function initAndLoadAd() {
+            if (window.AdNetwork) {
+                window.AdNetwork.init({
+                    apiKey: "${apiKey}",
+                    debug: true
+                }).then(function(success) {
+                    if (success) {
+                        window.AdNetwork.loadAd("<?php echo esc_js($unique_id); ?>", {
+                            adSpaceId: "${adSpace.id}",
+                            format: "${adSpace.format}",
+                            width: ${adSpace.width},
+                            height: ${adSpace.height},
+                            position: "${adSpace.position}"
+                        });
+                    }
+                }).catch(function(error) {
+                    console.error('AdNetwork init error:', error);
+                });
+            } else {
+                setTimeout(initAndLoadAd, 200);
+            }
         }
-    });
+        setTimeout(initAndLoadAd, 1000);
+    })();
     </script>
     <?php
     return ob_get_clean();
