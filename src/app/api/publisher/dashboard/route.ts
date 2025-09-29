@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     const publisherProfile = await prisma.publisherProfile.findUnique({
       where: { userId: session.user.id },
       include: {
+        category: { select: { name: true } },
         adSpaces: {
           include: {
             adPlacements: true,
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
       profile: {
         websiteName: publisherProfile.websiteName,
         websiteUrl: publisherProfile.websiteUrl,
-        category: publisherProfile.category,
+        category: publisherProfile.category.name,
         region: publisherProfile.region,
       },
     })

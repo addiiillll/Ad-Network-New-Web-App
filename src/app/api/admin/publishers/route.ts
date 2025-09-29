@@ -44,7 +44,8 @@ export async function GET(request: NextRequest) {
         include: {
           user: { select: { name: true, email: true, isOnboarded: true } },
           adSpaces: { select: { id: true, isActive: true } },
-          domainVerification: { select: { isVerified: true, verifiedAt: true } }
+          domainVerification: { select: { isVerified: true, verifiedAt: true } },
+          category: { select: { name: true } }
         },
         skip,
         take: limit,
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
       email: publisher.user.email,
       websiteName: publisher.websiteName,
       websiteUrl: publisher.websiteUrl,
-      category: publisher.category,
+      category: publisher.category.name,
       region: publisher.region,
       monthlyTraffic: publisher.monthlyTraffic,
       claimedTrafficTier: publisher.claimedTrafficTier,

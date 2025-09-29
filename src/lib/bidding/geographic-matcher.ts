@@ -195,7 +195,10 @@ export class GeographicMatcher {
         this.locationCache.set(cacheKey, city)
       }
 
-      return city
+      return city ? {
+        stateId: city.stateId,
+        pincode: city.pincode || undefined
+      } : null
     } catch (error) {
       console.error('City details fetch error:', error)
       return null

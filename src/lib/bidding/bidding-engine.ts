@@ -173,7 +173,7 @@ export class BiddingEngine {
       request.width > 0 &&
       request.height > 0 &&
       request.publisherRegion &&
-      request.publisherCategory
+      request.publisherCategoryId
     )
   }
 

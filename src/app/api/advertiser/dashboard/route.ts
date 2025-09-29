@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     const advertiserProfile = await prisma.advertiserProfile.findUnique({
       where: { userId: session.user.id },
       include: {
+        industry: { select: { name: true } },
         campaigns: {
           include: {
             ads: true,
@@ -112,7 +113,7 @@ export async function GET(request: NextRequest) {
       profile: {
         companyName: advertiserProfile.companyName,
         website: advertiserProfile.website,
-        industry: advertiserProfile.industry,
+        industry: advertiserProfile.industry.name,
 
       },
     })

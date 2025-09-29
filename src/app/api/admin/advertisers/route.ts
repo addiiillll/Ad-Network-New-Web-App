@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (industry && industry !== "all") {
-      where.industry = industry;
+      where.industryId = industry;
     }
 
     const [advertisers, total] = await Promise.all([
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
       email: advertiser.user.email,
       companyName: advertiser.companyName,
       website: advertiser.website,
-      industry: advertiser.industry,
+      industryId: advertiser.industryId,
       balance: advertiser.balance,
       adminVerified: advertiser.adminVerified,
       adminVerifiedAt: advertiser.adminVerifiedAt,

@@ -102,7 +102,7 @@ export class SystemHealthChecker {
         adSpaceId: "test-space",
         publisherId: "test-publisher",
         publisherRegion: "US",
-        publisherCategory: "TECHNOLOGY",
+        publisherCategoryId: "test-category-id",
         format: "BANNER" as const,
         width: 300,
         height: 250,

@@ -26,6 +26,7 @@ export async function GET(request: NextRequest) {
         include: {
           user: { select: { name: true, email: true } },
           domainVerification: true,
+          category: { select: { name: true } },
         },
       })
 
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
           email: publisher.user.email,
           websiteName: publisher.websiteName,
           websiteUrl: publisher.websiteUrl,
-          category: publisher.category,
+          category: publisher.category.name,
           region: publisher.region,
           isVerified: publisher.isVerified,
           domain: publisher.domainVerification?.domain,
@@ -84,6 +85,7 @@ export async function GET(request: NextRequest) {
         include: {
           user: { select: { name: true, email: true } },
           domainVerification: true,
+          category: { select: { name: true } },
           publisherMetrics: {
             where: { date: { gte: startDate } },
             orderBy: { date: 'desc' },
@@ -101,7 +103,7 @@ export async function GET(request: NextRequest) {
           email: publisher.user.email,
           websiteName: publisher.websiteName,
           websiteUrl: publisher.websiteUrl,
-          category: publisher.category,
+          category: publisher.category.name,
           region: publisher.region,
           isVerified: publisher.isVerified,
           domain: publisher.domainVerification?.domain,

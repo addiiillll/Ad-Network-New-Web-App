@@ -16,6 +16,7 @@ async function getProfileDetails(id: string) {
     where: { id },
     include: {
       user: true,
+      category: { select: { name: true } },
       adSpaces: {
         select: {
           id: true,
@@ -45,6 +46,7 @@ async function getProfileDetails(id: string) {
     where: { id },
     include: {
       user: true,
+      industry: { select: { name: true } },
       campaigns: {
         select: {
           id: true,
@@ -158,7 +160,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                     {type === 'publisher' ? 'Category' : 'Industry'}
                   </p>
                   <p className="text-base">
-                    {type === 'publisher' ? profile.category : profile.industry}
+                    {type === 'publisher' ? profile.category.name : profile.industry.name}
                   </p>
                 </div>
                 {type === 'publisher' && (

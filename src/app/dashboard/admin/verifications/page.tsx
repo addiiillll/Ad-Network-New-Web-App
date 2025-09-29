@@ -13,12 +13,18 @@ async function getPendingVerifications() {
   const [publishers, advertisers] = await Promise.all([
     prisma.publisherProfile.findMany({
       where: { adminVerified: false },
-      include: { user: true },
+      include: { 
+        user: true,
+        category: { select: { name: true } }
+      },
       orderBy: { createdAt: "desc" }
     }),
     prisma.advertiserProfile.findMany({
       where: { adminVerified: false },
-      include: { user: true },
+      include: { 
+        user: true,
+        industry: { select: { name: true } }
+      },
       orderBy: { createdAt: "desc" }
     })
   ]);
@@ -92,7 +98,7 @@ export default async function VerificationsPage() {
                     <div>
                       <p className="text-sm font-medium">Category</p>
                       <p className="text-sm text-muted-foreground">
-                        {publisher.category}
+                        {publisher.category.name}
                       </p>
                     </div>
                     <div>
@@ -170,7 +176,7 @@ export default async function VerificationsPage() {
                     <div>
                       <p className="text-sm font-medium">Industry</p>
                       <p className="text-sm text-muted-foreground">
-                        {advertiser.industry}
+                        {advertiser.industry.name}
                       </p>
                     </div>
                   </div>
