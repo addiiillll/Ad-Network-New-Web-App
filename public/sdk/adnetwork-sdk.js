@@ -91,7 +91,11 @@
         height: adConfig.height,
         position: adConfig.position,
         userAgent: navigator.userAgent,
-        referrer: document.referrer
+        referrer: document.referrer,
+        countryId: '68da2ff82028d8548e8dda8e',
+        stateId: '68da2ff82028d8548e8dda92',
+        cityId: '68da32df2ff84b57f2d99aca',
+        pincode: '400050'
       };
 
       this.log('Requesting ad with data:', requestData);

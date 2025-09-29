@@ -501,7 +501,7 @@ export class BiddingEngine {
     return factors > 0 ? score / factors : 0
   }
 
-  private async matchesPublisherCategory(campaignCategoryId: string, publisherCategoryId: string): Promise<boolean> {
+  private matchesPublisherCategory(campaignCategoryId: string, publisherCategoryId: string): boolean {
     try {
       // Direct ObjectId comparison
       return campaignCategoryId === publisherCategoryId
