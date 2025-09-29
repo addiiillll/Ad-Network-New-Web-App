@@ -1,8 +1,10 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, CheckCircle, Clock } from "lucide-react";
+import { AlertCircle, CheckCircle, Clock, Globe } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface VerificationStatusProps {
   adminVerified: boolean;
@@ -17,6 +19,7 @@ export function VerificationStatus({
   adminNotes, 
   type 
 }: VerificationStatusProps) {
+  const router = useRouter();
   if (adminVerified) {
     return (
       <Card className="border-green-200 bg-green-50">
@@ -66,6 +69,17 @@ export function VerificationStatus({
             <AlertCircle className="h-3 w-3 mr-1" />
             Verification Required
           </Badge>
+          {type === "publisher" && (
+            <Button 
+              size="sm" 
+              variant="outline"
+              onClick={() => router.push('/dashboard/publisher/ad-spaces')}
+              className="ml-2"
+            >
+              <Globe className="h-3 w-3 mr-1" />
+              Setup Domain Verification
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

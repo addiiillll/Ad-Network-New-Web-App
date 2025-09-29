@@ -18,6 +18,11 @@ const adRequestSchema = z.object({
   position: z.string().optional(),
   userAgent: z.string().optional(),
   referrer: z.string().optional(),
+  // Geographic context (optional)
+  countryId: z.string().optional(),
+  stateId: z.string().optional(),
+  cityId: z.string().optional(),
+  pincode: z.string().optional(),
 })
 
 export async function POST(request: NextRequest) {
@@ -114,7 +119,7 @@ export async function POST(request: NextRequest) {
       return response
     }
 
-    // 3. Create bid request
+    // 3. Create bid request with geographic context
     const bidRequest: BidRequest = {
       adSpaceId: validatedData.adSpaceId,
       publisherId: publisherProfile.id,
@@ -123,11 +128,16 @@ export async function POST(request: NextRequest) {
       height: validatedData.height,
       position: validatedData.position || adSpace.position,
       publisherRegion: publisherProfile.region,
-      publisherCategory: publisherProfile.category,
+      publisherCategoryId: publisherProfile.categoryId,
       userAgent,
       ipAddress,
       referrer,
       timestamp: new Date(),
+      // Geographic context
+      countryId: validatedData.countryId,
+      stateId: validatedData.stateId,
+      cityId: validatedData.cityId,
+      pincode: validatedData.pincode,
     }
 
     // 4. Process bid request through bidding engine

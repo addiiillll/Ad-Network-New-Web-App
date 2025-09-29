@@ -16,10 +16,7 @@ import { toast } from "sonner"
 import { LocationPermission } from "@/components/LocationPermission"
 import { LocationSelector } from "@/components/LocationSelector"
 
-const categories = [
-  "Technology", "Business", "Entertainment", "Sports", "News", "Lifestyle",
-  "Health", "Education", "Travel", "Food", "Fashion", "Gaming", "Other"
-]
+import { CategorySelector } from "@/components/CategorySelector"
 
 const regions = [
   "North America", "Europe", "Asia Pacific", "Latin America", 
@@ -265,76 +262,68 @@ export default function PublisherOnboardingPage() {
                       <p className="text-muted-foreground mt-2">Help us understand your audience</p>
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-6">
                       <div className="space-y-2">
                         <Label htmlFor="category" className="text-sm font-medium text-foreground">
                           Category *
                         </Label>
-                        <Select
-                          value={formData.category}
-                          onValueChange={(value) => handleInputChange("category", value)}
-                          required
-                          disabled={isLoading}
-                        >
-                          <SelectTrigger className="h-12 text-base">
-                            <SelectValue placeholder="Select category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories.map((category) => (
-                              <SelectItem key={category} value={category}>
-                                {category}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <CategorySelector
+                          selectedCategories={formData.category ? [formData.category] : []}
+                          onChange={(categories) => handleInputChange("category", categories[0] || "")}
+                          multiple={false}
+                          placeholder="Select your website category"
+                        />
                       </div>
+                      
+                      <div className="grid grid-cols-2 gap-6">
 
-                      <div className="space-y-2">
-                        <Label htmlFor="primaryRegion" className="text-sm font-medium text-foreground flex items-center gap-2">
-                          <MapPin className="h-4 w-4" />
-                          Primary Region *
-                        </Label>
-                        <Select
-                          value={formData.primaryRegion}
-                          onValueChange={(value) => handleInputChange("primaryRegion", value)}
-                          required
-                          disabled={isLoading}
-                        >
-                          <SelectTrigger className="h-12 text-base">
-                            <SelectValue placeholder="Select region" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {regions.map((region) => (
-                              <SelectItem key={region} value={region}>
-                                {region}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="primaryRegion" className="text-sm font-medium text-foreground flex items-center gap-2">
+                            <MapPin className="h-4 w-4" />
+                            Primary Region *
+                          </Label>
+                          <Select
+                            value={formData.primaryRegion}
+                            onValueChange={(value) => handleInputChange("primaryRegion", value)}
+                            required
+                            disabled={isLoading}
+                          >
+                            <SelectTrigger className="h-12 text-base">
+                              <SelectValue placeholder="Select region" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {regions.map((region) => (
+                                <SelectItem key={region} value={region}>
+                                  {region}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="monthlyTraffic" className="text-sm font-medium text-foreground flex items-center gap-2">
-                          <Users className="h-4 w-4" />
-                          Monthly Traffic *
-                        </Label>
-                        <Select
-                          value={formData.monthlyTraffic}
-                          onValueChange={(value) => handleInputChange("monthlyTraffic", value)}
-                          required
-                          disabled={isLoading}
-                        >
-                          <SelectTrigger className="h-12 text-base">
-                            <SelectValue placeholder="Select traffic range" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {trafficRanges.map((range) => (
-                              <SelectItem key={range.value} value={range.value}>
-                                {range.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="space-y-2">
+                          <Label htmlFor="monthlyTraffic" className="text-sm font-medium text-foreground flex items-center gap-2">
+                            <Users className="h-4 w-4" />
+                            Monthly Traffic *
+                          </Label>
+                          <Select
+                            value={formData.monthlyTraffic}
+                            onValueChange={(value) => handleInputChange("monthlyTraffic", value)}
+                            required
+                            disabled={isLoading}
+                          >
+                            <SelectTrigger className="h-12 text-base">
+                              <SelectValue placeholder="Select traffic range" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {trafficRanges.map((range) => (
+                                <SelectItem key={range.value} value={range.value}>
+                                  {range.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     </div>
                   </div>

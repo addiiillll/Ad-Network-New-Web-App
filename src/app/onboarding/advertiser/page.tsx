@@ -16,11 +16,7 @@ import { toast } from "sonner"
 import { LocationPermission } from "@/components/LocationPermission"
 import { LocationSelector } from "@/components/LocationSelector"
 
-const industries = [
-  "Technology", "E-commerce", "Finance", "Healthcare", "Education", "Real Estate",
-  "Automotive", "Travel", "Food & Beverage", "Fashion", "Gaming", "Entertainment",
-  "B2B Services", "Other"
-]
+import { CategorySelector } from "@/components/CategorySelector"
 
 const budgetRanges = [
   { value: "1000", label: "$500 - $1,000" },
@@ -186,23 +182,11 @@ export default function AdvertiserOnboardingPage() {
                     <Target className="h-4 w-4" />
                     Industry
                   </Label>
-                  <Select
-                    value={formData.industry}
-                    onValueChange={(value) => handleInputChange("industry", value)}
-                    required
-                    disabled={isLoading}
-                  >
-                    <SelectTrigger className="py-4 text-lg">
-                      <SelectValue placeholder="Select your industry" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {industries.map((industry) => (
-                        <SelectItem key={industry} value={industry}>
-                          {industry}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <CategorySelector
+                    selectedCategories={formData.industry ? [formData.industry] : []}
+                    onChange={(categories) => handleInputChange("industry", categories[0] || "")}
+                    multiple={false}
+                  />
                 </div>
 
                 <div>

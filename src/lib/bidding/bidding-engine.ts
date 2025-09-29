@@ -1,5 +1,6 @@
 import { PricingModel, AdFormat } from "@prisma/client"
 import { adRequestLimiter, fraudDetectionLimiter, isSuspiciousIP, isBotUserAgent } from "@/lib/rate-limiter"
+import { GeographicMatcher, GeographicContext } from "./geographic-matcher"
 
 export interface BidRequest {
   adSpaceId: string
@@ -9,11 +10,16 @@ export interface BidRequest {
   height: number
   position: string
   publisherRegion: string
-  publisherCategory: string
+  publisherCategoryId: string
   userAgent?: string
   ipAddress?: string
   referrer?: string
   timestamp: Date
+  // Geographic context
+  countryId?: string
+  stateId?: string
+  cityId?: string
+  pincode?: string
 }
 
 export interface BidResponse {
@@ -55,12 +61,17 @@ export class BiddingEngine {
   private static instance: BiddingEngine
   private performanceCache: Map<string, number> = new Map()
   private fraudDetection: Set<string> = new Set()
+  private geographicMatcher: GeographicMatcher
 
   static getInstance(): BiddingEngine {
     if (!BiddingEngine.instance) {
       BiddingEngine.instance = new BiddingEngine()
     }
     return BiddingEngine.instance
+  }
+
+  constructor() {
+    this.geographicMatcher = GeographicMatcher.getInstance()
   }
 
   async processBidRequest(request: BidRequest): Promise<BidResponse> {
@@ -345,19 +356,50 @@ export class BiddingEngine {
           continue
         }
 
-        // Check targeting match
-        const targetingMatch = this.calculateTargetingMatch(campaign, request)
-        console.log(`🎯 Campaign ${campaign.name} targeting match: ${targetingMatch}`)
-        if (targetingMatch <= 0.3) {
-          console.log(`❌ Campaign ${campaign.name} targeting match too low`)
+        // Check targeting match (legacy regions/categories)
+        const legacyTargetingMatch = this.calculateLegacyTargetingMatch(campaign, request)
+        console.log(`🎯 Campaign ${campaign.name} legacy targeting match: ${legacyTargetingMatch}`)
+        
+        // Check geographic targeting
+        const geoContext: GeographicContext = {
+          countryId: request.countryId,
+          stateId: request.stateId,
+          cityId: request.cityId,
+          pincode: request.pincode,
+          ipAddress: request.ipAddress,
+          userAgent: request.userAgent
+        }
+        
+        const geoMatch = await this.geographicMatcher.matchCampaignToLocation({
+          geoTargetingType: campaign.geoTargetingType || 'GLOBAL',
+          targetCountries: campaign.targetCountries || [],
+          targetStates: campaign.targetStates || [],
+          targetCities: campaign.targetCities || [],
+          targetPincodes: campaign.targetPincodes || []
+        }, geoContext)
+        
+        console.log(`🌍 Campaign ${campaign.name} geographic match:`, geoMatch)
+        
+        if (!geoMatch.matches) {
+          console.log(`❌ Campaign ${campaign.name} geographic targeting failed: ${geoMatch.reason}`)
+          continue
+        }
+        
+        // Combined targeting score
+        const combinedTargetingMatch = (legacyTargetingMatch + geoMatch.score) / 2
+        console.log(`🎯 Campaign ${campaign.name} combined targeting match: ${combinedTargetingMatch}`)
+        
+        if (combinedTargetingMatch <= 0.3) {
+          console.log(`❌ Campaign ${campaign.name} combined targeting match too low`)
           continue
         }
 
         console.log(`✅ Campaign ${campaign.name} is eligible!`)
-        // Add calculated spent for scoring
+        // Add calculated spent and geographic match score for scoring
         eligibleCampaigns.push({
           ...campaign,
-          spent: totalSpent
+          spent: totalSpent,
+          geoMatchScore: geoMatch.score
         })
       }
 
@@ -388,8 +430,10 @@ export class BiddingEngine {
     const bids: CampaignBid[] = []
 
     for (const campaign of campaigns) {
-      // 1. Calculate targeting match score (0-1)
-      const targetingMatch = this.calculateTargetingMatch(campaign, request)
+      // 1. Calculate targeting match score (0-1) - using legacy + geographic
+      const legacyTargetingMatch = this.calculateLegacyTargetingMatch(campaign, request)
+      const geoTargetingMatch = campaign.geoMatchScore || 0.5 // Use cached geo match score
+      const combinedTargetingMatch = (legacyTargetingMatch + geoTargetingMatch) / 2
       
       // 2. Get performance score from cache or calculate
       const performanceScore = this.getPerformanceScore(campaign.id)
@@ -402,12 +446,13 @@ export class BiddingEngine {
         continue // Skip campaigns without budget
       }
 
-      // 4. Calculate final score
+      // 4. Calculate final score with geographic bonus
       const score = this.calculateFinalScore(
         campaign.bidAmount,
-        targetingMatch,
+        combinedTargetingMatch,
         performanceScore,
-        budgetAvailable
+        budgetAvailable,
+        geoTargetingMatch // Geographic targeting bonus
       )
 
       // 5. Find suitable ad
@@ -424,7 +469,7 @@ export class BiddingEngine {
           bidAmount: campaign.bidAmount,
           pricingModel: campaign.pricingModel,
           score,
-          targetingMatch,
+          targetingMatch: combinedTargetingMatch,
           performanceScore,
           budgetAvailable
         })
@@ -435,7 +480,7 @@ export class BiddingEngine {
     return bids.sort((a, b) => b.score - a.score)
   }
 
-  private calculateTargetingMatch(campaign: any, request: BidRequest): number {
+  private calculateLegacyTargetingMatch(campaign: any, request: BidRequest): number {
     let score = 0
     let factors = 0
 
@@ -446,13 +491,24 @@ export class BiddingEngine {
     }
     factors++
 
-    // Category matching
-    if (campaign.targetCategories.includes(request.publisherCategory)) {
+    // Category matching - ObjectId comparison
+    if (campaign.targetCategories.some((categoryId: string) => 
+        this.matchesPublisherCategory(categoryId, request.publisherCategoryId))) {
       score += 1
     }
     factors++
 
     return factors > 0 ? score / factors : 0
+  }
+
+  private async matchesPublisherCategory(campaignCategoryId: string, publisherCategoryId: string): Promise<boolean> {
+    try {
+      // Direct ObjectId comparison
+      return campaignCategoryId === publisherCategoryId
+    } catch (error) {
+      console.error('Category matching error:', error)
+      return false
+    }
   }
 
   private getPerformanceScore(campaignId: string): number {
@@ -472,13 +528,15 @@ export class BiddingEngine {
     bidAmount: number,
     targetingMatch: number,
     performanceScore: number,
-    budgetAvailable: number
+    budgetAvailable: number,
+    geoTargetingBonus: number = 0
   ): number {
-    // Weighted scoring algorithm
-    const bidWeight = 0.4
-    const targetingWeight = 0.3
+    // Weighted scoring algorithm with geographic bonus
+    const bidWeight = 0.35
+    const targetingWeight = 0.25
     const performanceWeight = 0.2
     const budgetWeight = 0.1
+    const geoWeight = 0.1 // Geographic targeting bonus weight
 
     // Normalize bid amount (assuming max bid is $5)
     const normalizedBid = Math.min(bidAmount / 5, 1)
@@ -490,7 +548,8 @@ export class BiddingEngine {
       normalizedBid * bidWeight +
       targetingMatch * targetingWeight +
       performanceScore * performanceWeight +
-      normalizedBudget * budgetWeight
+      normalizedBudget * budgetWeight +
+      geoTargetingBonus * geoWeight
     )
   }
 

@@ -18,6 +18,12 @@ const campaignCreateSchema = z.object({
   endDate: z.string().optional(),
   frequencyCap: z.number().min(1).max(50).optional(),
   frequencyPeriod: z.enum(["DAILY", "WEEKLY", "CAMPAIGN"]).optional(),
+  // Geographic targeting
+  geoTargetingType: z.enum(["GLOBAL", "COUNTRY", "STATE", "CITY", "PINCODE"]).optional(),
+  targetCountries: z.array(z.string()).optional(),
+  targetStates: z.array(z.string()).optional(),
+  targetCities: z.array(z.string()).optional(),
+  targetPincodes: z.array(z.string()).optional(),
 })
 
 // GET /api/advertiser/campaigns - List all campaigns for the advertiser
@@ -198,6 +204,12 @@ export async function POST(request: NextRequest) {
         frequencyCap: validatedData.frequencyCap || 5,
         frequencyPeriod: validatedData.frequencyPeriod || "DAILY",
         status: "PENDING_APPROVAL",
+        // Geographic targeting
+        geoTargetingType: validatedData.geoTargetingType || "GLOBAL",
+        targetCountries: validatedData.targetCountries || [],
+        targetStates: validatedData.targetStates || [],
+        targetCities: validatedData.targetCities || [],
+        targetPincodes: validatedData.targetPincodes || [],
       },
     })
 

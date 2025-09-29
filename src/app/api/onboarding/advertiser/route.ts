@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
         companyName: validatedData.companyName,
         website: validatedData.website || null,
         description: validatedData.description,
-        industry: validatedData.industry,
+        industryId: validatedData.industry,
         countryId: validatedData.countryId || undefined,
         stateId: validatedData.stateId || undefined,
         cityId: validatedData.cityId || undefined,
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
           id: advertiserProfile.id,
           companyName: advertiserProfile.companyName,
           website: advertiserProfile.website,
-          industry: advertiserProfile.industry,
+          industryId: advertiserProfile.industryId,
         },
       },
       { status: 201 }

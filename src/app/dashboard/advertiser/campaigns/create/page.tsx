@@ -27,6 +27,7 @@ import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { PricingModel, AdFormat, CampaignCreateData } from "@/lib/types"
+import { GeographicTargeting } from "@/components/advertiser/GeographicTargeting"
 
 const steps = [
   { id: 1, title: "Basic Info", icon: Settings },
@@ -46,27 +47,22 @@ const regions = [
   "Global"
 ]
 
-const categories = [
-  "Technology",
-  "Business",
-  "Entertainment",
-  "Sports",
-  "News",
-  "Lifestyle",
-  "Health",
-  "Education",
-  "Travel",
-  "Food",
-  "Fashion",
-  "Gaming",
-  "Other"
-]
+import { CategorySelector } from "@/components/CategorySelector"
 
 export default function CreateCampaignPage() {
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
-  const [campaignData, setCampaignData] = useState<CampaignCreateData & { adFormat: AdFormat; frequencyCap: number; frequencyPeriod: string }>({
+  const [campaignData, setCampaignData] = useState<CampaignCreateData & { 
+    adFormat: AdFormat; 
+    frequencyCap: number; 
+    frequencyPeriod: string;
+    geoTargetingType: string;
+    targetCountries: string[];
+    targetStates: string[];
+    targetCities: string[];
+    targetPincodes: string[];
+  }>({
     name: "",
     description: "",
     budget: 1000,
@@ -79,10 +75,34 @@ export default function CreateCampaignPage() {
     adFormat: "BANNER",
     frequencyCap: 5,
     frequencyPeriod: "DAILY",
+    geoTargetingType: "GLOBAL",
+    targetCountries: [],
+    targetStates: [],
+    targetCities: [],
+    targetPincodes: [],
   })
 
-  const handleInputChange = (field: keyof (CampaignCreateData & { adFormat: AdFormat; frequencyCap: number; frequencyPeriod: string }), value: any) => {
+  const handleInputChange = (field: keyof (CampaignCreateData & { 
+    adFormat: AdFormat; 
+    frequencyCap: number; 
+    frequencyPeriod: string;
+    geoTargetingType: string;
+    targetCountries: string[];
+    targetStates: string[];
+    targetCities: string[];
+    targetPincodes: string[];
+  }), value: any) => {
     setCampaignData(prev => ({ ...prev, [field]: value }))
+  }
+
+  const handleGeographicTargetingChange = (geoData: {
+    geoTargetingType: string;
+    targetCountries: string[];
+    targetStates: string[];
+    targetCities: string[];
+    targetPincodes: string[];
+  }) => {
+    setCampaignData(prev => ({ ...prev, ...geoData }))
   }
 
   const handleNext = () => {
@@ -122,6 +142,23 @@ export default function CreateCampaignPage() {
           toast.error("Please select at least one target category")
           return false
         }
+        // Validate geographic targeting
+        if (campaignData.geoTargetingType === 'COUNTRY' && campaignData.targetCountries.length === 0) {
+          toast.error("Please select at least one country for country-level targeting")
+          return false
+        }
+        if (campaignData.geoTargetingType === 'STATE' && campaignData.targetStates.length === 0) {
+          toast.error("Please select at least one state for state-level targeting")
+          return false
+        }
+        if (campaignData.geoTargetingType === 'CITY' && campaignData.targetCities.length === 0) {
+          toast.error("Please select at least one city for city-level targeting")
+          return false
+        }
+        if (campaignData.geoTargetingType === 'PINCODE' && campaignData.targetPincodes.length === 0) {
+          toast.error("Please add at least one pincode for pincode-level targeting")
+          return false
+        }
         return true
       case 4:
         if (!campaignData.startDate) {
@@ -143,7 +180,7 @@ export default function CreateCampaignPage() {
       setIsLoading(true)
 
       // Prepare campaign data for API
-      const campaignPayload: CampaignCreateData = {
+      const campaignPayload = {
         name: campaignData.name,
         description: campaignData.description,
         budget: campaignData.budget,
@@ -154,6 +191,13 @@ export default function CreateCampaignPage() {
         targetCategories: campaignData.targetCategories,
         startDate: campaignData.startDate,
         endDate: campaignData.endDate,
+        frequencyCap: campaignData.frequencyCap,
+        frequencyPeriod: campaignData.frequencyPeriod,
+        geoTargetingType: campaignData.geoTargetingType,
+        targetCountries: campaignData.targetCountries,
+        targetStates: campaignData.targetStates,
+        targetCities: campaignData.targetCities,
+        targetPincodes: campaignData.targetPincodes,
       }
 
       const response = await fetch("/api/advertiser/campaigns", {
@@ -412,25 +456,22 @@ export default function CreateCampaignPage() {
             
             <div className="space-y-4">
               <Label>Target Categories *</Label>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                {categories.map((category) => (
-                  <div key={category} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={category}
-                      checked={campaignData.targetCategories.includes(category)}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          handleInputChange("targetCategories", [...campaignData.targetCategories, category])
-                        } else {
-                          handleInputChange("targetCategories", campaignData.targetCategories.filter(c => c !== category))
-                        }
-                      }}
-                    />
-                    <Label htmlFor={category} className="text-sm">{category}</Label>
-                  </div>
-                ))}
-              </div>
+              <CategorySelector
+                selectedCategories={campaignData.targetCategories}
+                onChange={(categories) => handleInputChange("targetCategories", categories)}
+              />
             </div>
+
+            <GeographicTargeting
+              value={{
+                geoTargetingType: campaignData.geoTargetingType,
+                targetCountries: campaignData.targetCountries,
+                targetStates: campaignData.targetStates,
+                targetCities: campaignData.targetCities,
+                targetPincodes: campaignData.targetPincodes,
+              }}
+              onChange={handleGeographicTargetingChange}
+            />
           </div>
         )
 
@@ -550,6 +591,17 @@ export default function CreateCampaignPage() {
                   </div>
                   
                   <div>
+                    <Label className="text-sm font-medium">Geographic Targeting</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {campaignData.geoTargetingType === 'GLOBAL' && 'Global - All locations'}
+                      {campaignData.geoTargetingType === 'COUNTRY' && `Country level - ${campaignData.targetCountries.length} countries selected`}
+                      {campaignData.geoTargetingType === 'STATE' && `State level - ${campaignData.targetStates.length} states selected`}
+                      {campaignData.geoTargetingType === 'CITY' && `City level - ${campaignData.targetCities.length} cities selected`}
+                      {campaignData.geoTargetingType === 'PINCODE' && `Pincode level - ${campaignData.targetPincodes.length} pincodes selected`}
+                    </p>
+                  </div>
+                  
+                  <div>
                     <Label className="text-sm font-medium">Schedule</Label>
                     <p className="text-sm text-muted-foreground">
                       {campaignData.startDate ? format(campaignData.startDate, "PPP") : "Not set"}
@@ -625,7 +677,7 @@ export default function CreateCampaignPage() {
             <CardDescription className="text-lg text-muted-foreground leading-relaxed">
               {currentStep === 1 && "Enter basic information about your campaign"}
               {currentStep === 2 && "Set your budget and pricing preferences"}
-              {currentStep === 3 && "Choose your target audience"}
+              {currentStep === 3 && "Choose your target audience and geographic targeting"}
               {currentStep === 4 && "Schedule when your campaign will run"}
               {currentStep === 5 && "Review your campaign details before creating"}
             </CardDescription>

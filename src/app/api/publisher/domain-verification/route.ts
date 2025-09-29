@@ -6,7 +6,7 @@ import { generateInsightsToken, generateStealthScriptPath, createVerificationMet
 import { z } from "zod"
 
 const verificationRequestSchema = z.object({
-  domain: z.string().url("Invalid domain format"),
+  domain: z.string().min(1, "Domain is required"),
 })
 
 // POST /api/publisher/domain-verification - Start domain verification
@@ -40,45 +40,76 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Extract domain from URL
-    const domainUrl = new URL(domain)
-    const cleanDomain = domainUrl.hostname
+    // Clean domain (handle both URLs and domain names)
+    let cleanDomain = domain
+    try {
+      if (domain.startsWith('http://') || domain.startsWith('https://')) {
+        const domainUrl = new URL(domain)
+        cleanDomain = domainUrl.hostname
+      } else {
+        // Remove www. prefix if present
+        cleanDomain = domain.replace(/^www\./, '')
+      }
+    } catch (error) {
+      // If URL parsing fails, use domain as-is (cleaned)
+      cleanDomain = domain.replace(/^www\./, '')
+    }
 
     // Generate stealth tokens
     const verificationToken = generateInsightsToken()
     const insightsToken = generateInsightsToken()
     const scriptPath = generateStealthScriptPath()
 
-    // Create or update domain verification record
-    const domainVerification = await prisma.domainVerification.upsert({
+    // Check if domain verification already exists for same domain
+    const existingVerification = await prisma.domainVerification.findUnique({
       where: { publisherId: publisherProfile.id },
-      update: {
-        domain: cleanDomain,
-        verificationToken,
-        insightsToken,
-        scriptPath,
-        isVerified: false,
-        verifiedAt: null,
-        lastChecked: null,
-      },
-      create: {
-        publisherId: publisherProfile.id,
-        domain: cleanDomain,
-        verificationToken,
-        insightsToken,
-        scriptPath,
-        method: "META_TAG",
-      },
     })
 
-    // Generate installation code
-    const metaTag = createVerificationMeta(verificationToken)
-    const scriptTag = createStealthScript(insightsToken, scriptPath, process.env.NEXTAUTH_URL || 'http://localhost:3000')
+    let domainVerification
+    let finalVerificationToken = verificationToken
+    let finalInsightsToken = insightsToken
+    let finalScriptPath = scriptPath
+    
+    if (existingVerification && existingVerification.domain === cleanDomain) {
+      // Keep existing tokens for same domain
+      domainVerification = existingVerification
+      finalVerificationToken = existingVerification.verificationToken
+      finalInsightsToken = existingVerification.insightsToken || insightsToken
+      finalScriptPath = existingVerification.scriptPath || scriptPath
+    } else {
+      // Create new or update with new domain
+      domainVerification = await prisma.domainVerification.upsert({
+        where: { publisherId: publisherProfile.id },
+        update: {
+          domain: cleanDomain,
+          verificationToken,
+          insightsToken,
+          scriptPath,
+          isVerified: false,
+          verifiedAt: null,
+          lastChecked: null,
+        },
+        create: {
+          publisherId: publisherProfile.id,
+          domain: cleanDomain,
+          verificationToken,
+          insightsToken,
+          scriptPath,
+          method: "META_TAG",
+        },
+      })
+    }
+
+    // Generate installation code with consistent tokens
+    const metaTag = createVerificationMeta(finalVerificationToken)
+    const scriptTag = createStealthScript(finalInsightsToken, finalScriptPath, process.env.NEXTAUTH_URL || 'http://localhost:3000')
 
     return NextResponse.json({
       success: true,
       domain: cleanDomain,
-      verificationToken,
+      verificationToken: finalVerificationToken,
+      insightsToken: finalInsightsToken,
+      scriptPath: finalScriptPath,
       metaTag,
       scriptTag,
       instructions: [
@@ -253,6 +284,8 @@ export async function GET(request: NextRequest) {
         verifiedAt: publisherProfile.domainVerification.verifiedAt,
         lastChecked: publisherProfile.domainVerification.lastChecked,
         verificationToken: publisherProfile.domainVerification.verificationToken,
+        insightsToken: publisherProfile.domainVerification.insightsToken,
+        scriptPath: publisherProfile.domainVerification.scriptPath,
       } : null,
     })
   } catch (error) {

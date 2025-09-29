@@ -152,6 +152,19 @@ model City {
   @@index([stateId, name])
 }
 
+model Category {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  publishers PublisherProfile[]
+  advertisers AdvertiserProfile[]
+}
+
 model User {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
   name          String?
@@ -180,7 +193,7 @@ model PublisherProfile {
   websiteUrl  String
   websiteName String
   description String?
-  category    String
+  categoryId  String   @db.ObjectId
   monthlyTraffic Int
   region      String
   
@@ -211,6 +224,7 @@ model PublisherProfile {
   updatedAt   DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
   adSpaces AdSpace[]
   clickTracking ClickTracking[]
   publisherPacing PublisherPacing?
@@ -225,7 +239,7 @@ model AdvertiserProfile {
   companyName String
   website     String?
   description String?
-  industry    String
+  industryId  String   @db.ObjectId
   
   // Location fields
   countryId   String?  @db.ObjectId
@@ -242,6 +256,7 @@ model AdvertiserProfile {
   updatedAt   DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  industry Category @relation(fields: [industryId], references: [id])
   campaigns Campaign[]
   paymentOrders PaymentOrder[]
   paymentTransactions PaymentTransaction[]
@@ -288,6 +303,13 @@ model Campaign {
   status       CampaignStatus @default(DRAFT)
   startDate    DateTime?
   endDate      DateTime?
+
+  // Geographic Targeting
+  targetCountries String[]   @default([])  // Country IDs
+  targetStates    String[]   @default([])  // State IDs
+  targetCities    String[]   @default([])  // City IDs
+  targetPincodes  String[]   @default([])  // Specific pincodes
+  geoTargetingType String    @default("GLOBAL") // GLOBAL, COUNTRY, STATE, CITY, PINCODE
 
   // Frequency Management
   frequencyCap     Int      @default(5)  // Max impressions per user per day

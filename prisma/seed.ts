@@ -1,8 +1,10 @@
 import { seedLocations } from './seeds/locations';
 import { seedAdmin } from './seeds/admin';
+import { seedCategories } from './seeds/categories';
 
 async function main() {
   await seedLocations();
+  await seedCategories();
   await seedAdmin();
 }
 

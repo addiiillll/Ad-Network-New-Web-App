@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
         websiteUrl: validatedData.websiteUrl,
         websiteName: validatedData.websiteName,
         description: validatedData.description,
-        category: validatedData.category,
+        categoryId: validatedData.category,
         monthlyTraffic: monthlyTrafficNum,
         region: validatedData.primaryRegion,
         countryId: validatedData.countryId || undefined,

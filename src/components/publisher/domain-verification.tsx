@@ -34,12 +34,21 @@ export default function DomainVerificationComponent() {
 
   const fetchVerification = async () => {
     try {
-      const response = await fetch("/api/domain/verify")
+      const response = await fetch("/api/publisher/domain-verification")
       if (response.ok) {
         const data = await response.json()
-        setVerification(data.verification)
-        if (data.verification?.domain) {
-          setDomain(data.verification.domain)
+        if (data.domainVerification) {
+          setVerification({
+            id: data.domainVerification.id || '',
+            domain: data.domainVerification.domain,
+            verificationToken: data.domainVerification.verificationToken,
+            insightsToken: data.domainVerification.insightsToken || '',
+            scriptPath: data.domainVerification.scriptPath || '',
+            isVerified: data.domainVerification.isVerified,
+            verifiedAt: data.domainVerification.verifiedAt,
+            lastChecked: data.domainVerification.lastChecked
+          })
+          setDomain(data.domainVerification.domain)
         }
       }
     } catch (error) {
@@ -55,7 +64,7 @@ export default function DomainVerificationComponent() {
 
     setIsLoading(true)
     try {
-      const response = await fetch("/api/domain/verify", {
+      const response = await fetch("/api/publisher/domain-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ domain }),
@@ -64,8 +73,17 @@ export default function DomainVerificationComponent() {
       const data = await response.json()
 
       if (response.ok) {
-        setVerification(data.verification)
+        setVerification({
+          id: '',
+          domain: data.domain,
+          verificationToken: data.verificationToken,
+          insightsToken: data.insightsToken || '',
+          scriptPath: data.scriptPath || '',
+          isVerified: false
+        })
         toast.success("Domain verification initiated")
+        // Refresh to get complete data
+        setTimeout(fetchVerification, 500)
       } else {
         toast.error(data.message || "Failed to initiate verification")
       }
@@ -81,15 +99,14 @@ export default function DomainVerificationComponent() {
 
     setIsVerifying(true)
     try {
-      const response = await fetch(`/api/domain/check`, {
-        method: "POST",
+      const response = await fetch(`/api/publisher/domain-verification`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domain: verification.domain }),
       })
 
       const data = await response.json()
 
-      if (response.ok && data.verified) {
+      if (response.ok && data.isVerified) {
         setVerification({ ...verification, isVerified: true, verifiedAt: new Date().toISOString() })
         toast.success("Domain verified successfully!")
       } else {
