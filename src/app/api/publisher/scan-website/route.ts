@@ -47,10 +47,10 @@ export async function POST(request: NextRequest) {
     // Verify the URL belongs to the publisher (security check)
     const publisherDomain = new URL(publisherProfile.websiteUrl).hostname
     const scanDomain = new URL(validatedData.url).hostname
-    
+
     if (publisherDomain !== scanDomain) {
       return NextResponse.json(
-        { 
+        {
           message: "URL domain does not match your registered website",
           registeredDomain: publisherDomain,
           requestedDomain: scanDomain
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
 
     if (!scanResult.success) {
       return NextResponse.json(
-        { 
+        {
           message: "Failed to scan website",
           error: scanResult.error,
           suggestions: []
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       try {
         // Filter suggestions with high confidence (>= 0.8)
         const highConfidenceSuggestions = scanResult.suggestions.filter(s => s.confidence >= 0.8)
-        
+
         for (const suggestion of highConfidenceSuggestions) {
           // Check if ad space with similar name already exists
           const existingAdSpace = await prisma.adSpace.findFirst({
@@ -124,16 +124,16 @@ export async function POST(request: NextRequest) {
         height: space.height,
         position: space.position,
       })),
-      message: createdAdSpaces.length > 0 
+      message: createdAdSpaces.length > 0
         ? `Successfully scanned website and created ${createdAdSpaces.length} ad spaces`
         : "Website scanned successfully"
     })
   } catch (error) {
     console.error("Website scan error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: "Invalid request data", errors: error.errors },
+        { message: "Invalid request data", errors: error.issues },
         { status: 400 }
       )
     }

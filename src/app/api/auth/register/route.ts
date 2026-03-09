@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     // Validate input
     const validatedData = registerSchema.parse(body)
     const { name, email, password, role, latitude, longitude } = validatedData
-    
+
     console.log('Registration API received:', { name, email, role, latitude, longitude })
 
     // Check if user already exists
@@ -54,9 +54,9 @@ export async function POST(request: NextRequest) {
         ? { type: "Point", coordinates: [longitude, latitude] }
         : undefined,
     }
-    
+
     console.log('Creating user with data:', userData)
-    
+
     const user = await prisma.user.create({
       data: userData,
       select: {
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: error.errors[0].message },
+        { message: error.issues[0].message },
         { status: 400 }
       )
     }

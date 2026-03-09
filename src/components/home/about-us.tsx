@@ -2,83 +2,94 @@
 
 import { motion, useScroll, useTransform } from "framer-motion"
 import { useRef } from "react"
-import { TrendingUp, Users, Globe } from "lucide-react"
+import { TrendingUp, Users, Globe, ArrowRight } from "lucide-react"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+
+const stats = [
+  { icon: Users, value: "10K+", label: "Active Publishers", desc: "Growing network of quality publishers worldwide" },
+  { icon: Globe, value: "50M+", label: "Daily Impressions", desc: "Ads served every day across all channels" },
+  { icon: TrendingUp, value: "98%", label: "Uptime SLA", desc: "Enterprise-grade reliability you can count on" },
+]
 
 export function AboutUs() {
   const ref = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"]
-  })
-
-  const y = useTransform(scrollYProgress, [0, 1], [100, -100])
-  const opacity = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0, 1, 1, 0])
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
+  const bgY = useTransform(scrollYProgress, [0, 1], [80, -80])
 
   return (
-    <section ref={ref} className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Parallax Background */}
-      <motion.div 
-        style={{ y, opacity }}
-        className="absolute inset-0 grid-background dark:grid-background opacity-30" 
-      />
-      
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
+    <section
+      id="about-us"
+      ref={ref}
+      className="relative py-28 lg:py-36 overflow-hidden bg-muted/30"
+    >
+      {/* Subtle background */}
+      <motion.div style={{ y: bgY }} className="absolute inset-0 dot-background opacity-40" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-muted/20 to-transparent" />
 
-      <div className="relative z-10 container mx-auto px-4 py-20">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid lg:grid-cols-2 gap-16 xl:gap-24 items-center">
+
+          {/* Left: text */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 32 }}
             whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="text-center lg:text-left max-w-5xl mx-auto lg:mx-0"
+            transition={{ duration: 0.7, ease: "easeOut" }}
+            viewport={{ once: true, margin: "-80px" }}
           >
-            <h2 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-              Built for the future of <span className="text-balance">digital advertising.</span>
+            <span className="section-label mb-6 inline-flex">About Us</span>
+
+            <h2
+              className="text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.1] text-foreground mb-6"
+              style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+            >
+              Built for the future of{" "}
+              <span className="gradient-text">digital advertising.</span>
             </h2>
 
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-12 leading-relaxed">
-              We're revolutionizing how advertisers and publishers connect, creating meaningful relationships 
-              that drive results and maximize revenue potential across all digital channels.
+            <p className="text-lg text-muted-foreground leading-relaxed mb-10 max-w-xl">
+              We're revolutionizing how advertisers and publishers connect — creating meaningful
+              relationships that drive results and maximize revenue potential across all digital channels.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-              {[
-                { icon: Users, label: "10K+", desc: "Active Publishers" },
-                { icon: Globe, label: "50M+", desc: "Daily Impressions" },
-                { icon: TrendingUp, label: "98%", desc: "Uptime SLA" }
-              ].map((stat, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.2 + i * 0.1, ease: "easeOut" }}
-                  viewport={{ once: true }}
-                  className="text-center"
-                >
-                  <stat.icon className="w-8 h-8 mx-auto mb-4 text-foreground" />
-                  <div className="text-3xl font-light text-foreground mb-2">{stat.label}</div>
-                  <div className="text-muted-foreground">{stat.desc}</div>
-                </motion.div>
-              ))}
-            </div>
+            <Link href="/auth/signup">
+              <Button variant="outline" className="rounded-full font-semibold group">
+                Join the platform
+                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-0.5 transition-transform" />
+              </Button>
+            </Link>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 150 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.6, ease: "easeOut" }}
-            viewport={{ once: true }}
-            className="flex justify-center items-center"
-          >
-            <div className="w-full max-w-md aspect-square bg-muted/20 rounded-lg flex items-center justify-center shadow-lg overflow-hidden">
-              <div className="text-center p-8">
-                <div className="text-6xl font-light text-foreground mb-4">2019</div>
-                <div className="text-muted-foreground">Founded with a vision to transform digital advertising</div>
-              </div>
-            </div>
-          </motion.div>
+          {/* Right: stat cards */}
+          <div className="flex flex-col gap-4">
+            {stats.map((stat, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, x: 32 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.6, delay: i * 0.1, ease: "easeOut" }}
+                viewport={{ once: true, margin: "-60px" }}
+                className="flex items-start gap-5 p-5 rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm hover:border-border hover:shadow-sm transition-all duration-200"
+              >
+                <div className="icon-brand shrink-0 flex h-12 w-12 items-center justify-center rounded-xl">
+                  <stat.icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span
+                      className="text-3xl font-bold text-foreground"
+                      style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+                    >
+                      {stat.value}
+                    </span>
+                    <span className="text-sm font-semibold text-muted-foreground">{stat.label}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{stat.desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
         </div>
       </div>
     </section>

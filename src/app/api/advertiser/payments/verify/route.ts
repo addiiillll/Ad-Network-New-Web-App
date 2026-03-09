@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     // Get payment order
     const paymentOrder = await prisma.paymentOrder.findUnique({
-      where: { 
+      where: {
         id: validatedData.orderId,
         advertiserId: advertiserProfile.id,
       },
@@ -152,10 +152,10 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("Payment verification error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: "Invalid request data", errors: error.errors },
+        { message: "Invalid request data", errors: error.issues },
         { status: 400 }
       )
     }

@@ -209,10 +209,10 @@ export async function POST(request: NextRequest) {
     )
   } catch (error) {
     console.error("Ad space creation error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: "Invalid request data", errors: error.errors },
+        { message: "Invalid request data", errors: error.issues },
         { status: 400 }
       )
     }

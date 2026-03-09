@@ -4,177 +4,169 @@ import { motion, useScroll, useTransform } from "framer-motion"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ArrowRight, Mail, CheckCircle } from "lucide-react"
+import { ArrowRight, Mail, CheckCircle, Shield, Clock, XCircle } from "lucide-react"
+
+const benefits = [
+  { icon: Shield, label: "No Setup Fees", desc: "Start completely free" },
+  { icon: Clock, label: "24/7 Support", desc: "Always here to help" },
+  { icon: XCircle, label: "Cancel Anytime", desc: "No lock-in contracts" },
+]
 
 export function GetEarlyAccess() {
   const ref = useRef<HTMLElement>(null)
   const [email, setEmail] = useState("")
   const [isSubmitted, setIsSubmitted] = useState(false)
-  
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"]
-  })
 
-  const backgroundY = useTransform(scrollYProgress, [0, 1], [150, -150])
-  const gradientY = useTransform(scrollYProgress, [0, 1], [-100, 100])
-  const highlightOpacity = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0, 1, 1, 0])
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
+  const bgY = useTransform(scrollYProgress, [0, 1], [100, -100])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (email) {
-      setIsSubmitted(true)
-      // Handle form submission logic here
-    }
+    if (email) setIsSubmitted(true)
   }
 
   return (
-    <section ref={ref} className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Parallax Background */}
-      <motion.div 
-        style={{ y: backgroundY }}
-        className="absolute inset-0 grid-background dark:grid-background opacity-40" 
-      />
-      
-      {/* Parallax Gradient Highlight */}
-      <motion.div 
-        style={{ y: gradientY, opacity: highlightOpacity }}
-        className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/5" 
-      />
+    <section
+      ref={ref}
+      className="relative py-28 lg:py-36 overflow-hidden bg-background"
+    >
+      {/* Background layers */}
+      <motion.div style={{ y: bgY }} className="absolute inset-0 grid-background opacity-40" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-transparent to-background/60" />
 
-      <motion.div 
-        style={{ y: useTransform(scrollYProgress, [0, 1], [50, -50]) }}
-        className="absolute inset-0 bg-gradient-to-tr from-transparent via-muted/10 to-transparent" 
+      <div
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(ellipse, rgba(99,102,241,0.12) 0%, transparent 70%)",
+          filter: "blur(60px)",
+        }}
       />
 
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto text-center">
 
-      <div className="relative z-10 container mx-auto px-4 py-20">
-        <div className="max-w-4xl mx-auto text-center">
+          {/* Section label */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            viewport={{ once: true, margin: "-80px" }}
+            className="flex justify-center mb-6"
           >
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-light tracking-tight leading-tight text-foreground mb-8">
-              Ready to transform your <span className="text-balance">advertising strategy?</span>
-            </h2>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-              viewport={{ once: true }}
-              className="text-xl text-muted-foreground max-w-3xl mx-auto mb-12 leading-relaxed"
-            >
-              Join the waitlist for early access to our revolutionary ad network platform. 
-              Be among the first to experience the future of digital advertising.
-            </motion.p>
+            <span className="section-label">Get Early Access</span>
           </motion.div>
 
+          {/* Headline */}
+          <motion.h2
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.08, ease: "easeOut" }}
+            viewport={{ once: true }}
+            className="text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight leading-[1.08] text-foreground mb-5"
+            style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+          >
+            Ready to transform your{" "}
+            <span className="gradient-text">advertising strategy?</span>
+          </motion.h2>
+
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.18, ease: "easeOut" }}
+            viewport={{ once: true }}
+            className="text-lg text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed"
+          >
+            Join the waitlist for early access to our revolutionary ad network platform.
+            Be among the first to experience the future of digital advertising.
+          </motion.p>
+
+          {/* Form OR Success */}
           {!isSubmitted ? (
             <motion.form
               onSubmit={handleSubmit}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
+              transition={{ duration: 0.7, delay: 0.28, ease: "easeOut" }}
               viewport={{ once: true }}
-              className="max-w-md mx-auto mb-12"
+              className="mb-10"
             >
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto p-1.5 rounded-full border border-border/60 bg-card/60 backdrop-blur-sm shadow-sm">
                 <div className="relative flex-1">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     type="email"
-                    placeholder="Enter your email address"
+                    placeholder="Enter your email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 py-4 text-lg bg-card/50 backdrop-blur-sm border-border/50 focus:border-border"
+                    className="pl-10 h-10 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
                     required
                   />
                 </div>
-                <Button 
-                  type="submit" 
-                  size="lg" 
-                  className="px-8 py-4 text-lg font-medium whitespace-nowrap"
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="h-10 px-6 rounded-full font-semibold text-sm whitespace-nowrap shrink-0"
                 >
                   Get Early Access
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground mt-3">
+                No spam, ever. Unsubscribe at any time.
+              </p>
             </motion.form>
           ) : (
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="max-w-md mx-auto mb-12 p-6 bg-card/50 backdrop-blur-sm rounded-lg border border-border/50"
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              className="mb-10 mx-auto max-w-sm p-6 rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm"
             >
-              <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-xl font-medium text-foreground mb-2">You're on the list!</h3>
-              <p className="text-muted-foreground">
-                We'll notify you as soon as early access becomes available.
+              <CheckCircle className="w-10 h-10 text-green-500 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-foreground mb-1">You're on the list!</h3>
+              <p className="text-sm text-muted-foreground">
+                We'll notify you as soon as early access is available.
               </p>
             </motion.div>
           )}
 
+          {/* Benefit chips */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6, ease: "easeOut" }}
+            transition={{ duration: 0.7, delay: 0.4, ease: "easeOut" }}
             viewport={{ once: true }}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-2xl mx-auto"
+            className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6"
           >
-            {[
-              { label: "No Setup Fees", desc: "Get started for free" },
-              { label: "24/7 Support", desc: "We're here to help" },
-              { label: "Cancel Anytime", desc: "No long-term contracts" }
-            ].map((benefit, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.8 + i * 0.1, ease: "easeOut" }}
-                viewport={{ once: true }}
-                className="text-center"
-              >
-                <div className="text-lg font-medium text-foreground mb-2">{benefit.label}</div>
-                <div className="text-muted-foreground text-sm">{benefit.desc}</div>
-              </motion.div>
+            {benefits.map((b, i) => (
+              <div key={i} className="flex items-center gap-2 text-sm">
+                <div className="icon-brand flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
+                  <b.icon className="h-3.5 w-3.5" />
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">{b.label}</span>
+                  <span className="text-muted-foreground"> — {b.desc}</span>
+                </div>
+              </div>
             ))}
           </motion.div>
 
-          {/* Floating Elements */}
-          <motion.div
-            animate={{ 
-              y: [0, -10, 0],
-              rotate: [0, 5, 0]
-            }}
-            transition={{ 
-              duration: 6,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-            className="absolute top-20 left-10 w-20 h-20 bg-primary/10 rounded-full blur-xl"
-          />
-          
-          <motion.div
-            animate={{ 
-              y: [0, 15, 0],
-              rotate: [0, -5, 0]
-            }}
-            transition={{ 
-              duration: 8,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 2
-            }}
-            className="absolute bottom-20 right-10 w-32 h-32 bg-muted/20 rounded-full blur-2xl"
-          />
         </div>
       </div>
+
+      {/* Decorative floating orbs */}
+      <motion.div
+        animate={{ y: [0, -12, 0], opacity: [0.3, 0.5, 0.3] }}
+        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute top-16 left-8 w-24 h-24 rounded-full pointer-events-none"
+        style={{ background: "radial-gradient(circle, rgba(99,102,241,0.22), transparent 70%)", filter: "blur(8px)" }}
+      />
+      <motion.div
+        animate={{ y: [0, 14, 0], opacity: [0.15, 0.4, 0.15] }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+        className="absolute bottom-16 right-8 w-32 h-32 rounded-full pointer-events-none"
+        style={{ background: "radial-gradient(circle, rgba(99,102,241,0.16), transparent 70%)", filter: "blur(12px)" }}
+      />
     </section>
   )
 }

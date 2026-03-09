@@ -126,139 +126,167 @@ export default function DomainVerificationComponent() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="h-5 w-5" />
-            Domain Verification & Analytics Setup
-          </CardTitle>
-          <CardDescription>
-            Verify your domain ownership and enable traffic analytics for fair bidding
-          </CardDescription>
+      <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-3xl overflow-hidden relative">
+        <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+          <Globe className="h-24 w-24" />
+        </div>
+
+        <CardHeader className="p-6 md:p-8 pb-4 relative z-10">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-2xl bg-brand/10 flex items-center justify-center text-brand">
+              <Globe className="h-6 w-6" />
+            </div>
+            <div className="space-y-0.5">
+              <CardTitle className="text-lg font-bold text-foreground">Domain Stewardship</CardTitle>
+              <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-tight">Ownership verification & traffic telemetry</p>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <Label htmlFor="domain" className="mb-2">Website Domain</Label>
+
+        <CardContent className="p-6 md:p-8 space-y-8 pt-0 relative z-10">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="domain" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Inventory Root Domain</Label>
               <Input
                 id="domain"
                 placeholder="example.com"
                 value={domain}
                 onChange={(e) => setDomain(e.target.value)}
                 disabled={isLoading || verification?.isVerified}
+                className="h-12 border-border/40 bg-background/50 rounded-2xl focus:ring-brand/30 px-5"
               />
             </div>
             <div className="flex items-end">
               <Button
                 onClick={initiateDomainVerification}
                 disabled={isLoading || verification?.isVerified}
+                className="h-12 px-8 rounded-2xl bg-brand font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-brand/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  "Setup Verification"
+                  "Initialize Setup"
                 )}
               </Button>
             </div>
           </div>
 
           {verification && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Badge variant={verification.isVerified ? "default" : "secondary"}>
-                  {verification.isVerified ? (
-                    <>
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      Verified
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="h-3 w-3 mr-1" />
-                      Pending
-                    </>
-                  )}
-                </Badge>
-                <span className="text-sm text-muted-foreground">
-                  Domain: {verification.domain}
-                </span>
+            <div className="space-y-8 animate-in fade-in slide-in-from-top-4 duration-500">
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-background/40 border border-border/40">
+                <div className="flex items-center gap-4">
+                  <Badge className={`${verification.isVerified ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'} border-none px-3 py-1 text-[10px] font-black uppercase tracking-widest`}>
+                    {verification.isVerified ? (
+                      <>
+                        <CheckCircle className="h-3 w-3 mr-1.5" />
+                        Verified
+                      </>
+                    ) : (
+                      <>
+                        <AlertCircle className="h-3 w-3 mr-1.5" />
+                        Awaiting DNS/Meta
+                      </>
+                    )}
+                  </Badge>
+                  <span className="text-xs font-bold text-foreground">
+                    {verification.domain}
+                  </span>
+                </div>
+                {verification.lastChecked && (
+                  <span className="text-[10px] text-muted-foreground font-medium italic">
+                    Last scanned: {new Date(verification.lastChecked).toLocaleTimeString()}
+                  </span>
+                )}
               </div>
 
               {!verification.isVerified && (
-                <Alert>
-                  <Code className="h-4 w-4" />
-                  <AlertDescription>
-                    Add the following code to your website to complete verification and enable analytics
-                  </AlertDescription>
-                </Alert>
+                <div className="p-4 rounded-2xl bg-brand/5 border border-brand/20 flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-xl bg-brand/10 flex items-center justify-center text-brand shrink-0">
+                    <Code className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-brand uppercase tracking-widest">Verification Protocol</p>
+                    <p className="text-[11px] text-muted-foreground font-medium leading-relaxed">
+                      Deploy the generated security handshake to your digital inventory to authorize real-time traffic analysis.
+                    </p>
+                  </div>
+                </div>
               )}
 
               <Tabs defaultValue="meta" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="meta">Meta Tag</TabsTrigger>
-                  <TabsTrigger value="script">Analytics Script</TabsTrigger>
+                <TabsList className="bg-background/50 backdrop-blur-md border border-border/40 p-1 rounded-xl h-11 mb-6">
+                  <TabsTrigger value="meta" className="rounded-lg px-6 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-brand data-[state=active]:text-white transition-all">Security Meta Tag</TabsTrigger>
+                  <TabsTrigger value="script" className="rounded-lg px-6 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-brand data-[state=active]:text-white transition-all">Insights Telemetry</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="meta" className="space-y-2">
-                  <Label>Add this meta tag to your website's &lt;head&gt; section:</Label>
-                  <div className="relative">
-                    <pre className="bg-muted p-3 rounded text-sm overflow-x-auto">
-                      <code>{`<meta name="site-verification" content="${verification.verificationToken}" />`}</code>
-                    </pre>
+                <TabsContent value="meta" className="space-y-3 mt-0 focus-visible:ring-0">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Embed within &lt;head&gt;</Label>
+                  <div className="relative group">
+                    <div className="bg-background/80 border border-border/40 p-4 rounded-2xl text-[11px] font-mono text-foreground overflow-x-auto pr-14 leading-relaxed">
+                      {`<meta name="site-verification" content="${verification.verificationToken}" />`}
+                    </div>
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
-                      className="absolute top-2 right-2"
+                      className="absolute top-2 right-2 h-10 w-10 rounded-xl hover:bg-brand/10 hover:text-brand transition-all"
                       onClick={() => copyToClipboard(
                         `<meta name="site-verification" content="${verification.verificationToken}" />`,
                         "Meta tag"
                       )}
                     >
-                      <Copy className="h-3 w-3" />
+                      <Copy className="h-4 w-4" />
                     </Button>
                   </div>
                 </TabsContent>
 
-                <TabsContent value="script" className="space-y-2">
-                  <Label>Add this script before the closing &lt;/body&gt; tag:</Label>
-                  <div className="relative">
-                    <pre className="bg-muted p-3 rounded text-sm overflow-x-auto">
-                      <code>{`<script src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/insights/${verification.scriptPath}?t=${verification.insightsToken}" async defer></script>`}</code>
-                    </pre>
+                <TabsContent value="script" className="space-y-3 mt-0 focus-visible:ring-0">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">Deploy before &lt;/body&gt;</Label>
+                  <div className="relative group">
+                    <div className="bg-background/80 border border-border/40 p-4 rounded-2xl text-[11px] font-mono text-foreground overflow-x-auto pr-14 leading-relaxed">
+                      {`<script src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/insights/${verification.scriptPath}?t=${verification.insightsToken}" async defer></script>`}
+                    </div>
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
-                      className="absolute top-2 right-2"
+                      className="absolute top-2 right-2 h-10 w-10 rounded-xl hover:bg-brand/10 hover:text-brand transition-all"
                       onClick={() => copyToClipboard(
                         `<script src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/insights/${verification.scriptPath}?t=${verification.insightsToken}" async defer></script>`,
                         "Analytics script"
                       )}
                     >
-                      <Copy className="h-3 w-3" />
+                      <Copy className="h-4 w-4" />
                     </Button>
                   </div>
                 </TabsContent>
               </Tabs>
 
               {!verification.isVerified && (
-                <div className="flex gap-2">
-                  <Button onClick={verifyDomain} disabled={isVerifying}>
+                <div className="flex justify-end pt-4 border-t border-border/40">
+                  <Button
+                    onClick={verifyDomain}
+                    disabled={isVerifying}
+                    className="h-12 px-8 rounded-2xl bg-emerald-500 font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-emerald-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                  >
                     {isVerifying ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     ) : (
                       <CheckCircle className="h-4 w-4 mr-2" />
                     )}
-                    Verify Domain
+                    Execute Verification
                   </Button>
                 </div>
               )}
 
               {verification.isVerified && (
-                <Alert>
-                  <CheckCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    Domain verified! Analytics tracking is now active. Your traffic data will be used for fair bidding optimization.
-                  </AlertDescription>
-                </Alert>
+                <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 flex items-center gap-4">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0">
+                    <CheckCircle className="h-5 w-5" />
+                  </div>
+                  <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                    <span className="font-bold text-foreground block mb-0.5">Telemetry Active</span>
+                    Domain verified! Traffic data is now being ingested for yield optimization.
+                  </p>
+                </div>
               )}
             </div>
           )}

@@ -6,7 +6,7 @@ import {
   ChevronsUpDown,
   CreditCard,
   LogOut,
-  Sparkles,
+  Zap,
 } from "lucide-react"
 import { signOut } from "next-auth/react"
 
@@ -41,7 +41,7 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
-  
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -68,16 +68,16 @@ export function NavUser({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="h-14 rounded-xl data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground transition-all duration-200 hover:bg-muted/50"
             >
-              <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarFallback className="rounded-lg">{getInitials(user.name)}</AvatarFallback>
+              <Avatar className="h-9 w-9 rounded-xl border border-border/50 shadow-sm">
+                <AvatarFallback className="rounded-xl bg-brand/10 text-brand font-bold text-xs">{getInitials(user.name)}</AvatarFallback>
               </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
-                <span className="truncate text-xs">{user.email}</span>
+              <div className="grid flex-1 text-left text-sm leading-tight ml-2">
+                <span className="truncate font-bold text-foreground">{user.name}</span>
+                <span className="truncate text-xs text-muted-foreground font-medium">{user.email}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground/50" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -100,7 +100,7 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem>
-                <Sparkles />
+                <Zap className="size-4 text-brand fill-brand/20" />
                 Upgrade to Pro
               </DropdownMenuItem>
             </DropdownMenuGroup>

@@ -8,137 +8,126 @@ const steps = [
   {
     icon: UserPlus,
     title: "Sign Up & Connect",
-    description: "Join our platform as a publisher or advertiser. Quick onboarding gets you started in minutes."
+    description: "Join as a publisher or advertiser. Our quick onboarding gets you live in minutes.",
   },
   {
     icon: Settings,
     title: "Configure & Target",
-    description: "Set up your campaigns with precise targeting options and budget controls that work for you."
+    description: "Set up campaigns with precision targeting and granular budget controls.",
   },
   {
     icon: Zap,
     title: "Real-time Bidding",
-    description: "Our intelligent algorithm matches the best ads with the right audience in milliseconds."
+    description: "Our algorithm matches the best ads with the right audience in milliseconds.",
   },
   {
     icon: TrendingUp,
     title: "Track & Optimize",
-    description: "Monitor performance with detailed analytics and optimize for maximum ROI and revenue."
-  }
+    description: "Monitor performance with rich analytics and optimize for maximum ROI.",
+  },
 ]
 
 export function HowItWorks() {
   const ref = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"]
-  })
-
-  const backgroundY = useTransform(scrollYProgress, [0, 1], [50, -50])
-  const backgroundOpacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 0.5, 0.5, 0])
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] })
+  const bgY = useTransform(scrollYProgress, [0, 1], [60, -60])
 
   return (
-    <section ref={ref} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
-      {/* Parallax Background Layers */}
-      <motion.div 
-        style={{ y: backgroundY, opacity: backgroundOpacity }}
-        className="absolute inset-0 grid-background dark:grid-background opacity-40" 
-      />
-      
-      <motion.div 
-        style={{ y: useTransform(scrollYProgress, [0, 1], [-30, 30]) }}
-        className="absolute inset-0 bg-gradient-to-br from-muted/10 via-transparent to-muted/10" 
-      />
+    <section
+      id="how-it-works"
+      ref={ref}
+      className="relative py-28 lg:py-36 overflow-hidden bg-background"
+    >
+      <motion.div style={{ y: bgY }} className="absolute inset-0 grid-background opacity-50" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-transparent to-background/70" />
 
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/80 to-background" />
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8">
 
-      <div className="relative z-10 container mx-auto px-4 py-20">
+        {/* Section header */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 28 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          viewport={{ once: true, margin: "-100px" }}
-          className="text-center max-w-5xl mx-auto mb-16"
+          transition={{ duration: 0.7, ease: "easeOut" }}
+          viewport={{ once: true, margin: "-80px" }}
+          className="text-center max-w-2xl mx-auto mb-20"
         >
-          <h2 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-            How our platform <span className="text-balance">works for you.</span>
+          <span className="section-label mb-6 inline-flex">How It Works</span>
+          <h2
+            className="text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.1] text-foreground mb-5"
+            style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+          >
+            Simple steps to{" "}
+            <span className="gradient-text">get results faster.</span>
           </h2>
-          
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            From setup to optimization, our streamlined process ensures you get the most out of your advertising efforts.
+          <p className="text-lg text-muted-foreground leading-relaxed">
+            From setup to optimization, our streamlined process ensures you get the most out
+            of your advertising efforts.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        {/* Steps */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
           {steps.map((step, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, y: 50 }}
+              initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
-              transition={{ 
-                duration: 0.6, 
-                delay: 0.2 + index * 0.15, 
-                ease: "easeOut" 
-              }}
-              viewport={{ once: true, margin: "-50px" }}
-              className="relative"
+              transition={{ duration: 0.6, delay: index * 0.12, ease: "easeOut" }}
+              viewport={{ once: true, margin: "-40px" }}
+              className="group relative"
             >
-              {/* Connection Line */}
+              {/* Connector line (desktop) */}
               {index < steps.length - 1 && (
-                <motion.div
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  transition={{ 
-                    duration: 0.8, 
-                    delay: 0.5 + index * 0.15,
-                    ease: "easeOut" 
-                  }}
-                  viewport={{ once: true }}
-                  className="hidden lg:block absolute top-12 left-full w-full h-px bg-gradient-to-r from-muted-foreground/30 to-transparent origin-left"
-                />
+                <div className="hidden lg:block absolute top-10 left-full w-full h-px z-10">
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    whileInView={{ scaleX: 1 }}
+                    transition={{ duration: 0.7, delay: 0.3 + index * 0.12, ease: "easeOut" }}
+                    viewport={{ once: true }}
+                    className="h-full origin-left"
+                    style={{ background: "linear-gradient(to right, oklch(from var(--brand) l c h / 40%), transparent)" }}
+                  />
+                </div>
               )}
 
-              <div className="bg-card/50 backdrop-blur-sm rounded-lg p-8 text-center border border-border/50 hover:border-border transition-colors">
-                <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  whileInView={{ scale: 1, rotate: 0 }}
-                  transition={{ 
-                    duration: 0.6, 
-                    delay: 0.4 + index * 0.15,
-                    ease: "easeOut" 
-                  }}
-                  viewport={{ once: true }}
-                  className="w-16 h-16 mx-auto mb-6 bg-primary/10 rounded-full flex items-center justify-center"
+              <div className="h-full rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-7 hover:border-border hover:shadow-md hover:-translate-y-1 transition-all duration-250">
+
+                {/* Step number — large faded background */}
+                <div
+                  className="absolute -top-3 -right-2 text-7xl font-black text-muted-foreground/[0.06] select-none pointer-events-none leading-none"
+                  style={{ fontFamily: "var(--font-display, var(--font-sans))" }}
+                  aria-hidden
                 >
-                  <step.icon className="w-8 h-8 text-foreground" />
+                  {String(index + 1).padStart(2, "0")}
+                </div>
+
+                {/* Icon */}
+                <motion.div
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  whileInView={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.5, delay: 0.2 + index * 0.12 }}
+                  viewport={{ once: true }}
+                  className="icon-brand mb-5 flex h-12 w-12 items-center justify-center rounded-xl group-hover:scale-105 transition-transform duration-250"
+                >
+                  <step.icon className="h-5 w-5" />
                 </motion.div>
 
-                <h3 className="text-xl font-medium text-foreground mb-4 leading-tight">
+                {/* Step badge */}
+                <div className="icon-brand mb-3 inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full">
+                  Step {index + 1}
+                </div>
+
+                <h3 className="text-[17px] font-bold text-foreground mb-2 leading-snug">
                   {step.title}
                 </h3>
-                
-                <p className="text-muted-foreground leading-relaxed">
+                <p className="text-sm text-muted-foreground leading-relaxed">
                   {step.description}
                 </p>
-
-                {/* Step Number */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
-                  transition={{ 
-                    duration: 0.4, 
-                    delay: 0.6 + index * 0.15 
-                  }}
-                  viewport={{ once: true }}
-                  className="absolute -top-3 -right-3 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-medium"
-                >
-                  {index + 1}
-                </motion.div>
               </div>
             </motion.div>
           ))}
         </div>
+
       </div>
     </section>
   )

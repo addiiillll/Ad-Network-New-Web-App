@@ -247,55 +247,64 @@ export default function AdSpacesPage() {
   const getFormatBadgeColor = (format: AdFormat) => {
     switch (format) {
       case "BANNER":
-        return "bg-blue-100 text-blue-800"
+        return "bg-blue-500/10 text-blue-500"
       case "VIDEO":
-        return "bg-purple-100 text-purple-800"
+        return "bg-purple-500/10 text-purple-500"
       case "NATIVE":
-        return "bg-green-100 text-green-800"
+        return "bg-emerald-500/10 text-emerald-500"
       case "POPUP":
-        return "bg-orange-100 text-orange-800"
+        return "bg-orange-500/10 text-orange-500"
       default:
-        return "bg-gray-100 text-gray-800"
+        return "bg-muted text-muted-foreground"
     }
   }
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-              Ad <span className="text-balance">Spaces</span>
+    <div className="flex-1 space-y-8 p-0">
+      {/* Premium Header Section */}
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
+              Ad <span className="text-brand">Spaces</span>
             </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              Manage your website ad placements and monitor their performance to maximize revenue.
+            <p className="text-xs md:text-sm text-muted-foreground font-medium max-w-lg">
+              Manage your inventory and optimize placements for maximum revenue.
             </p>
           </div>
-          
-          <div className="flex gap-4">
+
+          <div className="flex flex-wrap items-center gap-3">
             <Dialog open={isScanDialogOpen} onOpenChange={(open) => dispatch(setScanDialogOpen(open))}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-medium bg-transparent" disabled={!isVerified}>
-                  <Scan className="mr-2 h-5 w-5" />
+                <Button
+                  variant="outline"
+                  className="h-10 px-4 text-xs font-bold rounded-xl border-border/60 hover:bg-brand/5 hover:text-brand transition-all"
+                  disabled={!isVerified}
+                >
+                  <Scan className="mr-2 h-4 w-4" />
                   Scan Website
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px]">
+              <DialogContent className="sm:max-w-[600px] rounded-3xl">
                 <DialogHeader>
-                  <DialogTitle>Scan Website for Ad Spaces</DialogTitle>
-                  <DialogDescription>
-                    Automatically analyze your website structure and suggest optimal ad placements
+                  <DialogTitle className="text-xl font-bold">Smart Inventory Scan</DialogTitle>
+                  <DialogDescription className="text-sm font-medium">
+                    Analyze your website structure to discover optimal ad placements automatically.
                   </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
+                <div className="space-y-4 py-4">
                   {!scanResults ? (
-                    <div className="text-center py-6">
-                      <Wand2 className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                      <p className="text-muted-foreground mb-4">
-                        We'll analyze your website structure and suggest the best ad placements
+                    <div className="text-center py-10 bg-muted/20 rounded-2xl border border-dashed border-border/60">
+                      <div className="relative mb-6 flex justify-center">
+                        <div className="absolute inset-0 bg-brand/20 blur-2xl rounded-full scale-110 opacity-30" />
+                        <Scan className="h-14 w-14 text-brand relative z-10 opacity-80" />
+                      </div>
+                      <p className="text-muted-foreground mb-6 max-w-xs mx-auto text-xs font-medium">
+                        Our scanner will identify best-performing spots based on IAB standards.
                       </p>
-                      <div className="flex gap-2 justify-center">
+                      <div className="flex gap-3 justify-center">
                         <Button
+                          className="rounded-xl font-bold text-xs h-10 px-5"
                           onClick={() => handleScanWebsite(false)}
                           disabled={isScanning}
                         >
@@ -305,6 +314,7 @@ export default function AdSpacesPage() {
                           onClick={() => handleScanWebsite(true)}
                           disabled={isScanning}
                           variant="outline"
+                          className="rounded-xl font-bold text-xs h-10 px-5 border-border/60"
                         >
                           {isScanning ? "Scanning..." : "Scan & Auto-Create"}
                         </Button>
@@ -368,7 +378,7 @@ export default function AdSpacesPage() {
                   )}
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => {
+                  <Button variant="ghost" className="text-xs font-bold uppercase tracking-widest" onClick={() => {
                     dispatch(setScanDialogOpen(false))
                     dispatch(clearScanResults())
                   }}>
@@ -380,264 +390,337 @@ export default function AdSpacesPage() {
 
             <Dialog open={isCreateAdSpaceDialogOpen} onOpenChange={(open) => dispatch(setCreateAdSpaceDialogOpen(open))}>
               <DialogTrigger asChild>
-                <Button size="lg" className="px-8 py-4 text-lg font-medium" disabled={!isVerified}>
-                  <Plus className="mr-2 h-5 w-5" />
-                  Create Ad Space
+                <Button size="lg" className="h-10 px-5 text-xs font-bold rounded-xl bg-brand hover:shadow-lg hover:shadow-brand/20 transition-all" disabled={!isVerified}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  New Ad Space
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Create New Ad Space</DialogTitle>
-                <DialogDescription>
-                  Add a new ad placement to your website using IAB standard sizes
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-6 py-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="name">Name</Label>
-                  <Input
-                    id="name"
-                    placeholder="e.g., Header Banner"
-                    value={newAdSpace.name}
-                    onChange={(e) => setNewAdSpace({ ...newAdSpace, name: e.target.value })}
-                  />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="format">Format</Label>
-                    <Select
-                      value={newAdSpace.format}
-                      onValueChange={(value) => {
-                        const format = value as AdFormat
-                        setNewAdSpace({ ...newAdSpace, format })
-                        // Reset size selection when format changes
-                        setSelectedAdSize(undefined)
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="BANNER">Banner</SelectItem>
-                        <SelectItem value="VIDEO">Video</SelectItem>
-                        <SelectItem value="NATIVE">Native</SelectItem>
-                        <SelectItem value="POPUP">Popup</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div className="grid gap-2">
-                    <Label htmlFor="placement">Placement</Label>
-                    <Select
-                      value={newAdSpace.placement}
-                      onValueChange={(value) => setNewAdSpace({ ...newAdSpace, placement: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="header">Header</SelectItem>
-                        <SelectItem value="sidebar">Sidebar</SelectItem>
-                        <SelectItem value="content">Content</SelectItem>
-                        <SelectItem value="footer">Footer</SelectItem>
-                        <SelectItem value="mobile">Mobile</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+              <DialogContent className="sm:max-w-[800px] w-[95vw] max-h-[90vh] overflow-y-auto rounded-3xl p-0 border-none bg-transparent shadow-2xl no-scrollbar">
+                <div className="bg-background/95 backdrop-blur-xl border border-border/40 rounded-3xl overflow-hidden flex flex-col h-full">
+                  <DialogHeader className="p-6 md:p-10 pb-6 border-b border-border/20 bg-muted/20">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-1.5">
+                        <DialogTitle className="text-2xl font-bold text-foreground">Create New Ad Space</DialogTitle>
+                        <DialogDescription className="text-sm font-medium text-muted-foreground/80">
+                          Add a precision-targeted ad unit to your property using IAB specifications.
+                        </DialogDescription>
+                      </div>
+                      <div className="h-14 w-14 rounded-2xl bg-brand/10 flex items-center justify-center text-brand">
+                        <Plus className="h-7 w-7" />
+                      </div>
+                    </div>
+                  </DialogHeader>
 
-                <div className="grid gap-2">
-                  <Label>Ad Size (IAB Standard)</Label>
-                  <AdSizeSelector
-                    selectedSize={selectedAdSize}
-                    onSizeSelect={(size) => {
-                      setSelectedAdSize(size)
-                      setNewAdSpace({
-                        ...newAdSpace,
-                        width: size.width,
-                        height: size.height,
-                        sizeType: size.name as AdSizeType,
-                        category: size.category as AdCategory,
-                        isResponsive: size.width === 0 && size.height === 0
-                      })
-                    }}
-                    placement={newAdSpace.placement as any}
-                  />
+                  <div className="p-6 md:p-10 space-y-8 flex-1">
+                    <div className="grid gap-8">
+                      <div className="grid gap-3">
+                        <Label htmlFor="name" className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest ml-1">Name</Label>
+                        <Input
+                          id="name"
+                          placeholder="e.g., Global Header Leaderboard"
+                          className="h-12 rounded-xl border-border/60 bg-background/50 focus:ring-brand/30 transition-all font-bold"
+                          value={newAdSpace.name}
+                          onChange={(e) => setNewAdSpace({ ...newAdSpace, name: e.target.value })}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-6">
+                        <div className="grid gap-3">
+                          <Label htmlFor="format" className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest ml-1">Format</Label>
+                          <Select
+                            value={newAdSpace.format}
+                            onValueChange={(value) => {
+                              const format = value as AdFormat
+                              setNewAdSpace({ ...newAdSpace, format })
+                              setSelectedAdSize(undefined)
+                            }}
+                          >
+                            <SelectTrigger className="h-12 rounded-xl border-border/60 bg-background/50 font-bold">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl border-border/40">
+                              <SelectItem value="BANNER">Standard Banner</SelectItem>
+                              <SelectItem value="VIDEO">Video Stream</SelectItem>
+                              <SelectItem value="NATIVE">Native Integration</SelectItem>
+                              <SelectItem value="POPUP">Direct Interaction</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="grid gap-3">
+                          <Label htmlFor="placement" className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest ml-1">Placement</Label>
+                          <Select
+                            value={newAdSpace.placement}
+                            onValueChange={(value) => setNewAdSpace({ ...newAdSpace, placement: value })}
+                          >
+                            <SelectTrigger className="h-12 rounded-xl border-border/60 bg-background/50 font-bold">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl border-border/40">
+                              <SelectItem value="header">Global Header</SelectItem>
+                              <SelectItem value="sidebar">Sidebar Column</SelectItem>
+                              <SelectItem value="content">In-Content Feed</SelectItem>
+                              <SelectItem value="footer">Global Footer</SelectItem>
+                              <SelectItem value="mobile">Mobile Specific</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="grid gap-3">
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Ad Size (IAB Standard)</Label>
+                        <div className="bg-muted/30 p-4 rounded-2xl border border-border/40">
+                          <AdSizeSelector
+                            selectedSize={selectedAdSize}
+                            onSizeSelect={(size) => {
+                              setSelectedAdSize(size)
+                              setNewAdSpace({
+                                ...newAdSpace,
+                                width: size.width,
+                                height: size.height,
+                                sizeType: size.name as AdSizeType,
+                                category: size.category as AdCategory,
+                                isResponsive: size.width === 0 && size.height === 0
+                              })
+                            }}
+                            placement={newAdSpace.placement as any}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-3">
+                        <Label htmlFor="position" className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Position Description</Label>
+                        <Input
+                          id="position"
+                          placeholder="e.g., above navigation, below second paragraph"
+                          className="h-12 rounded-xl border-border/60 bg-background/50 focus:ring-brand/30 transition-all font-medium"
+                          value={newAdSpace.position}
+                          onChange={(e) => setNewAdSpace({ ...newAdSpace, position: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <DialogFooter className="p-6 md:p-10 pt-0 bg-muted/10 border-t border-border/10">
+                    <div className="flex w-full gap-4">
+                      <Button
+                        variant="ghost"
+                        className="flex-1 h-12 rounded-xl font-bold text-muted-foreground"
+                        onClick={() => dispatch(setCreateAdSpaceDialogOpen(false))}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        className="flex-3 h-12 px-8 rounded-xl font-black uppercase text-[11px] tracking-widest bg-brand shadow-lg shadow-brand/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                        onClick={handleCreateAdSpace}
+                      >
+                        Create Ad Space
+                      </Button>
+                    </div>
+                  </DialogFooter>
                 </div>
-                
-                <div className="grid gap-2">
-                  <Label htmlFor="position">Position Description</Label>
-                  <Input
-                    id="position"
-                    placeholder="e.g., top of homepage, right sidebar"
-                    value={newAdSpace.position}
-                    onChange={(e) => setNewAdSpace({ ...newAdSpace, position: e.target.value })}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="submit" onClick={handleCreateAdSpace}>
-                  Create Ad Space
-                </Button>
-              </DialogFooter>
               </DialogContent>
             </Dialog>
           </div>
         </div>
 
-        {/* Domain Verification */}
-        {!isVerified && (
-          <DomainVerification />
-        )}
+        {/* Global Stats Grid (Unified Style) */}
+        <div className="grid gap-4 md:gap-6 grid-cols-2 md:grid-cols-4">
+          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
+              <Globe className="h-12 w-12" />
+            </div>
+            <div className="flex flex-col gap-1.5 relative z-10">
+              <span className="text-[10px] md:text-[11px] font-black uppercase text-muted-foreground tracking-widest">Total Ad Spaces</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl md:text-2xl font-bold text-foreground">{adSpaces.length}</span>
+                <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">Active</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground font-medium truncate">Total placements</p>
+            </div>
+          </Card>
 
-        {/* Ad Spaces Table */}
-        <Card className="border-border/50">
-          <CardHeader className="pb-6">
-            <CardTitle className="text-2xl font-light text-foreground">Your Ad Spaces</CardTitle>
-            <CardDescription className="text-lg text-muted-foreground leading-relaxed">
-              Manage and monitor all your ad placements
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Format</TableHead>
-                  <TableHead>Size</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Impressions</TableHead>
-                  <TableHead>Clicks</TableHead>
-                  <TableHead>CTR</TableHead>
-                  <TableHead>Earnings</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {adSpaces.map((adSpace: any) => (
-                  <TableRow key={adSpace.id}>
-                    <TableCell className="font-medium">{adSpace.name}</TableCell>
-                    <TableCell>
-                      <Badge className={getFormatBadgeColor(adSpace.format)}>
-                        {adSpace.format}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-medium">
-                          {adSpace.width > 0 ? `${adSpace.width} × ${adSpace.height}` : 'Responsive'}
-                        </span>
-                        {adSpace.sizeType && (
-                          <Badge variant="outline" className="text-xs mt-1 w-fit">
-                            {adSpace.sizeType.replace('_', ' ')}
-                          </Badge>
+          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
+              <Eye className="h-12 w-12" />
+            </div>
+            <div className="flex flex-col gap-1.5 relative z-10">
+              <span className="text-[10px] md:text-[11px] font-black uppercase text-muted-foreground tracking-widest">Total Impressions</span>
+              <span className="text-xl md:text-2xl font-bold text-foreground">
+                {formatNumber(adSpaces.reduce((sum: number, space: any) => sum + (space.impressions || 0), 0))}
+              </span>
+              <p className="text-[10px] text-muted-foreground font-medium truncate">Across all ad spaces</p>
+            </div>
+          </Card>
+
+          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
+              <MousePointer className="h-12 w-12" />
+            </div>
+            <div className="flex flex-col gap-1.5 relative z-10">
+              <span className="text-[10px] md:text-[11px] font-black uppercase text-muted-foreground tracking-widest">Clicks</span>
+              <span className="text-xl md:text-2xl font-bold text-foreground">
+                {formatNumber(adSpaces.reduce((sum: number, space: any) => sum + (space.clicks || 0), 0))}
+              </span>
+              <p className="text-[10px] text-muted-foreground font-medium truncate">Across all units</p>
+            </div>
+          </Card>
+
+          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative col-span-2 md:col-span-1 border-brand/20 bg-brand/5">
+            <div className="absolute top-0 right-0 p-3 opacity-[0.1] text-brand">
+              <DollarSign className="h-12 w-12" />
+            </div>
+            <div className="flex flex-col gap-1.5 relative z-10">
+              <span className="text-[10px] md:text-[11px] font-bold uppercase text-brand tracking-widest">Total Earnings</span>
+              <span className="text-xl md:text-2xl font-bold text-foreground">
+                {formatCurrency(adSpaces.reduce((sum: number, space: any) => sum + (space.earnings || 0), 0))}
+              </span>
+              <p className="text-[10px] text-brand/60 font-medium truncate">From all ad spaces</p>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Domain Verification */}
+      {!isVerified && (
+        <DomainVerification />
+      )}
+
+      {/* Ad Spaces List - High Fidelity Redesign */}
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-foreground tracking-tight">Your Ad Spaces</h2>
+          <div className="text-[10px] font-black uppercase text-muted-foreground tracking-widest bg-muted/30 px-3 py-1 rounded-full border border-border/40">
+            {adSpaces.length} Slots managed
+          </div>
+        </div>
+
+        {adSpaces.length > 0 ? (
+          <div className="grid gap-4 md:gap-5">
+            {adSpaces.map((adSpace: any) => (
+              <Card
+                key={adSpace.id}
+                className="overflow-hidden border-border/40 bg-background/40 backdrop-blur-sm rounded-2xl transition-all hover:border-brand/30 hover:shadow-xl hover:shadow-brand/5 group"
+              >
+                <div className="p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div className="flex items-start gap-5">
+                    <div className="h-12 w-12 md:h-14 md:w-14 rounded-2xl border border-border/40 bg-background flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+                      {adSpace.format === 'VIDEO' ? <Eye className="h-6 w-6 text-brand" /> : <Scan className="h-6 w-6 text-brand" />}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-base md:text-lg text-foreground tracking-tight">{adSpace.name}</h3>
+                        <Badge className={`${getFormatBadgeColor(adSpace.format)} border-none text-[9px] uppercase font-black px-2 py-0.5`}>
+                          {adSpace.format}
+                        </Badge>
+                        {adSpace.isActive && (
+                          <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_var(--emerald-500)]" />
                         )}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] md:text-xs text-muted-foreground font-medium uppercase tracking-tight">
+                        <span className="flex items-center gap-1.5">
+                          <Copy className="h-3 w-3" />
+                          {adSpace.width > 0 ? `${adSpace.width}×${adSpace.height}` : 'Responsive'}
+                        </span>
+                        <span className="h-1 w-1 rounded-full bg-border" />
+                        <span className="flex items-center gap-1.5 capitalize">
+                          <Settings className="h-3 w-3" />
+                          {adSpace.placement}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 flex-1 md:max-w-xl">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase text-muted-foreground/60 tracking-widest">Impressions</span>
+                      <span className="text-sm md:text-base font-bold text-foreground">{formatNumber(adSpace.impressions)}</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase text-muted-foreground/60 tracking-widest">CTR</span>
+                      <span className="text-sm md:text-base font-bold text-foreground">{(adSpace.ctr || 0).toFixed(2)}%</span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase text-muted-foreground/60 tracking-widest">Status</span>
+                      <div className="flex items-center gap-2 mt-0.5">
                         <Switch
                           checked={adSpace.isActive}
                           onCheckedChange={(checked) => toggleAdSpaceStatus(adSpace.id, checked)}
+                          className="scale-90 data-[state=checked]:bg-brand"
                         />
-                        <span className="text-sm">
-                          {adSpace.isActive ? "Active" : "Inactive"}
+                        <span className={`text-[10px] font-black uppercase tracking-tighter ${adSpace.isActive ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+                          {adSpace.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </div>
-                    </TableCell>
-                    <TableCell>{formatNumber(adSpace.impressions)}</TableCell>
-                    <TableCell>{formatNumber(adSpace.clicks)}</TableCell>
-                    <TableCell>{(adSpace.ctr || 0).toFixed(2)}%</TableCell>
-                    <TableCell>{formatCurrency(adSpace.earnings || 0)}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={() => setSelectedAdSpaceForIntegration(adSpace)}
-                          title="Show integration guide"
-                        >
-                          <Code className="h-4 w-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" title="Edit">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" title="Delete">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                    </div>
+                    <div className="flex flex-col gap-1 bg-brand/[0.03] p-2 rounded-xl border border-brand/10">
+                      <span className="text-[10px] font-black uppercase text-brand/70 tracking-widest">Earnings</span>
+                      <span className="text-sm md:text-base font-black text-brand">{formatCurrency(adSpace.earnings || 0)}</span>
+                    </div>
+                  </div>
 
-        {/* Performance Summary */}
-        <div className="grid gap-8 md:grid-cols-3">
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Total Ad Spaces</CardTitle>
-              <Globe className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{adSpaces.length}</div>
-              <p className="text-muted-foreground">
-                {adSpaces.filter((space: any) => space.isActive).length} active
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Total Impressions</CardTitle>
-              <Eye className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">
-                {formatNumber(adSpaces.reduce((sum: number, space: any) => sum + (space.impressions || 0), 0))}
-              </div>
-              <p className="text-muted-foreground">
-                Across all ad spaces
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Total Earnings</CardTitle>
-              <DollarSign className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">
-                {formatCurrency(adSpaces.reduce((sum: number, space: any) => sum + (space.earnings || 0), 0))}
-              </div>
-              <p className="text-muted-foreground">
-                From all ad spaces
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Integration Guide Dialog */}
-        {apiKey && adSpaces.length > 0 && (
-          <div className="mt-6">
-            <IntegrationGuide 
-              adSpaces={adSpaces.map(space => ({
-                id: space.id,
-                name: space.name,
-                format: space.format,
-                width: space.width,
-                height: space.height,
-                position: space.position,
-                sizeType: space.sizeType
-              }))}
-              apiKey={apiKey}
-            />
+                  <div className="flex items-center gap-2 border-t md:border-t-0 md:border-l border-border/40 pt-4 md:pt-0 md:pl-6">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 rounded-xl hover:bg-brand/10 hover:text-brand transition-colors"
+                      onClick={() => setSelectedAdSpaceForIntegration(adSpace)}
+                      title="Show integration guide"
+                    >
+                      <Code className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-muted transition-colors" title="Edit">
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-destructive/10 hover:text-destructive transition-colors" title="Delete">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="py-20 flex flex-col items-center justify-center text-center bg-muted/10 rounded-3xl border border-dashed border-border/50">
+            <div className="relative mb-8">
+              <div className="absolute inset-0 bg-brand/30 blur-3xl rounded-full scale-150 opacity-20" />
+              <img
+                src="/dashboard_empty_state_illustration_1773046654383.png"
+                alt="No Ad Spaces"
+                className="h-40 md:h-52 w-auto object-contain relative z-10 brightness-[1.05]"
+              />
+            </div>
+            <h3 className="text-xl font-bold text-foreground">No Inventory Found</h3>
+            <p className="text-sm text-muted-foreground max-w-sm mt-2 font-medium">
+              Ready to start earning? Create your first ad space or scan your website to get started.
+            </p>
+            <Button
+              className="mt-8 rounded-xl font-bold uppercase text-[10px] tracking-widest px-8"
+              onClick={() => dispatch(setCreateAdSpaceDialogOpen(true))}
+            >
+              Initialize First Unit
+            </Button>
           </div>
         )}
+      </div>
+
+      {/* Integration Guide Dialog */}
+      {apiKey && adSpaces.length > 0 && (
+        <div className="mt-6">
+          <IntegrationGuide
+            adSpaces={adSpaces.map(space => ({
+              id: space.id,
+              name: space.name,
+              format: space.format,
+              width: space.width,
+              height: space.height,
+              position: space.position,
+              sizeType: space.sizeType
+            }))}
+            apiKey={apiKey}
+          />
+        </div>
+      )}
     </div>
   )
 }
