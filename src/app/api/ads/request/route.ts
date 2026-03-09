@@ -10,7 +10,7 @@ import { FrequencyManager } from "@/lib/frequency/frequency-manager"
 import { verifySignature } from "@/lib/api-security"
 
 const adRequestSchema = z.object({
-  adSpaceId: z.string().min(1, "Ad space ID is required"),
+  adSpaceId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid ad space ID format"),
   apiKey: z.string().min(1, "API key is required"),
   format: z.enum(["BANNER", "VIDEO", "NATIVE", "POPUP"]),
   width: z.number().min(1, "Width must be positive"),
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
         console.log(`🚫 Frequency cap exceeded: ${frequencyCheck.reason}`)
 
         // Try to get a fallback ad or return no ad
-        const fallbackAd = await getFallbackAd(validatedData.adSpaceId)
+        const fallbackAd = await getFallbackAd(bidRequest)
         if (fallbackAd) {
           return NextResponse.json({
             success: true,

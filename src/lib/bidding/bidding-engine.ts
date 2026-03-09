@@ -77,7 +77,7 @@ export class BiddingEngine {
   async processBidRequest(request: BidRequest): Promise<BidResponse> {
     try {
       console.log("🔍 Processing bid request:", request)
-      
+
       // 1. Validate request
       if (!this.validateBidRequest(request)) {
         console.log("❌ Bid request validation failed")
@@ -121,6 +121,17 @@ export class BiddingEngine {
 
       // 4. Score and rank campaigns
       const rankedBids = await this.scoreAndRankCampaigns(eligibleCampaigns, request)
+
+      if (rankedBids.length === 0) {
+        console.log("❌ No campaigns passed the ranking phase (e.g., due to budget constraints or missing suitable ads)")
+        return {
+          success: false,
+          bidAmount: 0,
+          pricingModel: "CPC",
+          trackingUrls: { impression: "", click: "" },
+          error: "No campaigns passed ranking"
+        }
+      }
 
       // 5. Select winning bid
       const winningBid = rankedBids[0]
@@ -230,7 +241,7 @@ export class BiddingEngine {
       'localhost',
       '127.0.0.1'
     ]
-    
+
     try {
       const referrerDomain = new URL(referrer).hostname
       if (allowedDomains.some(domain => referrerDomain.includes(domain))) {
@@ -240,7 +251,7 @@ export class BiddingEngine {
       // Invalid URL, treat as suspicious
       return true
     }
-    
+
     const suspiciousPatterns = [
       /test/i, /staging/i, /dev/i
     ]
@@ -323,7 +334,7 @@ export class BiddingEngine {
 
       for (const campaign of campaigns) {
         console.log(`🔍 Evaluating campaign: ${campaign.name} (${campaign.id})`)
-        
+
         // Check if campaign has suitable ads
         if (campaign.ads.length === 0) {
           console.log(`❌ Campaign ${campaign.name} has no suitable ads`)
@@ -359,7 +370,7 @@ export class BiddingEngine {
         // Check targeting match (legacy regions/categories)
         const legacyTargetingMatch = this.calculateLegacyTargetingMatch(campaign, request)
         console.log(`🎯 Campaign ${campaign.name} legacy targeting match: ${legacyTargetingMatch}`)
-        
+
         // Check geographic targeting
         const geoContext: GeographicContext = {
           countryId: request.countryId,
@@ -369,7 +380,7 @@ export class BiddingEngine {
           ipAddress: request.ipAddress,
           userAgent: request.userAgent
         }
-        
+
         const geoMatch = await this.geographicMatcher.matchCampaignToLocation({
           geoTargetingType: campaign.geoTargetingType || 'GLOBAL',
           targetCountries: campaign.targetCountries || [],
@@ -377,18 +388,18 @@ export class BiddingEngine {
           targetCities: campaign.targetCities || [],
           targetPincodes: campaign.targetPincodes || []
         }, geoContext)
-        
+
         console.log(`🌍 Campaign ${campaign.name} geographic match:`, geoMatch)
-        
+
         if (!geoMatch.matches) {
           console.log(`❌ Campaign ${campaign.name} geographic targeting failed: ${geoMatch.reason}`)
           continue
         }
-        
+
         // Combined targeting score
         const combinedTargetingMatch = (legacyTargetingMatch + geoMatch.score) / 2
         console.log(`🎯 Campaign ${campaign.name} combined targeting match: ${combinedTargetingMatch}`)
-        
+
         if (combinedTargetingMatch <= 0.3) {
           console.log(`❌ Campaign ${campaign.name} combined targeting match too low`)
           continue
@@ -434,14 +445,14 @@ export class BiddingEngine {
       const legacyTargetingMatch = this.calculateLegacyTargetingMatch(campaign, request)
       const geoTargetingMatch = campaign.geoMatchScore || 0.5 // Use cached geo match score
       const combinedTargetingMatch = (legacyTargetingMatch + geoTargetingMatch) / 2
-      
+
       // 2. Get performance score from cache or calculate
       const performanceScore = this.getPerformanceScore(campaign.id)
-      
+
       // 3. Check budget availability
       const budgetAvailable = campaign.budget - campaign.spent
       const dailyBudgetAvailable = campaign.dailyBudget - (campaign.spent * 0.1) // Mock daily spent
-      
+
       if (budgetAvailable <= 0 || dailyBudgetAvailable <= 0) {
         continue // Skip campaigns without budget
       }
@@ -456,7 +467,7 @@ export class BiddingEngine {
       )
 
       // 5. Find suitable ad
-      const suitableAd = campaign.ads.find((ad: any) => 
+      const suitableAd = campaign.ads.find((ad: any) =>
         ad.format === request.format &&
         ad.width === request.width &&
         ad.height === request.height
@@ -485,15 +496,15 @@ export class BiddingEngine {
     let factors = 0
 
     // Region matching
-    if (campaign.targetRegions.includes(request.publisherRegion) || 
-        campaign.targetRegions.includes("Global")) {
+    if (campaign.targetRegions.includes(request.publisherRegion) ||
+      campaign.targetRegions.includes("Global")) {
       score += 1
     }
     factors++
 
     // Category matching - ObjectId comparison
-    if (campaign.targetCategories.some((categoryId: string) => 
-        this.matchesPublisherCategory(categoryId, request.publisherCategoryId))) {
+    if (campaign.targetCategories.some((categoryId: string) =>
+      this.matchesPublisherCategory(categoryId, request.publisherCategoryId))) {
       score += 1
     }
     factors++
@@ -540,7 +551,7 @@ export class BiddingEngine {
 
     // Normalize bid amount (assuming max bid is $5)
     const normalizedBid = Math.min(bidAmount / 5, 1)
-    
+
     // Normalize budget (assuming max budget is $10000)
     const normalizedBudget = Math.min(budgetAvailable / 10000, 1)
 
