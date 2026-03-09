@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     let finalVerificationToken = verificationToken
     let finalInsightsToken = insightsToken
     let finalScriptPath = scriptPath
-    
+
     if (existingVerification && existingVerification.domain === cleanDomain) {
       // Keep existing tokens for same domain
       domainVerification = existingVerification
@@ -120,10 +120,10 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("Domain verification setup error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: "Invalid request data", errors: error.errors },
+        { message: "Invalid request data", errors: error.issues },
         { status: 400 }
       )
     }
@@ -216,14 +216,14 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({
         success: true,
         isVerified,
-        message: isVerified 
+        message: isVerified
           ? "Domain verified successfully! You can now create ad spaces."
           : "Verification failed. Please ensure the meta tag is correctly placed in your website's <head> section.",
         domain,
       })
     } catch (fetchError) {
       console.error("Domain fetch error:", fetchError)
-      
+
       // Update last checked time even if verification failed
       await prisma.domainVerification.update({
         where: { publisherId: publisherProfile.id },

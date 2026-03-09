@@ -246,10 +246,10 @@ export async function PUT(
     })
   } catch (error) {
     console.error("Campaign update error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: "Invalid request data", errors: error.errors },
+        { message: "Invalid request data", errors: error.issues },
         { status: 400 }
       )
     }

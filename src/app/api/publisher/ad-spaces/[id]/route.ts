@@ -198,10 +198,10 @@ export async function PUT(
     })
   } catch (error) {
     console.error("Ad space update error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { message: "Invalid request data", errors: error.errors },
+        { message: "Invalid request data", errors: error.issues },
         { status: 400 }
       )
     }
@@ -268,9 +268,9 @@ export async function DELETE(
     const activePlacements = adSpace.adPlacements.filter(p => p.isActive)
     if (activePlacements.length > 0) {
       return NextResponse.json(
-        { 
+        {
           message: "Cannot delete ad space with active placements",
-          activePlacements: activePlacements.length 
+          activePlacements: activePlacements.length
         },
         { status: 400 }
       )

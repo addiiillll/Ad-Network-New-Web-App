@@ -77,9 +77,9 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("Domain verification error:", error)
-    
+
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ message: error.errors[0].message }, { status: 400 })
+      return NextResponse.json({ message: error.issues[0].message }, { status: 400 })
     }
 
     return NextResponse.json({ message: "Internal server error" }, { status: 500 })

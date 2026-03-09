@@ -10,6 +10,8 @@ import { usePathname } from "next/navigation"
 export function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const isDashboardRoute = pathname?.startsWith('/dashboard')
+  const isAuthRoute = pathname?.startsWith('/auth')
+  const isOnboardingRoute = pathname?.startsWith('/onboarding')
 
   return (
     <ReduxProvider>
@@ -20,7 +22,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           enableSystem
           disableTransitionOnChange
         >
-          {!isDashboardRoute && <Header />}
+          {!isDashboardRoute && !isAuthRoute && !isOnboardingRoute && <Header />}
           {children}
           <Toaster />
         </ThemeProvider>

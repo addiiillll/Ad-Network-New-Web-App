@@ -15,7 +15,7 @@ export async function PATCH(
   try {
     const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user) {
       return NextResponse.json(
         { error: "Unauthorized" },
@@ -126,10 +126,10 @@ export async function PATCH(
 
   } catch (error) {
     console.error("Campaign status update error:", error)
-    
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request data", details: error.errors },
+        { error: "Invalid request data", details: error.issues },
         { status: 400 }
       )
     }
@@ -206,7 +206,7 @@ export async function GET(
   try {
     const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user) {
       return NextResponse.json(
         { error: "Unauthorized" },

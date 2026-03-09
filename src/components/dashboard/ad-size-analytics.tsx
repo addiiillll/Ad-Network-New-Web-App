@@ -4,23 +4,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   PieChart,
   Pie,
   Cell
 } from "recharts"
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  Eye, 
-  MousePointer, 
+import {
+  TrendingUp,
+  TrendingDown,
+  Eye,
+  MousePointer,
   DollarSign,
   Monitor,
   Smartphone,
@@ -74,7 +74,7 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
     const actualCTR = item.ctr
     const expectedCTR = expectedPerformance.ctr
     const performance = actualCTR / expectedCTR
-    
+
     return {
       ...item,
       performanceScore: performance,
@@ -230,15 +230,15 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
               <ResponsiveContainer width="100%" height={400}>
                 <BarChart data={topPerformers}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis 
-                    dataKey="sizeName" 
+                  <XAxis
+                    dataKey="sizeName"
                     angle={-45}
                     textAnchor="end"
                     height={100}
                   />
                   <YAxis />
-                  <Tooltip 
-                    formatter={(value: number) => [formatCurrency(value), 'Revenue']}
+                  <Tooltip
+                    formatter={(value: any) => [formatCurrency(Number(value)), 'Revenue']}
                   />
                   <Bar dataKey="revenue" fill="#8884d8" />
                 </BarChart>

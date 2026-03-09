@@ -24,6 +24,7 @@ import {
   Pause,
   BarChart3
 } from "lucide-react"
+import { motion } from "framer-motion"
 import { toast } from "sonner"
 import { AdvertiserStats, Campaign } from "@/lib/types"
 import { VerificationStatus } from "@/components/VerificationStatus"
@@ -108,271 +109,251 @@ export default function AdvertiserDashboardPage() {
   }
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
-        {/* Location Prompt */}
-        <DashboardLocationPrompt />
-        
-        {/* Welcome Section */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-              Campaign <span className="text-balance">Overview</span>
-            </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              Monitor your advertising performance and maximize your campaign ROI.
+    <div className="flex-1 space-y-8 p-0">
+      <DashboardLocationPrompt />
+
+      {/* ── Header Section ────────────────────────────────────────── */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col gap-6"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Campaign Hub</h1>
+              <div className="h-5 w-px bg-border/60 hidden sm:block" />
+              <p className="text-xs font-bold text-brand uppercase tracking-[0.2em] hidden sm:block">Overview</p>
+            </div>
+            <p className="text-muted-foreground text-xs md:text-sm font-medium border-none">
+              Welcome back, <span className="text-foreground">{session?.user?.name?.split(' ')[0] || 'Advertiser'}</span>. Monitoring {stats.activeCampaigns} active marketing directives.
             </p>
           </div>
-          <div className="flex items-center space-x-2">
-            <Calendar className="h-5 w-5 text-muted-foreground" />
-            <span className="text-base text-muted-foreground">
-              {new Date().toLocaleDateString("en-US", { 
-                weekday: "long", 
-                year: "numeric", 
-                month: "long", 
-                day: "numeric" 
-              })}
-            </span>
+
+          <div className="flex flex-wrap items-center gap-3 bg-muted/20 p-1.5 rounded-2xl border border-border/40 backdrop-blur-sm w-fit">
+            <div className="flex items-center gap-2 px-3 py-1.5">
+              <Calendar className="h-3.5 w-3.5 text-brand" />
+              <span className="text-xs sm:text-sm font-semibold text-foreground">
+                {new Date().toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric"
+                })}
+              </span>
+            </div>
+
+            <Button
+              variant="ghost" size="icon"
+              className="h-9 w-9 md:h-10 md:w-10 rounded-xl hover:bg-brand/5 hover:text-brand transition-all border-none"
+              onClick={fetchDashboardData}
+            >
+              <TrendingUp className={`h-4 w-4 md:h-4.5 md:w-4.5 ${isLoading ? "animate-pulse" : ""}`} />
+            </Button>
           </div>
         </div>
+      </motion.div>
 
-        {/* Verification Status */}
-        <VerificationStatus 
-          adminVerified={stats.adminVerified}
-          adminVerifiedAt={stats.adminVerifiedAt}
-          adminNotes={stats.adminNotes}
-          type="advertiser"
-        />
+      {/* ── Verification Status ────────────────────────────────────── */}
+      <VerificationStatus
+        adminVerified={stats.adminVerified}
+        adminVerifiedAt={stats.adminVerifiedAt}
+        adminNotes={stats.adminNotes}
+        type="advertiser"
+      />
 
-        {/* Stats Cards */}
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Total Spent</CardTitle>
-              <DollarSign className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(stats.totalSpent)}</div>
-              <p className="text-muted-foreground">
-                Today: {formatCurrency(stats.todaySpent)}
-              </p>
-            </CardContent>
-          </Card>
+      {/* ── Premium Stats Grid ──────────────────────────────────────── */}
+      <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: "Total Investment", value: formatCurrency(stats.totalSpent), sub: `Today: ${formatCurrency(stats.todaySpent)}`, icon: DollarSign, trend: "+12.2%" },
+          { label: "Market Reach", value: formatNumber(stats.totalImpressions), sub: `Today: ${formatNumber(stats.todayImpressions)}`, icon: Eye, trend: "+8.5%" },
+          { label: "Engagement", value: formatNumber(stats.totalClicks), sub: `Today: ${formatNumber(stats.todayClicks)}`, icon: MousePointer, trend: "+14.8%" },
+          { label: "Effective CTR", value: `${stats.ctr}%`, sub: "Click-through rate", icon: Target, trend: "+5.1%" },
+        ].map((item, i) => (
+          <motion.div
+            key={item.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 + (i * 0.05) }}
+            className="group relative"
+          >
+            <Card className="h-full border-border/40 bg-card/40 backdrop-blur-md rounded-2xl p-5 md:p-6 transition-all duration-300 hover:border-brand/40 hover:shadow-2xl hover:shadow-brand/5">
+              <div className="absolute top-5 right-5 h-9 w-9 md:h-10 md:w-10 rounded-xl bg-brand/5 border border-brand/10 flex items-center justify-center text-brand group-hover:bg-brand group-hover:text-white group-hover:scale-110 transition-all duration-300">
+                <item.icon className="h-4.5 w-4.5 md:h-5 md:w-5" />
+              </div>
 
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Impressions</CardTitle>
-              <Eye className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(stats.totalImpressions)}</div>
-              <p className="text-muted-foreground">
-                Today: {formatNumber(stats.todayImpressions)}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Clicks</CardTitle>
-              <MousePointer className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(stats.totalClicks)}</div>
-              <p className="text-muted-foreground">
-                Today: {formatNumber(stats.todayClicks)}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">CTR</CardTitle>
-              <TrendingUp className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{stats.ctr}%</div>
-              <p className="text-muted-foreground">
-                Click-through rate
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Quick Actions & Status */}
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-xl font-medium text-foreground">
-                <Megaphone className="h-6 w-6" />
-                Active Campaigns
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-4">{stats.activeCampaigns}</div>
-              <p className="text-muted-foreground mb-6 leading-relaxed">Currently running</p>
-              <Link href="/dashboard/advertiser/campaigns">
-                <Button size="lg" className="w-full px-8 py-4 text-lg font-medium">
-                  Manage Campaigns
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-xl font-medium text-foreground">
-                <DollarSign className="h-6 w-6" />
-                Remaining Budget
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-4">{formatCurrency(stats.remainingBudget)}</div>
-              <p className="text-muted-foreground mb-6 leading-relaxed">Available to spend</p>
-              <Link href="/dashboard/advertiser/billing">
-                <Button variant="outline" size="lg" className="w-full px-8 py-4 text-lg font-medium bg-transparent">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Funds
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl font-medium text-foreground">Performance</CardTitle>
-            </CardHeader>
-            <CardContent>
               <div className="space-y-4">
-                <div className="flex justify-between text-base">
-                  <span className="text-foreground">Budget Utilization</span>
-                  <span className="text-foreground font-medium">63%</span>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/70">{item.label}</p>
+                  <div className="flex items-baseline gap-2">
+                    <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">{item.value}</h3>
+                    <span className="text-[9px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
+                      {item.trend}
+                    </span>
+                  </div>
                 </div>
-                <Progress value={63} className="h-3" />
-                <p className="text-muted-foreground leading-relaxed">
-                  {formatCurrency(stats.totalSpent)} of {formatCurrency(stats.totalSpent + stats.remainingBudget)} total budget
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
-        {/* Recent Campaigns */}
-        <Card className="border-border/50">
-          <CardHeader className="pb-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-2xl font-light text-foreground">Recent Campaigns</CardTitle>
-                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
-                  Your latest advertising campaigns and their performance
-                </CardDescription>
+                <div className="pt-3 border-t border-border/30">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-muted-foreground">{item.sub}</p>
+                    <div className="flex h-1 w-10 md:w-12 rounded-full bg-muted/40 overflow-hidden">
+                      <div className="h-full bg-brand rounded-full w-2/3" />
+                    </div>
+                  </div>
+                </div>
               </div>
-              <Link href="/dashboard/advertiser/campaigns/create">
-                <Button size="lg" className="px-8 py-4 text-lg font-medium">
-                  <PlusCircle className="mr-2 h-5 w-5" />
-                  Create Campaign
-                </Button>
-              </Link>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* ── Content Sections ────────────────────────────────────────── */}
+      <div className="grid gap-6 md:gap-8 lg:grid-cols-12 items-start">
+
+        {/* Recent Campaigns List */}
+        <Card className="lg:col-span-8 border-border/40 bg-card/30 backdrop-blur-sm rounded-3xl overflow-hidden shadow-sm">
+          <div className="flex items-center justify-between p-5 md:p-7 border-b border-border/40 bg-muted/20">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-brand/10 flex items-center justify-center text-brand">
+                <Megaphone className="h-4.5 w-4.5 fill-brand" />
+              </div>
+              <div>
+                <h2 className="text-base md:text-lg font-bold text-foreground leading-tight">Active Campaigns</h2>
+                <p className="text-[10px] md:text-xs text-muted-foreground font-medium">Real-time performance across {stats.activeCampaigns} initiatives</p>
+              </div>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              {recentCampaigns.length > 0 ? (
-                recentCampaigns.map((campaign) => (
-                  <div key={campaign.id} className="flex items-center justify-between py-4 border-b border-border/30 last:border-0">
-                    <div className="flex items-center space-x-4">
+            <Link href="/dashboard/advertiser/campaigns/create">
+              <Button size="sm" className="h-9 px-4 rounded-xl bg-brand font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-brand/20 hover:scale-[1.02] transition-all border-none">
+                <Plus className="mr-2 h-3.5 w-3.5" />
+                New Campaign
+              </Button>
+            </Link>
+          </div>
+
+          <div className="p-0">
+            {recentCampaigns.length > 0 ? (
+              <div className="flex flex-col">
+                {recentCampaigns.map((campaign, idx) => (
+                  <div key={campaign.id}
+                    className={`flex items-center justify-between p-5 md:p-6 transition-all duration-200 hover:bg-muted/30 group ${idx !== recentCampaigns.length - 1 ? "border-b border-border/20" : ""}`}>
+                    <div className="flex items-center gap-4 md:gap-5">
+                      <div className="h-10 w-10 md:h-11 md:w-11 rounded-xl border border-border/40 bg-background flex items-center justify-center shadow-sm group-hover:border-brand/30 transition-colors">
+                        <BarChart3 className="h-4 w-4 text-brand" />
+                      </div>
                       <div>
-                        <h4 className="text-base font-medium text-foreground">{campaign.name}</h4>
-                        <p className="text-muted-foreground">
-                          Budget: {formatCurrency(campaign.budget)} • Spent: {formatCurrency(campaign.spent || 0)}
+                        <div className="flex flex-wrap items-center gap-1.5 md:gap-2 mb-0.5">
+                          <p className="text-xs md:text-sm font-bold text-foreground">{campaign.name}</p>
+                          <div className="h-1 w-1 rounded-full bg-border hidden sm:block" />
+                          <span className="text-[9px] md:text-[10px] font-bold uppercase text-brand/80">{campaign.status}</span>
+                        </div>
+                        <p className="text-[10px] md:text-xs text-muted-foreground font-medium">
+                          Spent: {formatCurrency(campaign.spent || 0)} <span className="mx-1">•</span> Budget: {formatCurrency(campaign.budget)}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-4">
-                      <div className="text-right">
-                        <p className="text-base font-medium text-foreground">{formatNumber(campaign.impressions || 0)} impressions</p>
-                        <p className="text-muted-foreground">{campaign.ctr || 0}% CTR</p>
+                    <div className="flex items-center gap-4">
+                      <div className="hidden md:flex flex-col items-end gap-1">
+                        <span className="text-[10px] font-bold text-foreground">{formatNumber(campaign.impressions || 0)} views</span>
+                        <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-500">
+                          <TrendingUp className="h-2.5 w-2.5" />
+                          {campaign.ctr || 0}% CTR
+                        </div>
                       </div>
-                      {getStatusBadge(campaign.status)}
                       <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`}>
-                        <Button variant="outline" size="lg" className="px-6 py-3 text-base font-medium">
-                          <BarChart3 className="mr-2 h-4 w-4" />
-                          View
+                        <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-brand/10 hover:text-brand transition-all border-none">
+                          <ArrowUpRight className="h-4 w-4" />
                         </Button>
                       </Link>
                     </div>
                   </div>
-                ))
-              ) : (
-                <div className="text-center py-12">
-                  <Megaphone className="h-16 w-16 text-muted-foreground mx-auto mb-6" />
-                  <h3 className="text-2xl font-light text-foreground mb-4">No campaigns yet</h3>
-                  <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
-                    Create your first campaign to start advertising
-                  </p>
-                  <Link href="/dashboard/advertiser/campaigns/create">
-                    <Button size="lg" className="px-8 py-4 text-lg font-medium">
-                      <PlusCircle className="mr-2 h-5 w-5" />
-                      Create Your First Campaign
-                    </Button>
-                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="py-20 flex flex-col items-center justify-center text-center">
+                <div className="h-16 w-16 rounded-2xl bg-muted/20 flex items-center justify-center text-muted-foreground/40 mb-4">
+                  <Megaphone className="h-8 w-8" />
                 </div>
-              )}
-            </div>
-          </CardContent>
+                <p className="font-bold text-foreground text-sm uppercase tracking-widest mb-1">Infrastructure Standby</p>
+                <p className="text-[11px] text-muted-foreground font-medium max-w-[240px]">Initialize your first campaign to begin distributing assets across our premium network.</p>
+              </div>
+            )}
+          </div>
         </Card>
 
-        {/* Performance Insights */}
-        <div className="grid gap-8 md:grid-cols-2">
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="pb-6">
-              <CardTitle className="text-2xl font-light text-foreground">Conversion Metrics</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div className="flex justify-between">
-                  <span className="text-base font-medium text-foreground">Total Conversions</span>
-                  <span className="text-base text-foreground">{stats.conversions}</span>
+        {/* Sidebar Cards */}
+        <div className="lg:col-span-4 space-y-6 md:space-y-8">
+
+          {/* Liquidity/Budget Card */}
+          <Card className="border-border/40 bg-brand/[0.02] rounded-3xl p-6 md:p-7 shadow-sm overflow-hidden relative group">
+            <div className="absolute top-0 right-0 h-32 w-32 md:h-40 md:w-40 bg-brand/10 blur-[60px] md:blur-[80px] rounded-full -mr-16 md:-mr-20 -mt-16 md:-mt-20 group-hover:bg-brand/15 transition-colors" />
+
+            <div className="relative z-10 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Budget Pacing</h2>
+                <DollarSign className="h-3.5 w-3.5 text-brand" />
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-end justify-between leading-none">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-3xl md:text-4xl font-black text-foreground tracking-tighter">{formatCurrency(stats.remainingBudget)}</span>
+                    <span className="text-[10px] font-bold text-brand uppercase tracking-widest">Available liquidity</span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-base font-medium text-foreground">Cost per Conversion</span>
-                  <span className="text-base text-foreground">{formatCurrency(stats.costPerConversion)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-base font-medium text-foreground">Conversion Rate</span>
-                  <span className="text-base text-foreground">{((stats.conversions / stats.totalClicks) * 100).toFixed(2)}%</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[10px] font-semibold text-muted-foreground">
+                    <span>Usage</span>
+                    <span>63%</span>
+                  </div>
+                  <Progress value={63} className="h-1.5 bg-muted/50" />
                 </div>
               </div>
-            </CardContent>
+
+              <Link href="/dashboard/advertiser/billing" className="block">
+                <Button className="w-full h-11 rounded-2xl bg-brand hover:bg-brand-light shadow-lg shadow-brand/20 transition-all border-none font-bold uppercase text-[10px] tracking-widest">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Increase Balance
+                </Button>
+              </Link>
+            </div>
           </Card>
 
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="pb-6">
-              <CardTitle className="text-2xl font-light text-foreground">Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <Link href="/dashboard/advertiser/campaigns/create">
-                  <Button className="w-full justify-start px-6 py-4 text-base font-medium" variant="outline">
-                    <PlusCircle className="mr-3 h-5 w-5" />
-                    Create New Campaign
-                  </Button>
-                </Link>
-                <Link href="/dashboard/advertiser/ads">
-                  <Button className="w-full justify-start px-6 py-4 text-base font-medium" variant="outline">
-                    <Target className="mr-3 h-5 w-5" />
-                    Manage Ads
-                  </Button>
-                </Link>
-                <Link href="/dashboard/advertiser/analytics">
-                  <Button className="w-full justify-start px-6 py-4 text-base font-medium" variant="outline">
-                    <BarChart3 className="mr-3 h-5 w-5" />
-                    View Analytics
-                  </Button>
+          {/* Performance Overview */}
+          <Card className="border-border/40 bg-card/40 backdrop-blur-md rounded-3xl p-6 md:p-7 shadow-sm">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-6 flex items-center gap-2">
+              <Target className="h-4 w-4 text-brand fill-brand" />
+              ROI Insights
+            </h2>
+            <div className="space-y-5">
+              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background/50 border border-border/40">
+                <div className="space-y-0.5">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Conversions</p>
+                  <p className="text-lg font-bold text-foreground">{stats.conversions}</p>
+                </div>
+                <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background/50 border border-border/40">
+                <div className="space-y-0.5">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase">CP-Conversion</p>
+                  <p className="text-lg font-bold text-foreground">{formatCurrency(stats.costPerConversion)}</p>
+                </div>
+                <div className="h-8 w-8 rounded-lg bg-brand/10 flex items-center justify-center text-brand">
+                  <DollarSign className="h-4 w-4" />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <Link href="/dashboard/advertiser/analytics" className="text-[10px] font-bold uppercase tracking-widest text-brand hover:underline flex items-center gap-1.5 transition-all">
+                  Access Deep Analytics
+                  <ArrowUpRight className="h-3 w-3" />
                 </Link>
               </div>
-            </CardContent>
+            </div>
           </Card>
         </div>
+      </div>
     </div>
   )
 }

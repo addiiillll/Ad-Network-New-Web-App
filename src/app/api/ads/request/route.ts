@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       response.headers.set('Access-Control-Allow-Origin', '*')
       return response
     }
-    
+
     // Get client IP and headers
     const headersList = await headers()
     const ipAddress = getClientIP(request)
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       try {
         const referrerDomain = new URL(referrer).hostname
         const publisherDomain = new URL(publisherProfile.websiteUrl).hostname
-        
+
         if (referrerDomain !== publisherDomain) {
           console.warn(`Domain mismatch: ${referrerDomain} vs ${publisherDomain}`)
           // Log but don't block for easier integration
@@ -109,8 +109,8 @@ export async function POST(request: NextRequest) {
 
     // 2. Validate ad space dimensions and format
     if (adSpace.format !== validatedData.format ||
-        adSpace.width !== validatedData.width ||
-        adSpace.height !== validatedData.height) {
+      adSpace.width !== validatedData.width ||
+      adSpace.height !== validatedData.height) {
       const response = NextResponse.json(
         { error: "Ad space dimensions or format mismatch" },
         { status: 400 }
@@ -231,10 +231,10 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("Ad request error:", error)
-    
+
     if (error instanceof z.ZodError) {
       const response = NextResponse.json(
-        { error: "Invalid request parameters", details: error.errors },
+        { error: "Invalid request parameters", details: error.issues },
         { status: 400 }
       )
       response.headers.set('Access-Control-Allow-Origin', '*')
@@ -266,7 +266,7 @@ export async function OPTIONS() {
 export async function GET(request: NextRequest) {
   // Support GET requests for simple ad requests (for testing)
   const { searchParams } = new URL(request.url)
-  
+
   const adSpaceId = searchParams.get("adSpaceId")
   const apiKey = searchParams.get("apiKey")
   const format = searchParams.get("format")
