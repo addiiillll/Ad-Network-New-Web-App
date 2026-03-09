@@ -19,10 +19,10 @@ const adRequestSchema = z.object({
   userAgent: z.string().optional(),
   referrer: z.string().optional(),
   // Geographic context (optional)
-  countryId: z.string().optional(),
-  stateId: z.string().optional(),
-  cityId: z.string().optional(),
-  pincode: z.string().optional(),
+  countryId: z.string().optional().or(z.literal('')),
+  stateId: z.string().optional().or(z.literal('')),
+  cityId: z.string().optional().or(z.literal('')),
+  pincode: z.string().optional().or(z.literal('')),
 })
 
 export async function POST(request: NextRequest) {
