@@ -3,12 +3,15 @@
  * Version: 1.0.0
  */
 
-(function(window) {
+(function (window) {
   'use strict';
 
   const SDK_VERSION = '1.0.0';
-  const API_BASE_URL = 'https://ad-network-new-web-app.vercel.app';
-  
+
+  // Auto-detect API base URL from the script source, fallback to production URL
+  const scriptEl = document.currentScript || document.querySelector('script[src*="adnetwork-sdk.js"]');
+  const API_BASE_URL = scriptEl && scriptEl.src ? new URL(scriptEl.src).origin : 'https://ad-network-new-web-app.vercel.app';
+
   class AdNetworkSDK {
     constructor() {
       this.apiKey = null;
@@ -59,9 +62,9 @@
 
         // Request ad from server
         const adData = await this.requestAd(adConfig);
-        
+
         this.log('Ad request response:', adData);
-        
+
         if (adData.success && adData.ad) {
           this.renderAd(container, adData);
         } else {
@@ -122,10 +125,10 @@
      */
     renderAd(container, adData) {
       const { ad, tracking } = adData;
-      
+
       // Create ad HTML
       let adHtml = '';
-      
+
       if (ad.format === 'BANNER' && ad.imageUrl) {
         adHtml = `
           <div style="width: ${ad.width}px; height: ${ad.height}px; position: relative; overflow: hidden;">
@@ -169,7 +172,7 @@
 
       // Track impression
       this.trackImpression(tracking.impressionUrl);
-      
+
       this.log('Ad rendered successfully');
     }
 
@@ -227,7 +230,7 @@
      */
     trackClick(clickUrl) {
       if (clickUrl) {
-        fetch(clickUrl, { method: 'POST' }).catch(() => {});
+        fetch(clickUrl, { method: 'POST' }).catch(() => { });
         this.log('Click tracked:', clickUrl);
       }
     }
@@ -259,10 +262,10 @@
       window.AdNetwork.init(window.AdNetworkConfig);
     }
   }
-  
+
   // Try immediate init
   tryAutoInit();
-  
+
   // Try on DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', tryAutoInit);
@@ -271,7 +274,7 @@
   }
 
   // Add ready check function
-  window.AdNetwork.whenReady = function(callback) {
+  window.AdNetwork.whenReady = function (callback) {
     if (this.initialized) {
       callback();
     } else {
@@ -280,13 +283,13 @@
   };
 
   // WordPress compatibility - ensure SDK is ready
-  window.AdNetwork.loadAdWhenReady = function(containerId, adConfig) {
+  window.AdNetwork.loadAdWhenReady = function (containerId, adConfig) {
     const attemptLoad = () => {
       // Try to auto-init if config exists but not initialized
       if (!this.initialized && window.AdNetworkConfig) {
         this.init(window.AdNetworkConfig);
       }
-      
+
       if (this.initialized) {
         this.loadAd(containerId, adConfig);
       } else {
@@ -304,28 +307,28 @@
   // Prevent multiple initializations
   let initPromise = null;
   const originalInit = window.AdNetwork.init;
-  window.AdNetwork.init = function(config) {
+  window.AdNetwork.init = function (config) {
     if (initPromise) return initPromise;
     if (this.initialized) return Promise.resolve(true);
-    
+
     initPromise = originalInit.call(this, config);
     return initPromise;
   };
 
   // Add test function for debugging
-  window.AdNetwork.testAd = function() {
+  window.AdNetwork.testAd = function () {
     if (!this.initialized) {
       console.log('SDK not initialized');
       return;
     }
-    
+
     // Create test container
     const testContainer = document.createElement('div');
     testContainer.id = 'test-ad-container';
     testContainer.style.cssText = 'width: 728px; height: 90px; border: 2px solid red; margin: 20px; background: yellow;';
     testContainer.innerHTML = 'Testing ad load...';
     document.body.appendChild(testContainer);
-    
+
     // Load test ad
     this.loadAd('test-ad-container', {
       adSpaceId: '68d8d8f552b33f4f7cea42d8',
