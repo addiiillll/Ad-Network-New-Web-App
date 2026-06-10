@@ -319,6 +319,14 @@ export class BiddingEngine {
               cost: true
             }
           },
+          analytics: {
+            where: {
+              date: today
+            },
+            select: {
+              spend: true
+            }
+          },
           advertiser: {
             select: {
               balance: true,
@@ -342,19 +350,21 @@ export class BiddingEngine {
         }
         console.log(`✅ Campaign ${campaign.name} has ${campaign.ads.length} suitable ads`)
 
+        const minimumCharge = campaign.pricingModel === "CPM" ? campaign.bidAmount / 1000 : campaign.bidAmount
+
         // Check advertiser balance
-        if (campaign.advertiser.balance <= 0) {
+        if (campaign.advertiser.balance < minimumCharge) {
           console.log(`❌ Campaign ${campaign.name} advertiser has no balance`)
           continue
         }
         console.log(`✅ Campaign ${campaign.name} advertiser balance: ${campaign.advertiser.balance}`)
 
         // Calculate daily spending
-        const dailySpent = campaign.adPlacements.reduce((sum: number, placement: any) => sum + placement.cost, 0)
+        const dailySpent = campaign.analytics[0]?.spend || 0
         console.log(`💰 Campaign ${campaign.name} daily spent: ${dailySpent}, daily budget: ${campaign.dailyBudget}`)
 
         // Check daily budget
-        if (campaign.dailyBudget && dailySpent >= campaign.dailyBudget) {
+        if (campaign.dailyBudget && dailySpent + minimumCharge > campaign.dailyBudget) {
           console.log(`❌ Campaign ${campaign.name} daily budget exceeded`)
           continue
         }
@@ -410,6 +420,7 @@ export class BiddingEngine {
         eligibleCampaigns.push({
           ...campaign,
           spent: totalSpent,
+          dailySpent,
           geoMatchScore: geoMatch.score
         })
       }
@@ -425,12 +436,12 @@ export class BiddingEngine {
     try {
       const { prisma } = await import("@/lib/prisma")
 
-      const result = await prisma.adPlacement.aggregate({
+      const result = await prisma.campaignAnalytics.aggregate({
         where: { campaignId },
-        _sum: { cost: true }
+        _sum: { spend: true }
       })
 
-      return result._sum.cost || 0
+      return result._sum.spend || 0
     } catch (error) {
       console.error("Error calculating total spent:", error)
       return 0
@@ -451,7 +462,7 @@ export class BiddingEngine {
 
       // 3. Check budget availability
       const budgetAvailable = campaign.budget - campaign.spent
-      const dailyBudgetAvailable = campaign.dailyBudget - (campaign.spent * 0.1) // Mock daily spent
+      const dailyBudgetAvailable = campaign.dailyBudget ? campaign.dailyBudget - (campaign.dailySpent || 0) : Number.POSITIVE_INFINITY
 
       if (budgetAvailable <= 0 || dailyBudgetAvailable <= 0) {
         continue // Skip campaigns without budget
@@ -502,7 +513,7 @@ export class BiddingEngine {
     }
     factors++
 
-    // Category matching - ObjectId comparison
+    // Category matching - ID comparison
     if (campaign.targetCategories.some((categoryId: string) =>
       this.matchesPublisherCategory(categoryId, request.publisherCategoryId))) {
       score += 1
@@ -514,7 +525,7 @@ export class BiddingEngine {
 
   private matchesPublisherCategory(campaignCategoryId: string, publisherCategoryId: string): boolean {
     try {
-      // Direct ObjectId comparison
+      // Direct ID comparison
       return campaignCategoryId === publisherCategoryId
     } catch (error) {
       console.error('Category matching error:', error)

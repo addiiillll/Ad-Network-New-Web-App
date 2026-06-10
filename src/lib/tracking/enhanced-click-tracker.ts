@@ -471,6 +471,13 @@ export class EnhancedClickTracker {
         }
       })
 
+      const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
+      await CampaignAnalyticsService.recordClick({
+        campaignId: clickData.campaignId,
+        isFraudulent: false,
+        spend: revenueData.advertiserCost
+      })
+
       console.log(`💰 Budget updated: Advertiser -₹${revenueData.advertiserCost}, Publisher +₹${revenueData.publisherRevenue}`)
 
     } catch (error) {

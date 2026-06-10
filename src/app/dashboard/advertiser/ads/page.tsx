@@ -1,62 +1,87 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Switch } from "@/components/ui/switch"
-import {
-  ArrowUpRight,
-  Target,
-  Image as ImageIcon,
-  Sparkles,
-  Video,
-  FileText,
-  ExternalLink,
-  Star,
-  Plus,
-  Eye,
-  Search,
-  Copy,
-  MousePointer
-} from "lucide-react"
-import { motion, AnimatePresence } from "framer-motion"
+import { useEffect, useMemo, useState } from "react"
+import { motion } from "framer-motion"
 import { toast } from "sonner"
-import { AdFormat, Ad, Campaign, AdSizeType, AdCategory } from "@/lib/types"
+import {
+  IconCopy,
+  IconExternalLink,
+  IconEye,
+  IconFileText,
+  IconFilter,
+  IconPhoto,
+  IconPlus,
+  IconRefresh,
+  IconSearch,
+  IconTargetArrow,
+  IconVideo,
+} from "@tabler/icons-react"
+
+import {
+  AdvertiserFilterCard,
+  AdvertiserMetricCard,
+  AdvertiserPageHeader,
+  AdvertiserStatePanel,
+  pageTransition,
+} from "@/components/advertiser/advertiser-page-ui"
 import { AdSizeSelector } from "@/components/ui/ad-size-selector"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ImageUpload } from "@/components/ui/image-upload"
-import { AdSize, formatAdSizeDisplay } from "@/lib/ad-sizes"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { Ad, AdCategory, AdFormat, AdSizeType, Campaign } from "@/lib/types"
+import { AdSize } from "@/lib/ad-sizes"
+import { cn } from "@/lib/utils"
+
+type NewAdState = {
+  campaignId: string
+  title: string
+  description: string
+  imageUrl: string
+  imagePublicId: string
+  videoUrl: string
+  clickUrl: string
+  format: AdFormat
+  sizeType?: AdSizeType
+  category?: AdCategory
+  width: number
+  height: number
+  isResponsive: boolean
+  altText: string
+}
+
+const emptyAd: NewAdState = {
+  campaignId: "",
+  title: "",
+  description: "",
+  imageUrl: "",
+  imagePublicId: "",
+  videoUrl: "",
+  clickUrl: "",
+  format: "BANNER",
+  sizeType: undefined,
+  category: undefined,
+  width: 728,
+  height: 90,
+  isResponsive: false,
+  altText: "",
+}
 
 export default function AdsPage() {
   const [ads, setAds] = useState<Ad[]>([])
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
-  const [filteredAds, setFilteredAds] = useState<Ad[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
-  const [formatFilter, setFormatFilter] = useState<string>("all")
+  const [formatFilter, setFormatFilter] = useState("all")
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [newAd, setNewAd] = useState({
-    campaignId: "",
-    title: "",
-    description: "",
-    imageUrl: "",
-    imagePublicId: "",
-    videoUrl: "",
-    clickUrl: "",
-    format: "BANNER" as AdFormat,
-    sizeType: undefined as AdSizeType | undefined,
-    category: undefined as AdCategory | undefined,
-    width: 728,
-    height: 90,
-    isResponsive: false,
-    altText: "",
-  })
+  const [newAd, setNewAd] = useState<NewAdState>(emptyAd)
   const [selectedAdSize, setSelectedAdSize] = useState<AdSize | undefined>()
 
   useEffect(() => {
@@ -64,20 +89,18 @@ export default function AdsPage() {
     fetchCampaigns()
   }, [])
 
-  useEffect(() => {
-    filterAds()
-  }, [ads, searchTerm, formatFilter])
-
   const fetchAds = async () => {
     try {
       setIsLoading(true)
+      setError("")
       const response = await fetch("/api/advertiser/ads")
-      if (!response.ok) throw new Error("Failed to fetch ads")
       const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Failed to fetch ads")
       setAds(data.ads || [])
     } catch (error) {
-      console.error("Failed to fetch ads:", error)
-      toast.error("Failed to load ads")
+      const message = error instanceof Error ? error.message : "Failed to load ads"
+      setError(message)
+      toast.error(message)
     } finally {
       setIsLoading(false)
     }
@@ -86,37 +109,38 @@ export default function AdsPage() {
   const fetchCampaigns = async () => {
     try {
       const response = await fetch("/api/advertiser/campaigns")
-      if (!response.ok) throw new Error("Failed to fetch campaigns")
       const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Failed to fetch campaigns")
       setCampaigns(data.campaigns || [])
     } catch (error) {
-      console.error("Failed to fetch campaigns:", error)
-      toast.error("Failed to load campaigns")
+      toast.error(error instanceof Error ? error.message : "Failed to load campaigns")
     }
   }
 
-  const filterAds = () => {
-    let filtered = ads
-    if (searchTerm) {
-      filtered = filtered.filter(ad =>
-        ad.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (ad.campaignName && ad.campaignName.toLowerCase().includes(searchTerm.toLowerCase()))
-      )
-    }
-    if (formatFilter !== "all") {
-      filtered = filtered.filter(ad => ad.format === formatFilter)
-    }
-    setFilteredAds(filtered)
-  }
+  const filteredAds = useMemo(() => {
+    return ads.filter((ad) => {
+      const matchesSearch = searchTerm
+        ? ad.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (ad.campaignName || "").toLowerCase().includes(searchTerm.toLowerCase())
+        : true
+      const matchesFormat = formatFilter === "all" || ad.format === formatFilter
+      return matchesSearch && matchesFormat
+    })
+  }, [ads, formatFilter, searchTerm])
+
+  const summary = useMemo(() => {
+    const impressions = ads.reduce((sum, ad) => sum + (ad.impressions || 0), 0)
+    const clicks = ads.reduce((sum, ad) => sum + (ad.clicks || 0), 0)
+    const conversions = ads.reduce((sum, ad) => sum + (ad.conversions || 0), 0)
+    const active = ads.filter((ad) => ad.isActive).length
+
+    return { impressions, clicks, conversions, active }
+  }, [ads])
 
   const handleCreateAd = async () => {
     try {
       if (!newAd.title || !newAd.clickUrl || !newAd.campaignId) {
-        toast.error("Please fill in all required fields")
-        return
-      }
-      if (!newAd.campaignId || newAd.campaignId === "no-campaigns" || !campaigns.find(c => c.id === newAd.campaignId)) {
-        toast.error("Please select a valid campaign")
+        toast.error("Title, campaign, and click URL are required")
         return
       }
       if (newAd.format === "VIDEO" && !newAd.videoUrl) {
@@ -124,47 +148,27 @@ export default function AdsPage() {
         return
       }
       if (newAd.format !== "VIDEO" && !newAd.imageUrl) {
-        toast.error("Image URL is required for non-video ads")
+        toast.error("Image asset is required for non-video ads")
         return
-      }
-
-      const adData = {
-        ...newAd,
-        imageUrl: newAd.imageUrl || undefined,
-        videoUrl: newAd.videoUrl || undefined,
       }
 
       const response = await fetch("/api/advertiser/ads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(adData),
+        body: JSON.stringify({
+          ...newAd,
+          imageUrl: newAd.imageUrl || undefined,
+          videoUrl: newAd.videoUrl || undefined,
+        }),
       })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to create ad")
-      }
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Failed to create ad")
 
       await fetchAds()
       setIsCreateDialogOpen(false)
-      setNewAd({
-        campaignId: "",
-        title: "",
-        description: "",
-        imageUrl: "",
-        imagePublicId: "",
-        videoUrl: "",
-        clickUrl: "",
-        format: "BANNER",
-        sizeType: undefined,
-        category: undefined,
-        width: 728,
-        height: 90,
-        isResponsive: false,
-        altText: "",
-      })
+      setNewAd(emptyAd)
       setSelectedAdSize(undefined)
-      toast.success("Ad created successfully!")
+      toast.success("Creative created")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create ad")
     }
@@ -177,26 +181,20 @@ export default function AdsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
       })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to update ad status")
-      }
-
       const data = await response.json()
-      setAds(ads.map(ad =>
-        ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad
-      ))
-      toast.success(`Ad ${isActive ? "activated" : "deactivated"} successfully!`)
+      if (!response.ok) throw new Error(data.message || "Failed to update ad status")
+
+      setAds(ads.map((ad) => ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad))
+      toast.success(`Creative ${isActive ? "activated" : "paused"}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update ad")
+      toast.error(error instanceof Error ? error.message : "Failed to update creative")
     }
   }
 
-  const duplicateAd = async (ad: Ad) => {
+  const duplicateAd = (ad: Ad) => {
     const duplicated: Ad = {
       ...ad,
-      id: Date.now().toString(),
+      id: `local-${Date.now()}`,
       title: `${ad.title} (Copy)`,
       isActive: false,
       impressions: 0,
@@ -204,337 +202,351 @@ export default function AdsPage() {
       conversions: 0,
       createdAt: new Date(),
     }
+
     setAds([duplicated, ...ads])
-    toast.success("Ad duplicated successfully!")
+    toast.success("Creative duplicated locally")
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+  if (isLoading) return <AdsSkeleton />
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
-  }
-
-  const getFormatIcon = (format: AdFormat) => {
-    switch (format) {
-      case "BANNER": return <ImageIcon className="h-4 w-4" />
-      case "VIDEO": return <Video className="h-4 w-4" />
-      case "NATIVE": return <FileText className="h-4 w-4" />
-      case "POPUP": return <ExternalLink className="h-4 w-4" />
-      default: return <ImageIcon className="h-4 w-4" />
-    }
-  }
-
-  const getFormatBadge = (format: AdFormat) => {
-    const variants = {
-      BANNER: "bg-blue-500/10 text-blue-500",
-      VIDEO: "bg-indigo-500/10 text-indigo-500",
-      NATIVE: "bg-emerald-500/10 text-emerald-500",
-      POPUP: "bg-amber-500/10 text-amber-500",
-    }
+  if (error) {
     return (
-      <Badge className={`${variants[format]} border-none font-bold text-[9px] tracking-widest px-2 py-0.5`}>
-        {format}
-      </Badge>
+      <AdvertiserStatePanel
+        title="Creative flow interrupted"
+        description={error}
+        action={<Button onClick={fetchAds}>Retry</Button>}
+      />
     )
   }
 
   return (
-    <div className="flex-1 space-y-8 p-0">
-      {/* ── Header Section ────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, x: -10 }}
-        animate={{ opacity: 1, x: 0 }}
-        className="flex flex-col gap-6"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Creative Engine</h1>
-              <div className="h-5 w-px bg-border/60 hidden sm:block" />
-              <p className="text-xs font-bold text-brand uppercase tracking-[0.2em] hidden sm:block">Gallery</p>
-            </div>
-            <p className="text-muted-foreground text-xs md:text-sm font-medium">
-              Developing {ads.length} high-impact visual assets for distribution.
-            </p>
+    <div className="space-y-6">
+      <AdvertiserPageHeader
+        eyebrow="Advertiser Creatives"
+        title="Ads"
+        description="Review creative assets, activation state, and response signals before they enter delivery."
+        actions={
+          <>
+            <Button variant="outline" className="h-11 rounded-md border-border" onClick={fetchAds}>
+              <IconRefresh className="size-4" stroke={1.75} />
+              Refresh
+            </Button>
+            <CreateAdDialog
+              campaigns={campaigns}
+              open={isCreateDialogOpen}
+              onOpenChange={setIsCreateDialogOpen}
+              newAd={newAd}
+              setNewAd={setNewAd}
+              selectedAdSize={selectedAdSize}
+              setSelectedAdSize={setSelectedAdSize}
+              onCreate={handleCreateAd}
+            />
+          </>
+        }
+      />
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdvertiserMetricCard label="Creative Volume" value={ads.length} helper="Assets registered for delivery" icon={IconPhoto} />
+        <AdvertiserMetricCard label="Active Creatives" value={summary.active} helper="Assets currently eligible" icon={IconTargetArrow} delay={0.04} />
+        <AdvertiserMetricCard label="Requests Reached" value={formatNumber(summary.impressions)} helper="Creative impressions logged" icon={IconEye} delay={0.08} />
+        <AdvertiserMetricCard label="Verified Clicks" value={formatNumber(summary.clicks)} helper="Creative click signals" icon={IconExternalLink} delay={0.12} />
+      </section>
+
+      <AdvertiserFilterCard>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" stroke={1.75} />
+            <Input
+              placeholder="Search creatives or campaigns"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              className="h-11 rounded-md border-border bg-surface-secondary pl-10"
+            />
           </div>
-
-          <div className="flex items-center gap-3">
-            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="lg" className="h-11 px-6 rounded-2xl bg-brand font-bold uppercase text-xs tracking-widest shadow-xl shadow-brand/20 hover:scale-[1.02] transition-all border-none">
-                  <Plus className="mr-2 h-4 w-4" />
-                  New Creative
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto rounded-3xl border-border/40 bg-card/95 backdrop-blur-xl">
-                <DialogHeader className="space-y-2">
-                  <DialogTitle className="text-xl font-bold text-foreground">Design New Creative</DialogTitle>
-                  <DialogDescription className="text-sm font-medium text-muted-foreground">
-                    Deploy industry-standard IAB assets tailored for maximum conversion.
-                  </DialogDescription>
-                </DialogHeader>
-
-                <div className="grid gap-6 py-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 ml-1">Directive (Campaign)</Label>
-                      <Select
-                        value={newAd.campaignId}
-                        onValueChange={(value) => setNewAd({ ...newAd, campaignId: value })}
-                      >
-                        <SelectTrigger className="h-11 bg-background/50 border-border/40 rounded-xl focus:ring-0">
-                          <SelectValue placeholder="Select Campaign" />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                          {campaigns.map((c) => (
-                            <SelectItem key={c.id} value={c.id} className="text-xs font-medium">{c.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 ml-1">Format Protocol</Label>
-                      <Select
-                        value={newAd.format}
-                        onValueChange={(v) => {
-                          const format = v as AdFormat
-                          setNewAd({ ...newAd, format })
-                          setSelectedAdSize(undefined)
-                        }}
-                      >
-                        <SelectTrigger className="h-11 bg-background/50 border-border/40 rounded-xl focus:ring-0">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl">
-                          <SelectItem value="BANNER" className="text-xs font-medium">Banner Display</SelectItem>
-                          <SelectItem value="VIDEO" className="text-xs font-medium">Video Motion</SelectItem>
-                          <SelectItem value="NATIVE" className="text-xs font-medium">Native Context</SelectItem>
-                          <SelectItem value="POPUP" className="text-xs font-medium">Modal Popup</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 ml-1">Asset Identity (Title)</Label>
-                    <Input
-                      placeholder="Creative name..."
-                      value={newAd.title}
-                      onChange={(e) => setNewAd({ ...newAd, title: e.target.value })}
-                      className="h-11 bg-background/50 border-border/40 rounded-xl focus:ring-0"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 ml-1">Dimensional Standards (Size)</Label>
-                    <AdSizeSelector
-                      selectedSize={selectedAdSize}
-                      onSizeSelect={(size) => {
-                        setSelectedAdSize(size)
-                        setNewAd({
-                          ...newAd,
-                          width: size.width,
-                          height: size.height,
-                          sizeType: size.name as AdSizeType,
-                          category: size.category as AdCategory,
-                          isResponsive: size.width === 0 && size.height === 0
-                        })
-                      }}
-                    />
-                  </div>
-
-                  {newAd.format !== "VIDEO" && selectedAdSize && (
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 ml-1">Visual Asset Payload</Label>
-                      <ImageUpload
-                        sizeType={selectedAdSize.name as AdSizeType}
-                        onUploadSuccess={(url, publicId) => setNewAd({ ...newAd, imageUrl: url, imagePublicId: publicId })}
-                        onUploadError={(e) => toast.error(e)}
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 ml-1">Navigation Target (Click URL)</Label>
-                    <Input
-                      type="url"
-                      placeholder="https://action-target.com"
-                      value={newAd.clickUrl}
-                      onChange={(e) => setNewAd({ ...newAd, clickUrl: e.target.value })}
-                      className="h-11 bg-background/50 border-border/40 rounded-xl focus:ring-0"
-                    />
-                  </div>
-                </div>
-
-                <DialogFooter className="pt-4 border-t border-border/10">
-                  <Button
-                    onClick={handleCreateAd}
-                    className="w-full h-12 rounded-xl bg-brand font-bold uppercase text-xs tracking-widest shadow-xl shadow-brand/20 border-none"
-                  >
-                    Deploy Creative
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
+          <Select value={formatFilter} onValueChange={setFormatFilter}>
+            <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary md:w-52">
+              <IconFilter className="mr-2 size-4 text-brand" stroke={1.75} />
+              <SelectValue placeholder="Format" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All formats</SelectItem>
+              <SelectItem value="BANNER">Banner</SelectItem>
+              <SelectItem value="VIDEO">Video</SelectItem>
+              <SelectItem value="NATIVE">Native</SelectItem>
+              <SelectItem value="POPUP">Popup</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </motion.div>
+      </AdvertiserFilterCard>
 
-      {/* ── Filter Bar ────────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        <Card className="border-border/40 bg-card/40 backdrop-blur-md rounded-3xl p-4 md:p-6 shadow-sm">
-          <div className="flex flex-col md:flex-row gap-4 items-center">
-            <div className="relative flex-1 w-full md:w-auto">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
-              <Input
-                placeholder="Synchronize with creative ID or name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 h-12 bg-background/50 border-border/40 rounded-2xl text-sm focus:ring-0 focus:border-brand/40 placeholder:text-muted-foreground/40 transition-all font-medium"
-              />
-            </div>
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <Select value={formatFilter} onValueChange={setFormatFilter}>
-                <SelectTrigger className="w-full md:w-[180px] h-12 bg-background/50 border-border/40 rounded-2xl text-xs font-bold uppercase tracking-widest hover:border-brand/30 transition-all">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-3.5 w-3.5 text-brand" />
-                    <SelectValue placeholder="Format" />
-                  </div>
+      {filteredAds.length ? (
+        <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {filteredAds.map((ad, index) => (
+            <CreativeCard key={ad.id} ad={ad} delay={index * 0.03} onToggle={toggleAdStatus} onDuplicate={duplicateAd} />
+          ))}
+        </section>
+      ) : (
+        <Card className="rounded-xl border-border bg-surface shadow-none">
+          <AdvertiserStatePanel
+            icon={IconPhoto}
+            title="No creatives matched"
+            description="Create a creative or adjust filters to restore the asset list."
+            embedded
+          />
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function CreateAdDialog({
+  campaigns,
+  open,
+  onOpenChange,
+  newAd,
+  setNewAd,
+  selectedAdSize,
+  setSelectedAdSize,
+  onCreate,
+}: {
+  campaigns: Campaign[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  newAd: NewAdState
+  setNewAd: (ad: NewAdState) => void
+  selectedAdSize: AdSize | undefined
+  setSelectedAdSize: (size: AdSize | undefined) => void
+  onCreate: () => void
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+          <IconPlus className="size-4" stroke={1.75} />
+          New creative
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-xl border-border bg-surface sm:max-w-[720px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold text-primary-text">Create creative</DialogTitle>
+          <DialogDescription>Attach a creative asset to an approved campaign route.</DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-5 py-2">
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField label="Campaign">
+              <Select value={newAd.campaignId} onValueChange={(value) => setNewAd({ ...newAd, campaignId: value })}>
+                <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                  <SelectValue placeholder="Select campaign" />
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl border-border/40 bg-card/95 backdrop-blur-xl">
-                  <SelectItem value="all" className="text-xs font-bold uppercase tracking-widest">All Layouts</SelectItem>
-                  <SelectItem value="BANNER" className="text-xs font-bold uppercase tracking-widest">Banners</SelectItem>
-                  <SelectItem value="VIDEO" className="text-xs font-bold uppercase tracking-widest">Videos</SelectItem>
-                  <SelectItem value="NATIVE" className="text-xs font-bold uppercase tracking-widest">Native</SelectItem>
+                <SelectContent>
+                  {campaigns.map((campaign) => (
+                    <SelectItem key={campaign.id} value={campaign.id}>{campaign.name}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-            </div>
+            </FormField>
+            <FormField label="Format">
+              <Select
+                value={newAd.format}
+                onValueChange={(value) => {
+                  const format = value as AdFormat
+                  setNewAd({ ...newAd, format })
+                  setSelectedAdSize(undefined)
+                }}
+              >
+                <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BANNER">Banner</SelectItem>
+                  <SelectItem value="VIDEO">Video</SelectItem>
+                  <SelectItem value="NATIVE">Native</SelectItem>
+                  <SelectItem value="POPUP">Popup</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
           </div>
-        </Card>
-      </motion.div>
 
-      {/* ── Creatives Grid ────────────────────────────────────────── */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <AnimatePresence mode="popLayout">
-          {filteredAds.map((ad, i) => (
-            <motion.div
-              key={ad.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.3, delay: i * 0.05 }}
-              className="group"
-            >
-              <Card className="h-full overflow-hidden border-border/40 bg-card/40 backdrop-blur-sm rounded-3xl transition-all duration-300 hover:border-brand/40 hover:shadow-2xl hover:shadow-brand/5">
-                <div className="aspect-[16/10] relative bg-muted/20 overflow-hidden">
-                  {ad.imageUrl ? (
-                    <img
-                      src={ad.imageUrl}
-                      alt={ad.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                    />
-                  ) : ad.videoUrl ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-indigo-500/5">
-                      <div className="h-12 w-12 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-500">
-                        <Video className="h-6 w-6" />
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-500/60">Motion Payload</span>
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-muted/40 text-muted-foreground/20">
-                      <ImageIcon className="h-16 w-16" />
-                    </div>
-                  )}
-                  <div className="absolute top-4 left-4">
-                    {getFormatBadge(ad.format)}
-                  </div>
-                  <div className="absolute top-4 right-4 h-8 w-8 rounded-full bg-background/80 backdrop-blur-md flex items-center justify-center border border-border/20">
-                    <Switch
-                      checked={ad.isActive}
-                      onCheckedChange={(c) => toggleAdStatus(ad.id, c)}
-                      className="scale-75 data-[state=checked]:bg-brand"
-                    />
-                  </div>
-                </div>
+          <FormField label="Creative title">
+            <Input value={newAd.title} onChange={(event) => setNewAd({ ...newAd, title: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+          </FormField>
 
-                <div className="p-5 md:p-6 space-y-5">
-                  <div className="space-y-1">
-                    <h3 className="text-base font-bold text-foreground leading-tight group-hover:text-brand transition-colors line-clamp-1">{ad.title}</h3>
-                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
-                      <Target className="h-3 w-3 text-brand/40" />
-                      {ad.campaignName}
-                    </p>
-                  </div>
+          <FormField label="Description">
+            <Textarea value={newAd.description} onChange={(event) => setNewAd({ ...newAd, description: event.target.value })} className="min-h-24 rounded-md border-border bg-surface-secondary" />
+          </FormField>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 rounded-2xl bg-muted/20 border border-border/10 space-y-0.5">
-                      <p className="text-[9px] font-bold text-muted-foreground/60 uppercase">Market Reach</p>
-                      <p className="text-sm font-bold text-foreground">{formatNumber(ad.impressions || 0)}</p>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-muted/20 border border-border/10 space-y-0.5">
-                      <p className="text-[9px] font-bold text-muted-foreground/60 uppercase">Engagement</p>
-                      <p className="text-sm font-bold text-foreground">{formatNumber(ad.clicks || 0)}</p>
-                    </div>
-                  </div>
+          <FormField label="Ad size">
+            <AdSizeSelector
+              selectedSize={selectedAdSize}
+              onSizeSelect={(size) => {
+                setSelectedAdSize(size)
+                setNewAd({
+                  ...newAd,
+                  width: size.width,
+                  height: size.height,
+                  sizeType: size.name as AdSizeType,
+                  category: size.category as AdCategory,
+                  isResponsive: size.width === 0 && size.height === 0,
+                })
+              }}
+            />
+          </FormField>
 
-                  <div className="flex items-center justify-between pt-4 border-t border-border/10">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black uppercase text-brand/80 px-2 py-1 bg-brand/5 rounded-lg border border-brand/10 tracking-widest leading-none">
-                        {(ad.ctr || 0).toFixed(2)}% CTR
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0">
-                      <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-brand/10 hover:text-brand transition-all border-none">
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-rose-500/10 hover:text-rose-500 transition-all border-none" onClick={() => duplicateAd(ad)}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+          {newAd.format === "VIDEO" ? (
+            <FormField label="Video URL">
+              <Input value={newAd.videoUrl} onChange={(event) => setNewAd({ ...newAd, videoUrl: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+            </FormField>
+          ) : selectedAdSize ? (
+            <FormField label="Visual asset">
+              <ImageUpload
+                sizeType={selectedAdSize.name as AdSizeType}
+                onUploadSuccess={(url, publicId) => setNewAd({ ...newAd, imageUrl: url, imagePublicId: publicId })}
+                onUploadError={(error) => toast.error(error)}
+              />
+            </FormField>
+          ) : null}
+
+          <FormField label="Click URL">
+            <Input type="url" value={newAd.clickUrl} onChange={(event) => setNewAd({ ...newAd, clickUrl: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+          </FormField>
+
+          <FormField label="Alt text">
+            <Input value={newAd.altText} onChange={(event) => setNewAd({ ...newAd, altText: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+          </FormField>
+        </div>
+
+        <DialogFooter>
+          <Button onClick={onCreate} className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+            Create creative
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function FormField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium text-primary-text">{label}</Label>
+      {children}
+    </div>
+  )
+}
+
+function CreativeCard({
+  ad,
+  delay,
+  onToggle,
+  onDuplicate,
+}: {
+  ad: Ad
+  delay: number
+  onToggle: (id: string, isActive: boolean) => void
+  onDuplicate: (ad: Ad) => void
+}) {
+  const FormatIcon = getFormatIcon(ad.format)
+
+  return (
+    <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ ...pageTransition, delay }}>
+      <Card className="overflow-hidden rounded-xl border-border bg-surface shadow-none transition-colors hover:bg-surface-secondary">
+        <div className="relative aspect-[16/10] border-b border-border bg-surface-secondary">
+          {ad.imageUrl ? (
+            <img src={ad.imageUrl} alt={ad.altText || ad.title} className="h-full w-full object-cover" />
+          ) : ad.videoUrl ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3">
+              <IconVideo className="size-10 text-brand" stroke={1.75} />
+              <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Video creative</span>
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <IconPhoto className="size-12 text-muted-foreground" stroke={1.75} />
+            </div>
+          )}
+          <div className="absolute left-4 top-4">
+            <FormatBadge format={ad.format} icon={FormatIcon} />
+          </div>
+          <div className="absolute right-4 top-4 rounded-md border border-border bg-surface p-1">
+            <Switch checked={ad.isActive} onCheckedChange={(checked) => onToggle(ad.id, checked)} />
+          </div>
+        </div>
+
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-semibold text-primary-text">{ad.title}</h2>
+              <p className="mt-1 truncate text-xs text-muted-foreground">{ad.campaignName || "Unassigned campaign"}</p>
+            </div>
+            <Badge variant="outline" className={cn("rounded-md", ad.isActive ? "border-success/30 bg-success/10 text-success" : "border-border bg-surface-secondary text-muted-foreground")}>
+              {ad.isActive ? "active" : "paused"}
+            </Badge>
+          </div>
+
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            <MiniMetric label="Reach" value={formatNumber(ad.impressions || 0)} />
+            <MiniMetric label="Clicks" value={formatNumber(ad.clicks || 0)} />
+            <MiniMetric label="CTR" value={`${(ad.ctr || 0).toFixed(2)}%`} />
+          </div>
+
+          <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
+            <Button variant="ghost" size="icon" className="size-10 rounded-md" aria-label={`Preview ${ad.title}`}>
+              <IconEye className="size-5" stroke={1.75} />
+            </Button>
+            <Button variant="ghost" size="icon" className="size-10 rounded-md" onClick={() => onDuplicate(ad)} aria-label={`Duplicate ${ad.title}`}>
+              <IconCopy className="size-5" stroke={1.75} />
+            </Button>
+          </div>
+        </div>
+      </Card>
+    </motion.article>
+  )
+}
+
+function MiniMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface p-3">
+      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="mt-2 text-sm font-semibold text-primary-text">{value}</p>
+    </div>
+  )
+}
+
+function FormatBadge({ format, icon: Icon }: { format: AdFormat; icon: React.ComponentType<{ className?: string; stroke?: number }> }) {
+  return (
+    <Badge variant="outline" className="rounded-md border-border bg-surface text-primary-text">
+      <Icon className="mr-1 size-3" stroke={1.75} />
+      {format.toLowerCase()}
+    </Badge>
+  )
+}
+
+function getFormatIcon(format: AdFormat) {
+  if (format === "VIDEO") return IconVideo
+  if (format === "NATIVE") return IconFileText
+  if (format === "POPUP") return IconExternalLink
+  return IconPhoto
+}
+
+function AdsSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
+        ))}
       </div>
-
-      {/* ── Summary Hub ────────────────────────────────────────────── */}
-      <div className="grid gap-6 md:grid-cols-4 pt-4">
-        {[
-          { label: "Asset Volume", value: ads.length, sub: "Creatives Registered", icon: ImageIcon },
-          { label: "Network Sightings", value: formatNumber(ads.reduce((s, a) => s + (a.impressions || 0), 0)), sub: "Impressions Logged", icon: Eye },
-          { label: "Signal Activity", value: formatNumber(ads.reduce((s, a) => s + (a.clicks || 0), 0)), sub: "Click Conversions", icon: MousePointer },
-          { label: "Directive Conversions", value: ads.reduce((s, a) => s + (a.conversions || 0), 0), sub: "Total Success Signals", icon: Star }
-        ].map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 + (i * 0.05) }}
-          >
-            <Card className="border-border/40 bg-card/40 backdrop-blur-md rounded-2xl p-5 border-none shadow-sm">
-              <div className="flex items-center justify-between mb-3 border-none">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">{s.label}</p>
-                <s.icon className="h-3.5 w-3.5 text-brand/60" />
-              </div>
-              <div className="space-y-0.5 border-none">
-                <h3 className="text-xl md:text-2xl font-bold text-foreground tracking-tight leading-none">{s.value}</h3>
-                <p className="text-[9px] font-medium text-muted-foreground uppercase">{s.sub}</p>
-              </div>
-            </Card>
-          </motion.div>
+      <div className="h-20 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="h-80 animate-pulse rounded-xl bg-surface-secondary" />
         ))}
       </div>
     </div>
   )
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value || 0)
 }

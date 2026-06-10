@@ -21,6 +21,12 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const todayStart = new Date()
+    todayStart.setHours(0, 0, 0, 0)
+
+    const graphStart = new Date(todayStart)
+    graphStart.setDate(graphStart.getDate() - 13)
+
     // Get advertiser profile
     const advertiserProfile = await prisma.advertiserProfile.findUnique({
       where: { userId: session.user.id },
@@ -29,6 +35,14 @@ export async function GET(request: NextRequest) {
         campaigns: {
           include: {
             ads: true,
+            analytics: {
+              where: {
+                date: {
+                  gte: graphStart,
+                },
+              },
+              orderBy: { date: "asc" },
+            },
             adPlacements: {
               include: {
                 adSpace: {
@@ -57,11 +71,11 @@ export async function GET(request: NextRequest) {
     const totalClicks = allPlacements.reduce((sum, placement) => sum + placement.clicks, 0)
     const totalSpent = allPlacements.reduce((sum, placement) => sum + placement.cost, 0)
     const totalConversions = allPlacements.reduce((sum, placement) => sum + placement.conversions, 0)
-    
-    // Calculate today's stats (mock for now since we don't have date filtering)
-    const todayImpressions = Math.floor(totalImpressions * 0.05) // Assume 5% of total is today
-    const todayClicks = Math.floor(totalClicks * 0.05)
-    const todaySpent = totalSpent * 0.05
+    const todayAnalytics = advertiserProfile.campaigns.flatMap(campaign => campaign.analytics)
+      .filter(item => item.date >= todayStart)
+    const todayImpressions = todayAnalytics.reduce((sum, item) => sum + item.impressions, 0)
+    const todayClicks = todayAnalytics.reduce((sum, item) => sum + item.clicks, 0)
+    const todaySpent = todayAnalytics.reduce((sum, item) => sum + item.spend, 0)
     
     const ctr = totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0
     const costPerConversion = totalConversions > 0 ? totalSpent / totalConversions : 0
@@ -107,9 +121,52 @@ export async function GET(request: NextRequest) {
         }
       })
 
+    const graphBuckets = new Map<string, {
+      date: string
+      spend: number
+      impressions: number
+      clicks: number
+      conversions: number
+    }>()
+
+    for (let index = 0; index < 14; index++) {
+      const date = new Date(graphStart)
+      date.setDate(graphStart.getDate() + index)
+      const key = date.toISOString().slice(0, 10)
+
+      graphBuckets.set(key, {
+        date: key,
+        spend: 0,
+        impressions: 0,
+        clicks: 0,
+        conversions: 0,
+      })
+    }
+
+    advertiserProfile.campaigns
+      .flatMap(campaign => campaign.analytics)
+      .forEach(item => {
+        const key = item.date.toISOString().slice(0, 10)
+        const bucket = graphBuckets.get(key)
+
+        if (!bucket) return
+
+        bucket.spend += item.spend
+        bucket.impressions += item.impressions
+        bucket.clicks += item.clicks
+        bucket.conversions += item.conversions
+      })
+
+    const graphData = Array.from(graphBuckets.values()).map(item => ({
+      ...item,
+      spend: parseFloat(item.spend.toFixed(2)),
+      ctr: item.impressions > 0 ? parseFloat(((item.clicks / item.impressions) * 100).toFixed(2)) : 0,
+    }))
+
     return NextResponse.json({
       stats,
       recentCampaigns,
+      graphData,
       profile: {
         companyName: advertiserProfile.companyName,
         website: advertiserProfile.website,

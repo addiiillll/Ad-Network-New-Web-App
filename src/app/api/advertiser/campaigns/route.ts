@@ -187,6 +187,78 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const activeCategories = await prisma.category.count({
+      where: {
+        id: { in: validatedData.targetCategories },
+        isActive: true,
+      },
+    })
+
+    if (activeCategories !== validatedData.targetCategories.length) {
+      return NextResponse.json(
+        { message: "One or more selected categories are unavailable" },
+        { status: 400 }
+      )
+    }
+
+    const geoTargetingType = validatedData.geoTargetingType || "GLOBAL"
+
+    if (geoTargetingType === "COUNTRY" && !validatedData.targetCountries?.length) {
+      return NextResponse.json({ message: "Select at least one country" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "STATE" && !validatedData.targetStates?.length) {
+      return NextResponse.json({ message: "Select at least one state" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "CITY" && !validatedData.targetCities?.length) {
+      return NextResponse.json({ message: "Select at least one city" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "PINCODE" && !validatedData.targetPincodes?.length) {
+      return NextResponse.json({ message: "Select at least one pincode" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "COUNTRY" && validatedData.targetCountries?.length) {
+      const count = await prisma.country.count({
+        where: { id: { in: validatedData.targetCountries }, isActive: true },
+      })
+      if (count !== validatedData.targetCountries.length) {
+        return NextResponse.json({ message: "One or more selected countries are unavailable" }, { status: 400 })
+      }
+    }
+
+    if (geoTargetingType === "STATE" && validatedData.targetStates?.length) {
+      const count = await prisma.state.count({
+        where: { id: { in: validatedData.targetStates }, isActive: true },
+      })
+      if (count !== validatedData.targetStates.length) {
+        return NextResponse.json({ message: "One or more selected states are unavailable" }, { status: 400 })
+      }
+    }
+
+    if (geoTargetingType === "CITY" && validatedData.targetCities?.length) {
+      const count = await prisma.city.count({
+        where: { id: { in: validatedData.targetCities }, isActive: true },
+      })
+      if (count !== validatedData.targetCities.length) {
+        return NextResponse.json({ message: "One or more selected cities are unavailable" }, { status: 400 })
+      }
+    }
+
+    if (geoTargetingType === "PINCODE" && validatedData.targetPincodes?.length) {
+      const count = await prisma.postalCode.groupBy({
+        by: ["pincode"],
+        where: {
+          pincode: { in: validatedData.targetPincodes },
+          isActive: true,
+        },
+      })
+      if (count.length !== new Set(validatedData.targetPincodes).size) {
+        return NextResponse.json({ message: "One or more selected pincodes are unavailable" }, { status: 400 })
+      }
+    }
+
     // Create campaign
     const campaign = await prisma.campaign.create({
       data: {
@@ -205,7 +277,7 @@ export async function POST(request: NextRequest) {
         frequencyPeriod: validatedData.frequencyPeriod || "DAILY",
         status: "PENDING_APPROVAL",
         // Geographic targeting
-        geoTargetingType: validatedData.geoTargetingType || "GLOBAL",
+        geoTargetingType,
         targetCountries: validatedData.targetCountries || [],
         targetStates: validatedData.targetStates || [],
         targetCities: validatedData.targetCities || [],

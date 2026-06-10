@@ -36,6 +36,7 @@ export class CampaignAnalyticsService {
   static async recordClick(data: {
     campaignId: string
     isFraudulent?: boolean
+    spend?: number
   }) {
     try {
       const today = new Date()
@@ -44,7 +45,8 @@ export class CampaignAnalyticsService {
       const updateData = data.isFraudulent ? {
         fraudClicks: { increment: 1 }
       } : {
-        clicks: { increment: 1 }
+        clicks: { increment: 1 },
+        spend: { increment: data.spend || 0 }
       }
 
       await prisma.campaignAnalytics.upsert({
@@ -59,7 +61,8 @@ export class CampaignAnalyticsService {
           campaignId: data.campaignId,
           date: today,
           clicks: data.isFraudulent ? 0 : 1,
-          fraudClicks: data.isFraudulent ? 1 : 0
+          fraudClicks: data.isFraudulent ? 1 : 0,
+          spend: data.isFraudulent ? 0 : data.spend || 0
         }
       })
 

@@ -118,7 +118,7 @@ export function AdSizeSelector({
           <div className="text-sm text-muted-foreground">
             {placement ? `Recommended sizes for ${placement} placement` : 'Most popular ad sizes'}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3">
             {recommendedSizes.map((size) => (
               <SizeCard key={size.id} size={size} isRecommended />
             ))}

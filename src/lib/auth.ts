@@ -19,9 +19,14 @@ export const authOptions: NextAuthOptions = {
           return null
         }
 
-        const user = await prisma.user.findUnique({
+        const email = credentials.email.trim().toLowerCase()
+
+        const user = await prisma.user.findFirst({
           where: {
-            email: credentials.email,
+            email: {
+              equals: email,
+              mode: "insensitive",
+            },
           },
           include: {
             publisherProfile: true,

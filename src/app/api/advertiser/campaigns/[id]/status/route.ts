@@ -52,7 +52,7 @@ export async function PUT(
     }
 
     // Update campaign status
-    await prisma.campaign.update({
+    const updatedCampaign = await prisma.campaign.update({
       where: { id },
       data: { 
         status,
@@ -62,7 +62,8 @@ export async function PUT(
 
     return NextResponse.json({ 
       success: true, 
-      message: `Campaign ${status.toLowerCase()} successfully` 
+      message: `Campaign ${status.toLowerCase()} successfully`,
+      status: updatedCampaign.status,
     });
 
   } catch (error) {

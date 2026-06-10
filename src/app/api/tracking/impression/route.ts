@@ -290,7 +290,7 @@ async function recordImpression(data: ImpressionData): Promise<void> {
     const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
     await CampaignAnalyticsService.recordImpression({
       campaignId: data.campaignId,
-      bidAmount: campaign?.bidAmount || 0
+      bidAmount: campaign?.pricingModel === "CPM" ? campaign.bidAmount / 1000 : 0
     })
 
     // Log valid impression for analytics

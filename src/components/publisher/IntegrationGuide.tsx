@@ -56,7 +56,7 @@ export default function IntegrationGuide({ adSpaces, apiKey }: IntegrationGuideP
       apiKey: '${apiKey}',
       debug: false,
       fraudDetection: true,
-      signatureRequired: true
+      signatureRequired: false
     }).then(function(success) {
       if (success) {
         // Load ad with IAB standard size
@@ -347,10 +347,10 @@ add_action('init', 'register_adnetwork_block');
           <div className="p-4 bg-muted/50 border border-border rounded-md">
             <h5 className="font-medium mb-2 text-foreground">🔒 Security Features Enabled:</h5>
             <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
-              <li><strong>Signature Verification:</strong> All requests are cryptographically signed</li>
+              <li><strong>Verified Domain Serving:</strong> Ad requests are accepted only from your verified website domain</li>
               <li><strong>Fraud Detection:</strong> Advanced bot and click fraud prevention</li>
               <li><strong>Rate Limiting:</strong> Prevents abuse and ensures fair usage</li>
-              <li><strong>Domain Verification:</strong> Ads only serve on verified domains</li>
+              <li><strong>Tracked Redirects:</strong> Clicks route through tracking before sending users to the advertiser</li>
             </ul>
           </div>
           
@@ -359,7 +359,7 @@ add_action('init', 'register_adnetwork_block');
             <ol className="text-sm space-y-1 list-decimal list-inside text-muted-foreground">
               <li>Copy the secure integration code for your platform above</li>
               <li>Paste it into your website where you want the ad to appear</li>
-              <li>The SDK will automatically handle security and fraud prevention</li>
+              <li>The SDK will automatically handle domain checks, tracking, and fraud prevention</li>
               <li>Ads load with IAB standard sizes for maximum compatibility</li>
               <li>Monitor performance and security metrics in your dashboard</li>
               <li><strong>WordPress users:</strong> Use the plugin for easier management</li>
@@ -369,8 +369,8 @@ add_action('init', 'register_adnetwork_block');
           <div className="p-4 bg-muted/50 border border-border rounded-md">
             <h5 className="font-medium mb-2 text-foreground">⚠️ Important Notes:</h5>
             <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
-              <li>Keep your API key secure and never expose it in client-side code</li>
-              <li>The SDK automatically handles signature generation for security</li>
+              <li>Your publisher API key appears in the embed code; verified-domain checks prevent use from other websites</li>
+              <li>Never expose your API secret in client-side code or WordPress templates</li>
               <li>Fraudulent clicks are automatically detected and blocked</li>
               <li>Ad sizes follow IAB standards for better fill rates and revenue</li>
             </ul>

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers/providers";
 
-// Initialize services on server startup
-if (typeof window === 'undefined') {
+if (typeof window === "undefined") {
   import("@/lib/init-services").then(({ initializeServices }) => {
     initializeServices();
   });
@@ -16,15 +15,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-display",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "AdNet — Intelligent Ad Network Platform",
-  description: "Connect publishers and advertisers through intelligent ad placement, real-time bidding, and advanced analytics.",
+  title: "AdNet - Advertising Exchange Platform",
+  description:
+    "Route publisher traffic to advertiser demand with transparent revenue, performance, and operational control.",
 };
 
 export default function RootLayout({
@@ -34,9 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} ${plusJakarta.variable} font-sans antialiased`}
-      >
+      <body className={`${inter.variable} font-sans antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

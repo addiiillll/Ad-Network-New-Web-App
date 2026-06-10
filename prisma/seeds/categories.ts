@@ -1,6 +1,5 @@
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
+import 'dotenv/config'
+import { prisma } from '../../src/lib/prisma'
 
 const categories = [
   { name: 'Technology', slug: 'technology', description: 'Tech, software, gadgets, and digital services' },
