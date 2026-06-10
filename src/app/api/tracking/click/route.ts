@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     const rateLimit = await clickTrackingLimiter.checkLimit(ipAddress)
     if (!rateLimit.allowed) {
       console.log(`Click rate limit exceeded for IP: ${ipAddress}`)
-      return NextResponse.redirect("/", { status: 302 })
+      return redirectToAppHome(request)
     }
 
     // Record the click
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Redirect only to the destination stored on the tracked ad.
-    const finalUrl = clickUrl || "/"
+    const finalUrl = toSafeRedirectUrl(clickUrl, request)
     
     return NextResponse.redirect(finalUrl, {
       status: 302,
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     console.error("Click tracking error:", error)
     
     // Redirect to homepage if tracking fails
-    return NextResponse.redirect("/", { status: 302 })
+    return redirectToAppHome(request)
   }
 }
 
@@ -417,4 +417,25 @@ async function recordClick(data: ClickData): Promise<string> {
     console.error("Failed to record click:", error)
     return "/"
   }
+}
+
+function redirectToAppHome(request: NextRequest) {
+  return NextResponse.redirect(new URL("/", request.url), { status: 302 })
+}
+
+function toSafeRedirectUrl(url: string | undefined, request: NextRequest): string {
+  if (!url || url === "/") {
+    return new URL("/", request.url).toString()
+  }
+
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString()
+    }
+  } catch (error) {
+    return new URL("/", request.url).toString()
+  }
+
+  return new URL("/", request.url).toString()
 }
