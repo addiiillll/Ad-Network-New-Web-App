@@ -223,12 +223,28 @@ interface ClickData {
 }
 
 async function recordClick(data: ClickData): Promise<string> {
+  let destinationUrl = "/"
+
   try {
     // Handle fallback clicks
     if (data.campaignId === "fallback") {
       console.log("Fallback click recorded")
       return `${process.env.NEXT_PUBLIC_APP_URL}/auth/signup?role=advertiser`
     }
+
+    // Resolve the advertiser destination before tracking checks.
+    // User navigation should still work even if tracking/billing validation fails.
+    const ad = await prisma.ad.findUnique({
+      where: { id: data.adId },
+      select: { clickUrl: true }
+    })
+
+    if (!ad) {
+      console.error("Ad not found for click tracking:", data.adId)
+      return destinationUrl
+    }
+
+    destinationUrl = ad.clickUrl
 
     // Fraud prevention check
     const fraudCheck = await fraudPrevention.validateClick({
@@ -269,7 +285,7 @@ async function recordClick(data: ClickData): Promise<string> {
               ipAddress: data.ipAddress,
               userAgent: data.userAgent,
               referrer: data.referrer,
-              destinationUrl: "",
+              destinationUrl,
               isFraudulent: true,
               fraudReason: fraudCheck.reason,
               bidAmount: 0,
@@ -282,18 +298,8 @@ async function recordClick(data: ClickData): Promise<string> {
         console.error("Failed to log fraudulent click:", dbError)
       }
       
-      // Return homepage instead of actual click URL for fraudulent clicks
-      return "/"
-    }
-
-    // Get the ad to find the click URL
-    const ad = await prisma.ad.findUnique({
-      where: { id: data.adId },
-    })
-
-    if (!ad) {
-      console.error("Ad not found for click tracking:", data.adId)
-      return "/"
+      // Do not bill fraudulent clicks, but still let the user reach the advertised page.
+      return destinationUrl
     }
 
     // Find or create ad placement record
@@ -399,7 +405,7 @@ async function recordClick(data: ClickData): Promise<string> {
       campaignId: data.campaignId,
       adId: data.adId,
       adSpaceId: data.adSpaceId,
-      clickUrl: ad.clickUrl,
+      clickUrl: destinationUrl,
       ipAddress: data.ipAddress,
       timestamp: data.timestamp,
     })
@@ -412,10 +418,10 @@ async function recordClick(data: ClickData): Promise<string> {
     // 5. Update bidding algorithm performance data
     // 6. Check for click fraud
 
-    return ad.clickUrl
+    return destinationUrl
   } catch (error) {
     console.error("Failed to record click:", error)
-    return "/"
+    return destinationUrl
   }
 }
 
