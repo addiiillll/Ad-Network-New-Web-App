@@ -288,12 +288,19 @@ export class BiddingEngine {
       const campaigns = await prisma.campaign.findMany({
         where: {
           status: "ACTIVE",
-          startDate: {
-            lte: new Date()
-          },
-          OR: [
-            { endDate: null },
-            { endDate: { gte: new Date() } }
+          AND: [
+            {
+              OR: [
+                { startDate: null },
+                { startDate: { lte: new Date() } }
+              ]
+            },
+            {
+              OR: [
+                { endDate: null },
+                { endDate: { gte: new Date() } }
+              ]
+            }
           ],
           // Check if campaign has remaining budget
           budget: {
