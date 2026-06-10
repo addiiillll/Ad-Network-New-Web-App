@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
 
     // Record the click
     const clickUrl = await recordClick({
+      trackingId,
       campaignId: trackingData.campaignId,
       adId: trackingData.adId,
       adSpaceId: trackingData.adSpaceId,
@@ -212,6 +213,7 @@ export async function OPTIONS() {
 }
 
 interface ClickData {
+  trackingId: string
   campaignId: string
   adId: string
   adSpaceId: string
@@ -245,6 +247,15 @@ async function recordClick(data: ClickData): Promise<string> {
     }
 
     destinationUrl = ad.clickUrl
+
+    const existingClick = await prisma.clickTracking.findUnique({
+      where: { trackingId: data.trackingId }
+    })
+
+    if (existingClick) {
+      console.log("Duplicate click tracking request ignored:", data.trackingId)
+      return existingClick.destinationUrl || destinationUrl
+    }
 
     // Fraud prevention check
     const fraudCheck = await fraudPrevention.validateClick({
@@ -302,6 +313,54 @@ async function recordClick(data: ClickData): Promise<string> {
       return destinationUrl
     }
 
+    const [campaign, adSpace] = await Promise.all([
+      prisma.campaign.findUnique({
+        where: { id: data.campaignId },
+        select: {
+          advertiserId: true,
+          bidAmount: true,
+          pricingModel: true
+        }
+      }),
+      prisma.adSpace.findUnique({
+        where: { id: data.adSpaceId },
+        select: { publisherId: true }
+      })
+    ])
+
+    if (!campaign || !adSpace) {
+      console.error("Campaign or ad space not found for click tracking:", {
+        campaignId: data.campaignId,
+        adSpaceId: data.adSpaceId
+      })
+      return destinationUrl
+    }
+
+    const cost = campaign.pricingModel === "CPC" ? campaign.bidAmount : 0
+    const publisherRevenue = cost * 0.7
+    const platformRevenue = cost * 0.3
+
+    await prisma.clickTracking.create({
+      data: {
+        trackingId: data.trackingId,
+        campaignId: data.campaignId,
+        adId: data.adId,
+        adSpaceId: data.adSpaceId,
+        publisherId: adSpace.publisherId,
+        advertiserId: campaign.advertiserId,
+        ipAddress: data.ipAddress,
+        userAgent: data.userAgent,
+        referrer: data.referrer,
+        destinationUrl,
+        isFraudulent: false,
+        isValidated: true,
+        bidAmount: campaign.bidAmount,
+        publisherRevenue,
+        platformRevenue,
+        deviceType: getDeviceType(data.userAgent),
+      }
+    })
+
     // Find or create ad placement record
     let adPlacement = await prisma.adPlacement.findFirst({
       where: {
@@ -337,14 +396,7 @@ async function recordClick(data: ClickData): Promise<string> {
     }
 
     // Update costs and revenue for CPC campaigns
-    const campaign = await prisma.campaign.findUnique({
-      where: { id: data.campaignId },
-    })
-
     if (campaign && campaign.pricingModel === "CPC") {
-      const cost = campaign.bidAmount
-      const publisherRevenue = cost * 0.7 // 70% revenue share to publisher
-
       await prisma.adPlacement.update({
         where: { id: adPlacement.id },
         data: {
@@ -354,11 +406,6 @@ async function recordClick(data: ClickData): Promise<string> {
       })
 
       // Update publisher balance
-      const adSpace = await prisma.adSpace.findUnique({
-        where: { id: data.adSpaceId },
-        include: { publisher: true },
-      })
-
       if (adSpace) {
         await prisma.publisherProfile.update({
           where: { id: adSpace.publisherId },
@@ -423,6 +470,15 @@ async function recordClick(data: ClickData): Promise<string> {
     console.error("Failed to record click:", error)
     return destinationUrl
   }
+}
+
+function getDeviceType(userAgent: string): string {
+  const isMobile = /Mobile|Android|iPhone/i.test(userAgent)
+  const isTablet = /iPad|Tablet/i.test(userAgent)
+
+  if (isTablet) return "tablet"
+  if (isMobile) return "mobile"
+  return "desktop"
 }
 
 function redirectToAppHome(request: NextRequest) {
