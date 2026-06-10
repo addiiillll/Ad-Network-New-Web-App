@@ -145,10 +145,10 @@ export async function POST(request: NextRequest) {
       referrer,
       timestamp: new Date(),
       // Geographic context
-      countryId: validatedData.countryId,
-      stateId: validatedData.stateId,
-      cityId: validatedData.cityId,
-      pincode: validatedData.pincode,
+      countryId: validatedData.countryId || publisherProfile.countryId || undefined,
+      stateId: validatedData.stateId || publisherProfile.stateId || undefined,
+      cityId: validatedData.cityId || publisherProfile.cityId || undefined,
+      pincode: validatedData.pincode || publisherProfile.pincode || undefined,
     }
 
     // 4. Process bid request through bidding engine
