@@ -8,6 +8,11 @@ import { campaignOptimizer } from "@/lib/jobs/campaign-optimizer"
 let servicesInitialized = false
 
 export function initializeServices() {
+  if (shouldSkipBackgroundServices()) {
+    console.log("Skipping Ad Network background services in build/serverless environment")
+    return
+  }
+
   if (servicesInitialized) {
     console.log("Services already initialized")
     return
@@ -40,6 +45,14 @@ export function initializeServices() {
   } catch (error) {
     console.error("Failed to initialize services:", error)
   }
+}
+
+function shouldSkipBackgroundServices(): boolean {
+  return (
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    process.env.VERCEL === "1" ||
+    process.env.DISABLE_BACKGROUND_JOBS === "true"
+  )
 }
 
 export function getServicesStatus() {
