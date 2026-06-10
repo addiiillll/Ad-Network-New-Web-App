@@ -47,7 +47,7 @@ export class PublisherPacingService {
           minFillRate: 0.8,
           maxAdFrequency: 3,
           minAdQualityScore: 0.7,
-          blockLowPerformingAds: true
+          blockLowPerformingAds: false
         }
       })
     }
@@ -387,15 +387,12 @@ export class PublisherPacingService {
     if (lowQualitySpaces.length > 0) {
       console.log(`⚠️ Publisher ${publisherId} has ${lowQualitySpaces.length} low-quality ad spaces`)
       
-      // Optionally disable low-performing ad spaces
+      // Do not automatically disable publisher inventory from optimization.
+      // Low-traffic or new ad spaces often look low-quality until they collect enough data.
       if (pacing.blockLowPerformingAds) {
         for (const lowQualitySpace of lowQualitySpaces) {
           if (lowQualitySpace.metrics.qualityScore < 0.3) {
-            await prisma.adSpace.update({
-              where: { id: lowQualitySpace.adSpaceId },
-              data: { isActive: false }
-            })
-            console.log(`🚫 Disabled low-quality ad space: ${lowQualitySpace.name}`)
+            console.log(`⚠️ Low-quality ad space needs review: ${lowQualitySpace.name}`)
           }
         }
       }

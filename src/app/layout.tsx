@@ -3,12 +3,6 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers/providers";
 
-if (typeof window === "undefined") {
-  import("@/lib/init-services").then(({ initializeServices }) => {
-    initializeServices();
-  });
-}
-
 const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],

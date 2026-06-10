@@ -4,7 +4,6 @@ import { BiddingEngine, BidRequest } from "@/lib/bidding/bidding-engine"
 import { z } from "zod"
 import { headers } from "next/headers"
 import { apiKeyLimiter, getClientIP } from "@/lib/rate-limiter"
-import { initializeServices } from "@/lib/init-services"
 import { getFallbackAd } from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
 
@@ -31,9 +30,6 @@ const adRequestSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    // Initialize services if not already done
-    initializeServices()
-
     const body = await request.json()
     const validatedData = adRequestSchema.parse(body)
 
