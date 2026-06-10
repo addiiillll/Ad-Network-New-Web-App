@@ -356,9 +356,6 @@
 
       try {
         const url = new URL(trackingUrl, API_BASE_URL);
-        if (safeDestination) {
-          url.searchParams.set('url', safeDestination);
-        }
         return url.toString();
       } catch (error) {
         return safeDestination || '#';
