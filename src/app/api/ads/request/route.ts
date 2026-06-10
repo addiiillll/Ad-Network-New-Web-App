@@ -9,7 +9,12 @@ import { getFallbackAd } from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
 
 const adRequestSchema = z.object({
-  adSpaceId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid ad space ID format"),
+  adSpaceId: z.string().refine(
+    (value) =>
+      /^[0-9a-fA-F]{24}$/.test(value) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value),
+    "Invalid ad space ID format"
+  ),
   apiKey: z.string().min(1, "API key is required"),
   format: z.enum(["BANNER", "VIDEO", "NATIVE", "POPUP"]),
   width: z.number().min(1, "Width must be positive"),
