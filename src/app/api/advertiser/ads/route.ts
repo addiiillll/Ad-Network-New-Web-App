@@ -6,10 +6,7 @@ import { z } from "zod"
 import { AdFormat, AdSizeType, AdCategory } from "@prisma/client"
 
 const adCreateSchema = z.object({
-  campaignId: z.string().min(1, "Campaign ID is required").refine(
-    (id) => /^[0-9a-fA-F]{24}$/.test(id),
-    "Invalid campaign ID format"
-  ),
+  campaignId: z.string().uuid("Invalid campaign ID format"),
   title: z.string().min(1, "Ad title is required"),
   description: z.string().optional(),
   imageUrl: z.string().optional().refine(

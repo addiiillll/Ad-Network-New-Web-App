@@ -1,359 +1,1044 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useSession } from "next-auth/react"
+import type React from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-
+import { useSession } from "next-auth/react"
+import { motion, type Transition } from "framer-motion"
 import {
-  DollarSign,
-  Eye,
-  MousePointer,
-  TrendingUp,
-  Megaphone,
-  Target,
-  Calendar,
-  ArrowUpRight,
-  ArrowDownRight,
-  PlusCircle,
-  Plus,
-  Play,
-  Pause,
-  BarChart3
-} from "lucide-react"
-import { motion } from "framer-motion"
-import { toast } from "sonner"
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  XAxis,
+  YAxis,
+} from "recharts"
+import {
+  IconAlertCircle,
+  IconArrowUpRight,
+  IconBuildingBank,
+  IconChartBar,
+  IconChecklist,
+  IconCircleCheck,
+  IconCircleDashed,
+  IconClock,
+  IconCreditCard,
+  IconCursorText,
+  IconEye,
+  IconLock,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlus,
+  IconRefresh,
+  IconRoute,
+  IconShieldCheck,
+  IconShieldExclamation,
+  IconTargetArrow,
+  IconWallet,
+} from "@tabler/icons-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { Progress } from "@/components/ui/progress"
 import { AdvertiserStats, Campaign } from "@/lib/types"
-import { VerificationStatus } from "@/components/VerificationStatus"
-import { DashboardLocationPrompt } from "@/components/DashboardLocationPrompt"
+import { cn } from "@/lib/utils"
+
+const transition: Transition = { duration: 0.4, ease: "easeOut" }
+
+type GraphPoint = {
+  date: string
+  spend: number
+  impressions: number
+  clicks: number
+  conversions: number
+  ctr: number
+}
+
+type AdvertiserProfileSummary = {
+  companyName?: string
+  website?: string | null
+  industry?: string
+}
+
+const emptyStats: AdvertiserStats = {
+  totalSpent: 0,
+  todaySpent: 0,
+  totalImpressions: 0,
+  todayImpressions: 0,
+  totalClicks: 0,
+  todayClicks: 0,
+  ctr: 0,
+  activeCampaigns: 0,
+  remainingBudget: 0,
+  conversions: 0,
+  costPerConversion: 0,
+  adminVerified: false,
+  adminVerifiedAt: null,
+  adminNotes: null,
+}
+
+const chartConfig = {
+  spend: {
+    label: "Spend",
+    color: "var(--brand)",
+  },
+  clicks: {
+    label: "Clicks",
+    color: "var(--success)",
+  },
+}
+
+const metricConfig = [
+  {
+    label: "Spend Routed",
+    key: "totalSpent",
+    helper: "Total cost cleared through placements",
+    icon: IconWallet,
+    format: "currency",
+  },
+  {
+    label: "Requests Reached",
+    key: "totalImpressions",
+    helper: "Publisher requests reached",
+    icon: IconEye,
+    format: "number",
+  },
+  {
+    label: "Verified Clicks",
+    key: "totalClicks",
+    helper: "Tracked engagement events",
+    icon: IconCursorText,
+    format: "number",
+  },
+  {
+    label: "Effective CTR",
+    key: "ctr",
+    helper: "Click efficiency across campaigns",
+    icon: IconTargetArrow,
+    format: "percent",
+  },
+] as const
 
 export default function AdvertiserDashboardPage() {
-  const { data: session } = useSession()
-  const [stats, setStats] = useState<AdvertiserStats>({
-    totalSpent: 0,
-    todaySpent: 0,
-    totalImpressions: 0,
-    todayImpressions: 0,
-    totalClicks: 0,
-    todayClicks: 0,
-    ctr: 0,
-    activeCampaigns: 0,
-    remainingBudget: 0,
-    conversions: 0,
-    costPerConversion: 0,
-    adminVerified: false,
-    adminVerifiedAt: null,
-    adminNotes: null,
-  })
+  const { data: session, status } = useSession()
+  const [stats, setStats] = useState<AdvertiserStats>(emptyStats)
   const [recentCampaigns, setRecentCampaigns] = useState<Campaign[]>([])
+  const [graphData, setGraphData] = useState<GraphPoint[]>([])
+  const [profile, setProfile] = useState<AdvertiserProfileSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [])
+    if (status === "loading") return
+
+    if (session?.user.role === "ADVERTISER") {
+      fetchDashboardData()
+      return
+    }
+
+    setIsLoading(false)
+  }, [session?.user.role, status])
 
   const fetchDashboardData = async () => {
     try {
       setIsLoading(true)
+      setError("")
 
-      // Fetch dashboard data from API
       const response = await fetch("/api/advertiser/dashboard")
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch dashboard data")
-      }
-
       const data = await response.json()
 
-      setStats(data.stats)
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load advertiser dashboard")
+      }
+
+      setStats(data.stats || emptyStats)
       setRecentCampaigns(data.recentCampaigns || [])
+      setGraphData(data.graphData || [])
+      setProfile(data.profile || null)
+      setLastUpdated(new Date())
     } catch (error) {
-      console.error("Failed to fetch dashboard data:", error)
-      toast.error("Failed to load dashboard data")
+      setError(error instanceof Error ? error.message : "Failed to load advertiser dashboard")
     } finally {
       setIsLoading(false)
     }
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+  const budgetUsage = useMemo(() => {
+    const totalAvailable = stats.totalSpent + stats.remainingBudget
+    if (totalAvailable <= 0) return 0
+    return Math.min(100, Math.round((stats.totalSpent / totalAvailable) * 100))
+  }, [stats.remainingBudget, stats.totalSpent])
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
-  }
+  const isApproved = stats.adminVerified
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "ACTIVE":
-        return <Badge className="bg-green-100 text-green-800"><Play className="w-3 h-3 mr-1" />Active</Badge>
-      case "PAUSED":
-        return <Badge className="bg-yellow-100 text-yellow-800"><Pause className="w-3 h-3 mr-1" />Paused</Badge>
-      case "DRAFT":
-        return <Badge variant="secondary">Draft</Badge>
-      case "COMPLETED":
-        return <Badge className="bg-blue-100 text-blue-800">Completed</Badge>
-      default:
-        return <Badge variant="secondary">{status}</Badge>
-    }
+  if (status === "loading") {
+    return <DashboardSkeleton />
   }
 
   if (!session || session.user.role !== "ADVERTISER") {
-    return <div>Access denied</div>
+    return (
+      <StatePanel
+        icon={IconAlertCircle}
+        title="Advertiser access required"
+        description="This workspace is reserved for advertiser accounts."
+        action={<Button asChild><Link href="/auth/signin">Sign in</Link></Button>}
+      />
+    )
   }
 
   return (
-    <div className="flex-1 space-y-8 p-0">
-      <DashboardLocationPrompt />
-
-      {/* ── Header Section ────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
+    <div className="space-y-6">
+      <motion.header
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col gap-6"
+        transition={transition}
+        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Campaign Hub</h1>
-              <div className="h-5 w-px bg-border/60 hidden sm:block" />
-              <p className="text-xs font-bold text-brand uppercase tracking-[0.2em] hidden sm:block">Overview</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            Advertiser Dashboard
+          </p>
+          <h1 className="text-3xl font-semibold leading-tight text-primary-text md:text-4xl">
+            Overview
+          </h1>
+          <p className="max-w-2xl text-sm leading-6 text-secondary-text md:text-base">
+            Monitor spend, delivery, campaign routing, and account readiness from one operational view.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" className="h-11 rounded-md border-border" onClick={fetchDashboardData} disabled={isLoading}>
+            <IconRefresh className={cn("size-4", isLoading && "animate-spin")} stroke={1.75} />
+            Refresh
+          </Button>
+          <Button
+            asChild={isApproved}
+            disabled={!isApproved}
+            className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isApproved ? (
+              <Link href="/dashboard/advertiser/campaigns/create">
+                <IconPlus className="size-4" stroke={1.75} />
+                New campaign
+              </Link>
+            ) : (
+              <span>
+                <IconLock className="size-4" stroke={1.75} />
+                Awaiting approval
+              </span>
+            )}
+          </Button>
+        </div>
+      </motion.header>
+
+      <VerificationPanel stats={stats} profile={profile} />
+
+      {error ? (
+        <StatePanel
+          icon={IconAlertCircle}
+          title="Flow interrupted"
+          description={error}
+          action={<Button onClick={fetchDashboardData}>Retry</Button>}
+        />
+      ) : !isApproved ? (
+        <LockedWorkspace />
+      ) : (
+        <>
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {metricConfig.map((metric, index) => (
+              <MetricCard
+                key={metric.label}
+                label={metric.label}
+                value={formatMetric(stats[metric.key], metric.format)}
+                helper={metric.helper}
+                icon={metric.icon}
+                delay={index * 0.04}
+                loading={isLoading}
+              />
+            ))}
+          </section>
+
+          <PerformanceChart graphData={graphData} isLoading={isLoading} lastUpdated={lastUpdated} />
+
+          <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <CampaignTable campaigns={recentCampaigns} isLoading={isLoading} />
+
+            <div className="space-y-6">
+              <BudgetCard stats={stats} budgetUsage={budgetUsage} />
+              <ActionCard />
             </div>
-            <p className="text-muted-foreground text-xs md:text-sm font-medium border-none">
-              Welcome back, <span className="text-foreground">{session?.user?.name?.split(' ')[0] || 'Advertiser'}</span>. Monitoring {stats.activeCampaigns} active marketing directives.
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+function VerificationPanel({
+  stats,
+  profile,
+}: {
+  stats: AdvertiserStats
+  profile: AdvertiserProfileSummary | null
+}) {
+  const isVerified = stats.adminVerified
+  const Icon = isVerified ? IconShieldCheck : IconShieldExclamation
+  const businessReady = Boolean(profile?.companyName && profile?.industry)
+  const billingReady = stats.remainingBudget > 0
+  const reviewReady = businessReady && billingReady
+  const completedSteps = [businessReady, billingReady, reviewReady, isVerified].filter(Boolean).length
+  const readiness = Math.round((completedSteps / 4) * 100)
+  const approvedDate = formatLongDate(stats.adminVerifiedAt)
+  const nextStepHref = !businessReady
+    ? "/onboarding/advertiser"
+    : !billingReady
+      ? "/dashboard/advertiser/billing"
+      : "/dashboard/advertiser"
+  const statusLabel = isVerified ? "Approved for delivery" : `${completedSteps}/4 checkpoints clear`
+  const statusCopy = isVerified
+    ? "Your advertiser account is cleared for campaign routing, billing, and marketplace delivery."
+    : "Your exchange workspace stays locked until operations approves the advertiser account. Complete the required checkpoints to move review forward."
+
+  const steps = [
+    {
+      label: "Business profile",
+      description: businessReady
+        ? `${profile?.companyName} is registered under ${profile?.industry}.`
+        : "Complete company and industry details.",
+      complete: businessReady,
+      icon: IconBuildingBank,
+      href: "/onboarding/advertiser",
+      locked: false,
+    },
+    {
+      label: "Billing readiness",
+      description: billingReady
+        ? `${formatCurrency(stats.remainingBudget)} available for post-approval delivery.`
+        : "Add balance so delivery can start after approval.",
+      complete: billingReady,
+      icon: IconCreditCard,
+      href: "/dashboard/advertiser/billing",
+      locked: false,
+    },
+    {
+      label: "Review queue",
+      description: reviewReady
+        ? "Profile and billing are ready for operations review."
+        : "Review queue opens after profile and billing are complete.",
+      complete: reviewReady,
+      icon: IconChecklist,
+      href: nextStepHref,
+      locked: !reviewReady,
+    },
+    {
+      label: "Exchange access",
+      description: isVerified
+        ? `Approved${approvedDate ? ` on ${approvedDate}` : ""}.`
+        : "Campaigns, analytics, and delivery stay locked until approval.",
+      complete: isVerified,
+      icon: IconShieldCheck,
+      href: "/dashboard/advertiser/campaigns",
+      locked: !isVerified,
+    },
+  ]
+
+  return (
+    <Card
+      className={cn(
+        "overflow-hidden rounded-xl border p-0 shadow-none",
+        isVerified
+          ? "border-success/30 bg-surface"
+          : "border-warning/40 bg-surface"
+      )}
+    >
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="p-5 md:p-6">
+          <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+            <div className="flex gap-4">
+              <div
+                className={cn(
+                  "grid size-12 shrink-0 place-items-center rounded-lg border bg-surface-secondary",
+                  isVerified ? "border-success/30" : "border-warning/40"
+                )}
+              >
+                <Icon className={cn("size-6", isVerified ? "text-success" : "text-warning")} stroke={1.75} />
+              </div>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-lg font-semibold text-primary-text">Verification center</h2>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "rounded-md",
+                      isVerified
+                        ? "border-success/30 bg-success/10 text-success"
+                        : "border-warning/40 bg-warning/10 text-warning"
+                    )}
+                  >
+                    {statusLabel}
+                  </Badge>
+                </div>
+                <p className="max-w-3xl text-sm leading-6 text-secondary-text">
+                  {statusCopy}
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full shrink-0 space-y-2 xl:w-72">
+              <div className="flex items-center justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
+                <span>Readiness</span>
+                <span>{readiness}%</span>
+              </div>
+              <Progress value={readiness} className="h-2 bg-surface-secondary" />
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-2">
+            {steps.map((step, index) => (
+              <VerificationStep key={step.label} step={step} index={index + 1} />
+            ))}
+          </div>
+        </div>
+
+        <aside
+          className={cn(
+            "border-t p-5 md:p-6 lg:border-l lg:border-t-0",
+            isVerified ? "border-success/20 bg-success/10" : "border-warning/30 bg-warning/10"
+          )}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+                Operations review
+              </p>
+              <h3 className="mt-2 text-xl font-semibold leading-tight text-primary-text">
+                {isVerified ? "Ready to route" : "Workspace locked"}
+              </h3>
+            </div>
+            <div
+              className={cn(
+                "grid size-10 shrink-0 place-items-center rounded-md border bg-surface",
+                isVerified ? "border-success/30" : "border-warning/40"
+              )}
+            >
+              {isVerified ? (
+                <IconChecklist className="size-5 text-success" stroke={1.75} />
+              ) : (
+                <IconLock className="size-5 text-warning" stroke={1.75} />
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-lg border border-border bg-surface p-4">
+            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              Review notes
+            </p>
+            <p className="mt-3 text-sm leading-6 text-secondary-text">
+              {stats.adminNotes
+                ? stats.adminNotes
+                : isVerified
+                  ? "No open review notes. Your account can route approved campaigns."
+                  : "No admin notes yet. Profile and billing details are the only actions available before approval."}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 bg-muted/20 p-1.5 rounded-2xl border border-border/40 backdrop-blur-sm w-fit">
-            <div className="flex items-center gap-2 px-3 py-1.5">
-              <Calendar className="h-3.5 w-3.5 text-brand" />
-              <span className="text-xs sm:text-sm font-semibold text-foreground">
-                {new Date().toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric"
-                })}
-              </span>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <p className="text-2xl font-semibold text-primary-text">{completedSteps}</p>
+              <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">Clear</p>
             </div>
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <p className="text-2xl font-semibold text-primary-text">{4 - completedSteps}</p>
+              <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">Open</p>
+            </div>
+          </div>
 
-            <Button
-              variant="ghost" size="icon"
-              className="h-9 w-9 md:h-10 md:w-10 rounded-xl hover:bg-brand/5 hover:text-brand transition-all border-none"
-              onClick={fetchDashboardData}
-            >
-              <TrendingUp className={`h-4 w-4 md:h-4.5 md:w-4.5 ${isLoading ? "animate-pulse" : ""}`} />
+          <div className="mt-6 grid gap-3">
+            {isVerified ? (
+              <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+                <Link href="/dashboard/advertiser/campaigns/create">Launch next campaign</Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+                  <Link href={nextStepHref}>Continue verification</Link>
+                </Button>
+                <Button asChild variant="outline" className="h-11 rounded-md border-border bg-surface">
+                  <Link href="/dashboard/advertiser/billing">Review billing</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </aside>
+      </div>
+    </Card>
+  )
+}
+
+function VerificationStep({
+  step,
+  index,
+}: {
+  step: {
+    label: string
+    description: string
+    complete: boolean
+    icon: React.ComponentType<{ className?: string; stroke?: number }>
+    href: string
+    locked?: boolean
+  }
+  index: number
+}) {
+  const StatusIcon = step.complete ? IconCircleCheck : step.locked ? IconLock : IconCircleDashed
+  const StepIcon = step.icon
+  const content = (
+    <div className="flex items-start gap-4">
+      <div
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-md border",
+          step.complete ? "border-success/30 bg-success/10" : "border-border bg-surface-secondary"
+        )}
+      >
+        <StepIcon className={cn("size-5", step.complete ? "text-success" : "text-brand")} stroke={1.75} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-primary-text">
+            {index}. {step.label}
+          </p>
+          <StatusIcon
+            className={cn(
+              "size-5 shrink-0",
+              step.complete ? "text-success" : step.locked ? "text-warning" : "text-muted-foreground"
+            )}
+            stroke={1.75}
+          />
+        </div>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.description}</p>
+        <p className="mt-3 text-xs font-medium uppercase tracking-widest text-brand opacity-0 transition-opacity group-hover:opacity-100">
+          {step.locked ? "Locked" : "Open step"}
+        </p>
+      </div>
+    </div>
+  )
+
+  if (step.locked) {
+    return (
+      <div className="group block cursor-not-allowed bg-surface p-5 opacity-80 md:p-6">
+        {content}
+      </div>
+    )
+  }
+
+  return (
+    <Link href={step.href} className="group block bg-surface p-5 transition-colors hover:bg-surface-secondary md:p-6">
+      {content}
+    </Link>
+  )
+}
+
+function LockedWorkspace() {
+  const lockedMetrics: {
+    label: string
+    helper: string
+    icon: React.ComponentType<{ className?: string; stroke?: number }>
+  }[] = [
+    { label: "Spend Routed", helper: "Opens after approval", icon: IconWallet },
+    { label: "Requests Reached", helper: "Waiting for delivery", icon: IconEye },
+    { label: "Verified Clicks", helper: "No routing yet", icon: IconCursorText },
+    { label: "Effective CTR", helper: "Pending traffic", icon: IconTargetArrow },
+  ]
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={transition} className="space-y-6">
+      <Card className="rounded-xl border-warning/30 bg-surface p-5 shadow-none md:p-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex gap-4">
+            <div className="grid size-11 shrink-0 place-items-center rounded-md border border-warning/40 bg-warning/10">
+              <IconLock className="size-5 text-warning" stroke={1.75} />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-lg font-semibold text-primary-text">Overview pending approval</h2>
+                <Badge variant="outline" className="rounded-md border-warning/40 bg-warning/10 text-warning">
+                  Delivery locked
+                </Badge>
+              </div>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                The dashboard is prepared, but live delivery, analytics, campaign tools, and routing controls open only after operations approval.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+              <Link href="/dashboard/advertiser/billing">Review billing</Link>
+            </Button>
+            <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+              <Link href="/onboarding/advertiser">Update profile</Link>
             </Button>
           </div>
         </div>
-      </motion.div>
+      </Card>
 
-      {/* ── Verification Status ────────────────────────────────────── */}
-      <VerificationStatus
-        adminVerified={stats.adminVerified}
-        adminVerifiedAt={stats.adminVerifiedAt}
-        adminNotes={stats.adminNotes}
-        type="advertiser"
-      />
-
-      {/* ── Premium Stats Grid ──────────────────────────────────────── */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Total Investment", value: formatCurrency(stats.totalSpent), sub: `Today: ${formatCurrency(stats.todaySpent)}`, icon: DollarSign, trend: "+12.2%" },
-          { label: "Market Reach", value: formatNumber(stats.totalImpressions), sub: `Today: ${formatNumber(stats.todayImpressions)}`, icon: Eye, trend: "+8.5%" },
-          { label: "Engagement", value: formatNumber(stats.totalClicks), sub: `Today: ${formatNumber(stats.todayClicks)}`, icon: MousePointer, trend: "+14.8%" },
-          { label: "Effective CTR", value: `${stats.ctr}%`, sub: "Click-through rate", icon: Target, trend: "+5.1%" },
-        ].map((item, i) => (
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {lockedMetrics.map(({ label, helper, icon: Icon }, index) => (
           <motion.div
-            key={item.label}
-            initial={{ opacity: 0, y: 20 }}
+            key={label}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 + (i * 0.05) }}
-            className="group relative"
+            transition={{ ...transition, delay: index * 0.04 }}
           >
-            <Card className="h-full border-border/40 bg-card/40 backdrop-blur-md rounded-2xl p-5 md:p-6 transition-all duration-300 hover:border-brand/40 hover:shadow-2xl hover:shadow-brand/5">
-              <div className="absolute top-5 right-5 h-9 w-9 md:h-10 md:w-10 rounded-xl bg-brand/5 border border-brand/10 flex items-center justify-center text-brand group-hover:bg-brand group-hover:text-white group-hover:scale-110 transition-all duration-300">
-                <item.icon className="h-4.5 w-4.5 md:h-5 md:w-5" />
+            <Card className="min-h-36 rounded-lg border-border bg-surface p-5 shadow-none">
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+                <div className="grid size-10 place-items-center rounded-md border border-border bg-surface-secondary">
+                  <Icon className="size-5 text-muted-foreground" stroke={1.75} />
+                </div>
               </div>
-
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/70">{item.label}</p>
-                  <div className="flex items-baseline gap-2">
-                    <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">{item.value}</h3>
-                    <span className="text-[9px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
-                      {item.trend}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-border/30">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-medium text-muted-foreground">{item.sub}</p>
-                    <div className="flex h-1 w-10 md:w-12 rounded-full bg-muted/40 overflow-hidden">
-                      <div className="h-full bg-brand rounded-full w-2/3" />
-                    </div>
-                  </div>
-                </div>
+              <div className="mt-5">
+                <p className="text-3xl font-semibold tracking-tight text-muted-foreground">--</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{helper}</p>
               </div>
             </Card>
           </motion.div>
         ))}
-      </div>
+      </section>
 
-      {/* ── Content Sections ────────────────────────────────────────── */}
-      <div className="grid gap-6 md:gap-8 lg:grid-cols-12 items-start">
-
-        {/* Recent Campaigns List */}
-        <Card className="lg:col-span-8 border-border/40 bg-card/30 backdrop-blur-sm rounded-3xl overflow-hidden shadow-sm">
-          <div className="flex items-center justify-between p-5 md:p-7 border-b border-border/40 bg-muted/20">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-xl bg-brand/10 flex items-center justify-center text-brand">
-                <Megaphone className="h-4.5 w-4.5 fill-brand" />
-              </div>
-              <div>
-                <h2 className="text-base md:text-lg font-bold text-foreground leading-tight">Active Campaigns</h2>
-                <p className="text-[10px] md:text-xs text-muted-foreground font-medium">Real-time performance across {stats.activeCampaigns} initiatives</p>
-              </div>
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
+            <div>
+              <h2 className="text-xl font-semibold text-primary-text">Performance trend</h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                Delivery analytics will populate when the exchange starts routing approved campaigns.
+              </p>
             </div>
-            <Link href="/dashboard/advertiser/campaigns/create">
-              <Button size="sm" className="h-9 px-4 rounded-xl bg-brand font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-brand/20 hover:scale-[1.02] transition-all border-none">
-                <Plus className="mr-2 h-3.5 w-3.5" />
-                New Campaign
-              </Button>
-            </Link>
+            <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-foreground">
+              Awaiting data
+            </Badge>
           </div>
 
-          <div className="p-0">
-            {recentCampaigns.length > 0 ? (
-              <div className="flex flex-col">
-                {recentCampaigns.map((campaign, idx) => (
-                  <div key={campaign.id}
-                    className={`flex items-center justify-between p-5 md:p-6 transition-all duration-200 hover:bg-muted/30 group ${idx !== recentCampaigns.length - 1 ? "border-b border-border/20" : ""}`}>
-                    <div className="flex items-center gap-4 md:gap-5">
-                      <div className="h-10 w-10 md:h-11 md:w-11 rounded-xl border border-border/40 bg-background flex items-center justify-center shadow-sm group-hover:border-brand/30 transition-colors">
-                        <BarChart3 className="h-4 w-4 text-brand" />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5 md:gap-2 mb-0.5">
-                          <p className="text-xs md:text-sm font-bold text-foreground">{campaign.name}</p>
-                          <div className="h-1 w-1 rounded-full bg-border hidden sm:block" />
-                          <span className="text-[9px] md:text-[10px] font-bold uppercase text-brand/80">{campaign.status}</span>
-                        </div>
-                        <p className="text-[10px] md:text-xs text-muted-foreground font-medium">
-                          Spent: {formatCurrency(campaign.spent || 0)} <span className="mx-1">•</span> Budget: {formatCurrency(campaign.budget)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="hidden md:flex flex-col items-end gap-1">
-                        <span className="text-[10px] font-bold text-foreground">{formatNumber(campaign.impressions || 0)} views</span>
-                        <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-500">
-                          <TrendingUp className="h-2.5 w-2.5" />
-                          {campaign.ctr || 0}% CTR
-                        </div>
-                      </div>
-                      <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`}>
-                        <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-brand/10 hover:text-brand transition-all border-none">
-                          <ArrowUpRight className="h-4 w-4" />
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="py-20 flex flex-col items-center justify-center text-center">
-                <div className="h-16 w-16 rounded-2xl bg-muted/20 flex items-center justify-center text-muted-foreground/40 mb-4">
-                  <Megaphone className="h-8 w-8" />
-                </div>
-                <p className="font-bold text-foreground text-sm uppercase tracking-widest mb-1">Infrastructure Standby</p>
-                <p className="text-[11px] text-muted-foreground font-medium max-w-[240px]">Initialize your first campaign to begin distributing assets across our premium network.</p>
-              </div>
-            )}
+          <div className="mt-6 flex h-[320px] items-center justify-center rounded-lg border border-dashed border-border bg-surface-secondary/60">
+            <div className="max-w-sm text-center">
+              <IconChartBar className="mx-auto size-8 text-muted-foreground" stroke={1.75} />
+              <p className="mt-3 text-sm font-medium text-primary-text">No exchange activity yet</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Spend, clicks, and routing patterns remain hidden until approval is complete.
+              </p>
+            </div>
           </div>
         </Card>
 
-        {/* Sidebar Cards */}
-        <div className="lg:col-span-4 space-y-6 md:space-y-8">
+        <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Available now</p>
+          <h2 className="mt-2 text-lg font-semibold text-primary-text">Account readiness</h2>
+          <div className="mt-5 space-y-3">
+            <ActionLink href="/onboarding/advertiser" label="Business profile" />
+            <ActionLink href="/dashboard/advertiser/billing" label="Billing readiness" />
+          </div>
+        </Card>
+      </section>
+    </motion.div>
+  )
+}
 
-          {/* Liquidity/Budget Card */}
-          <Card className="border-border/40 bg-brand/[0.02] rounded-3xl p-6 md:p-7 shadow-sm overflow-hidden relative group">
-            <div className="absolute top-0 right-0 h-32 w-32 md:h-40 md:w-40 bg-brand/10 blur-[60px] md:blur-[80px] rounded-full -mr-16 md:-mr-20 -mt-16 md:-mt-20 group-hover:bg-brand/15 transition-colors" />
+function MetricCard({
+  label,
+  value,
+  helper,
+  icon: Icon,
+  delay,
+  loading,
+}: {
+  label: string
+  value: string
+  helper: string
+  icon: React.ComponentType<{ className?: string; stroke?: number }>
+  delay: number
+  loading: boolean
+}) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ ...transition, delay }}>
+      <Card className="min-h-36 rounded-lg border-border bg-surface p-5 shadow-none">
+        <div className="flex items-start justify-between gap-4">
+          <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+          <div className="grid size-10 place-items-center rounded-md border border-border bg-surface-secondary">
+            <Icon className="size-5 text-brand" stroke={1.75} />
+          </div>
+        </div>
+        <div className="mt-5">
+          {loading ? (
+            <div className="h-8 w-28 animate-pulse rounded-md bg-surface-secondary" />
+          ) : (
+            <p className="text-3xl font-semibold tracking-tight text-primary-text">{value}</p>
+          )}
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{helper}</p>
+        </div>
+      </Card>
+    </motion.div>
+  )
+}
+function PerformanceChart({
+  graphData,
+  isLoading,
+  lastUpdated,
+}: {
+  graphData: GraphPoint[]
+  isLoading: boolean
+  lastUpdated: Date | null
+}) {
+  const hasData = graphData.some(item => item.spend > 0 || item.clicks > 0 || item.impressions > 0)
 
-            <div className="relative z-10 space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Budget Pacing</h2>
-                <DollarSign className="h-3.5 w-3.5 text-brand" />
-              </div>
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-primary-text">Performance trend</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            Last 14 days of spend routed and verified click activity.
+          </p>
+        </div>
+        <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-foreground">
+          <IconClock className="mr-1 size-3" stroke={1.75} />
+          {lastUpdated ? lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Waiting"}
+        </Badge>
+      </div>
 
-              <div className="space-y-4">
-                <div className="flex items-end justify-between leading-none">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-3xl md:text-4xl font-black text-foreground tracking-tighter">{formatCurrency(stats.remainingBudget)}</span>
-                    <span className="text-[10px] font-bold text-brand uppercase tracking-widest">Available liquidity</span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-[10px] font-semibold text-muted-foreground">
-                    <span>Usage</span>
-                    <span>63%</span>
-                  </div>
-                  <Progress value={63} className="h-1.5 bg-muted/50" />
-                </div>
-              </div>
+      <div className="mt-6 h-[320px]">
+        {isLoading ? (
+          <div className="h-full animate-pulse rounded-lg bg-surface-secondary" />
+        ) : hasData ? (
+          <ChartContainer config={chartConfig} className="h-full w-full">
+            <ComposedChart data={graphData} margin={{ left: 8, right: 8, top: 12, bottom: 0 }}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={12}
+                minTickGap={28}
+                tickFormatter={formatChartDate}
+              />
+              <YAxis
+                yAxisId="spend"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={12}
+                width={64}
+                tickFormatter={(value) => `$${Number(value).toLocaleString()}`}
+              />
+              <YAxis
+                yAxisId="clicks"
+                orientation="right"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={12}
+                width={48}
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    labelFormatter={(value) => formatChartDate(String(value))}
+                    formatter={(value, name) => (
+                      <div className="flex w-full items-center justify-between gap-4">
+                        <span className="text-muted-foreground">{name === "spend" ? "Spend" : "Clicks"}</span>
+                        <span className="font-mono font-medium text-primary-text">
+                          {name === "spend" ? formatCurrency(Number(value)) : Number(value).toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                  />
+                }
+              />
+              <Area
+                yAxisId="spend"
+                type="monotone"
+                dataKey="spend"
+                stroke="var(--color-spend)"
+                fill="var(--color-spend)"
+                fillOpacity={0.12}
+                strokeWidth={2}
+              />
+              <Line
+                yAxisId="clicks"
+                type="monotone"
+                dataKey="clicks"
+                stroke="var(--color-clicks)"
+                strokeWidth={2}
+                dot={false}
+              />
+            </ComposedChart>
+          </ChartContainer>
+        ) : (
+          <StatePanel
+            icon={IconChartBar}
+            title="No performance data yet"
+            description="Campaign analytics will appear here once delivery events are recorded."
+            embedded
+          />
+        )}
+      </div>
+    </Card>
+  )
+}
 
-              <Link href="/dashboard/advertiser/billing" className="block">
-                <Button className="w-full h-11 rounded-2xl bg-brand hover:bg-brand-light shadow-lg shadow-brand/20 transition-all border-none font-bold uppercase text-[10px] tracking-widest">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Increase Balance
-                </Button>
+function CampaignTable({ campaigns, isLoading }: { campaigns: Campaign[]; isLoading: boolean }) {
+  return (
+    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
+      <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-primary-text">Recent campaigns</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Campaigns most recently returned by the exchange.</p>
+        </div>
+        <Button asChild variant="outline" className="h-11 rounded-md border-border">
+          <Link href="/dashboard/advertiser/campaigns">
+            View all
+            <IconArrowUpRight className="size-4" stroke={1.75} />
+          </Link>
+        </Button>
+      </div>
+
+      {isLoading ? (
+        <CampaignListSkeleton />
+      ) : campaigns.length > 0 ? (
+        <div className="divide-y divide-border">
+          {campaigns.map((campaign, index) => (
+            <CampaignRow key={campaign.id} campaign={campaign} delay={index * 0.04} />
+          ))}
+        </div>
+      ) : (
+        <StatePanel
+          icon={IconRoute}
+          title="No campaigns yet"
+          description="Create your first campaign to start matching demand with verified publisher inventory."
+          action={
+            <Button asChild>
+              <Link href="/dashboard/advertiser/campaigns/create">
+                <IconPlus className="size-4" stroke={1.75} />
+                Create campaign
               </Link>
-            </div>
-          </Card>
+            </Button>
+          }
+          embedded
+        />
+      )}
+    </Card>
+  )
+}
 
-          {/* Performance Overview */}
-          <Card className="border-border/40 bg-card/40 backdrop-blur-md rounded-3xl p-6 md:p-7 shadow-sm">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-foreground mb-6 flex items-center gap-2">
-              <Target className="h-4 w-4 text-brand fill-brand" />
-              ROI Insights
-            </h2>
-            <div className="space-y-5">
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background/50 border border-border/40">
-                <div className="space-y-0.5">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase">Conversions</p>
-                  <p className="text-lg font-bold text-foreground">{stats.conversions}</p>
-                </div>
-                <div className="h-8 w-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                  <TrendingUp className="h-4 w-4" />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-background/50 border border-border/40">
-                <div className="space-y-0.5">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase">CP-Conversion</p>
-                  <p className="text-lg font-bold text-foreground">{formatCurrency(stats.costPerConversion)}</p>
-                </div>
-                <div className="h-8 w-8 rounded-lg bg-brand/10 flex items-center justify-center text-brand">
-                  <DollarSign className="h-4 w-4" />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <Link href="/dashboard/advertiser/analytics" className="text-[10px] font-bold uppercase tracking-widest text-brand hover:underline flex items-center gap-1.5 transition-all">
-                  Access Deep Analytics
-                  <ArrowUpRight className="h-3 w-3" />
-                </Link>
-              </div>
-            </div>
-          </Card>
+function BudgetCard({ stats, budgetUsage }: { stats: AdvertiserStats; budgetUsage: number }) {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-primary-text">Budget pacing</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Available balance after routed spend.</p>
+        </div>
+        <div className="grid size-11 place-items-center rounded-md border border-border bg-surface-secondary">
+          <IconCreditCard className="size-5 text-brand" stroke={1.75} />
         </div>
       </div>
+
+      <div className="mt-6 space-y-4">
+        <div>
+          <p className="text-3xl font-semibold text-primary-text">{formatCurrency(stats.remainingBudget)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Available liquidity</p>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            <span>Spend usage</span>
+            <span>{budgetUsage}%</span>
+          </div>
+          <Progress value={budgetUsage} className="h-2 bg-surface-secondary" />
+        </div>
+        <Button asChild className="h-11 w-full rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+          <Link href="/dashboard/advertiser/billing">
+            <IconPlus className="size-4" stroke={1.75} />
+            Add balance
+          </Link>
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+function ActionCard() {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <h2 className="text-lg font-semibold text-primary-text">Next actions</h2>
+      <div className="mt-5 space-y-3">
+        <ActionLink href="/dashboard/advertiser/campaigns/create" label="Create campaign" />
+        <ActionLink href="/dashboard/advertiser/ads" label="Review creatives" />
+        <ActionLink href="/dashboard/advertiser/analytics" label="Open analytics" />
+      </div>
+    </Card>
+  )
+}
+
+function ActionLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center justify-between rounded-md border border-border bg-surface-secondary px-3 text-sm font-medium text-primary-text transition-colors hover:border-brand hover:text-brand"
+    >
+      {label}
+      <IconArrowUpRight className="size-4" stroke={1.75} />
+    </Link>
+  )
+}
+
+function CampaignRow({ campaign, delay }: { campaign: Campaign; delay: number }) {
+  const spendShare = campaign.budget > 0 ? Math.min(100, Math.round(((campaign.spent || 0) / campaign.budget) * 100)) : 0
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ ...transition, delay }}
+      className="grid gap-4 p-5 transition-colors hover:bg-surface-secondary md:grid-cols-[minmax(0,1fr)_220px_44px] md:items-center"
+    >
+      <div className="flex min-w-0 gap-4">
+        <div className="grid size-11 shrink-0 place-items-center rounded-md border border-border bg-surface-secondary">
+          <IconChartBar className="size-5 text-brand" stroke={1.75} />
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`} className="truncate text-sm font-semibold text-primary-text hover:text-brand">
+              {campaign.name}
+            </Link>
+            <StatusBadge status={campaign.status} />
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {formatCurrency(campaign.spent || 0)} routed of {formatCurrency(campaign.budget)}
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+          <span>{formatNumber(campaign.impressions || 0)} requests</span>
+          <span>{campaign.ctr || 0}% CTR</span>
+        </div>
+        <Progress value={spendShare} className="h-2 bg-surface-secondary" />
+      </div>
+
+      <Button asChild variant="ghost" size="icon" className="size-11 rounded-md">
+        <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`} aria-label={`Open ${campaign.name}`}>
+          <IconArrowUpRight className="size-5" stroke={1.75} />
+        </Link>
+      </Button>
+    </motion.div>
+  )
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const statusStyles: Record<string, string> = {
+    ACTIVE: "border-success/30 bg-success/10 text-success",
+    PAUSED: "border-warning/30 bg-warning/10 text-warning",
+    DRAFT: "border-border bg-surface-secondary text-muted-foreground",
+    COMPLETED: "border-brand/30 bg-brand/10 text-brand",
+    REJECTED: "border-danger/30 bg-danger/10 text-danger",
+  }
+
+  const StatusIcon = status === "ACTIVE" ? IconPlayerPlay : status === "PAUSED" ? IconPlayerPause : IconClock
+
+  return (
+    <Badge variant="outline" className={cn("rounded-md capitalize", statusStyles[status] || "border-border bg-surface-secondary text-muted-foreground")}>
+      <StatusIcon className="mr-1 size-3" stroke={1.75} />
+      {status.replaceAll("_", " ").toLowerCase()}
+    </Badge>
+  )
+}
+
+function StatePanel({
+  icon: Icon,
+  title,
+  description,
+  action,
+  embedded,
+}: {
+  icon: React.ComponentType<{ className?: string; stroke?: number }>
+  title: string
+  description: string
+  action?: React.ReactNode
+  embedded?: boolean
+}) {
+  return (
+    <div className={cn("flex flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 text-center", embedded ? "min-h-72 border-0" : "min-h-[480px]")}>
+      <div className="grid size-14 place-items-center rounded-lg border border-border bg-surface-secondary">
+        <Icon className="size-7 text-brand" stroke={1.75} />
+      </div>
+      <h2 className="mt-5 text-xl font-semibold text-primary-text">{title}</h2>
+      <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{description}</p>
+      {action ? <div className="mt-6">{action}</div> : null}
     </div>
   )
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="h-36 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
+        ))}
+      </div>
+      <div className="h-[392px] animate-pulse rounded-xl bg-surface-secondary" />
+    </div>
+  )
+}
+
+function CampaignListSkeleton() {
+  return (
+    <div className="divide-y divide-border">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <div key={index} className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_220px_44px]">
+          <div className="h-12 animate-pulse rounded-md bg-surface-secondary" />
+          <div className="h-12 animate-pulse rounded-md bg-surface-secondary" />
+          <div className="size-11 animate-pulse rounded-md bg-surface-secondary" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value)
+}
+
+function formatMetric(value: number, format: "currency" | "number" | "percent") {
+  if (format === "currency") return formatCurrency(value)
+  if (format === "percent") return `${value}%`
+  return formatNumber(value)
+}
+
+function formatChartDate(value: string) {
+  const date = new Date(value)
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+}
+
+function formatLongDate(value: Date | string | null | undefined) {
+  if (!value) return ""
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
 }

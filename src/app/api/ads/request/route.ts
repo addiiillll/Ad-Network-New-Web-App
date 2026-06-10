@@ -7,7 +7,6 @@ import { apiKeyLimiter, getClientIP } from "@/lib/rate-limiter"
 import { initializeServices } from "@/lib/init-services"
 import { getFallbackAd } from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
-import { verifySignature } from "@/lib/api-security"
 
 const adRequestSchema = z.object({
   adSpaceId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid ad space ID format"),
@@ -52,6 +51,7 @@ export async function POST(request: NextRequest) {
     const headersList = await headers()
     const ipAddress = getClientIP(request)
     const userAgent = headersList.get("user-agent") || validatedData.userAgent || ""
+    const origin = headersList.get("origin") || ""
     const referrer = headersList.get("referer") || validatedData.referrer || ""
 
     // 1. Validate API key and get publisher info
@@ -69,23 +69,29 @@ export async function POST(request: NextRequest) {
         { error: "Invalid API key" },
         { status: 401 }
       )
-      response.headers.set('Access-Control-Allow-Origin', '*')
+      setCorsHeaders(response, origin)
       return response
     }
 
-    // 2. Basic domain verification (optional security)
-    if (referrer && publisherProfile.websiteUrl) {
-      try {
-        const referrerDomain = new URL(referrer).hostname
-        const publisherDomain = new URL(publisherProfile.websiteUrl).hostname
+    if (!publisherProfile.isActive || !publisherProfile.adminVerified || !publisherProfile.isVerified) {
+      const response = NextResponse.json(
+        { error: "Publisher account is not active or verified" },
+        { status: 403 }
+      )
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
+      return response
+    }
 
-        if (referrerDomain !== publisherDomain) {
-          console.warn(`Domain mismatch: ${referrerDomain} vs ${publisherDomain}`)
-          // Log but don't block for easier integration
-        }
-      } catch (error) {
-        console.warn("Domain verification failed:", error)
-      }
+    // 2. Enforce serving only from the publisher's verified website.
+    const sourceUrl = origin || referrer
+    if (!isAllowedPublisherSource(sourceUrl, publisherProfile.websiteUrl)) {
+      console.warn(`Blocked ad request from unverified source: ${sourceUrl || "missing origin/referrer"} for ${publisherProfile.websiteUrl}`)
+      const response = NextResponse.json(
+        { error: "Ad requests are only allowed from the verified publisher domain" },
+        { status: 403 }
+      )
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
+      return response
     }
 
     const adSpace = publisherProfile.adSpaces[0]
@@ -94,7 +100,7 @@ export async function POST(request: NextRequest) {
         { error: "Ad space not found" },
         { status: 404 }
       )
-      response.headers.set('Access-Control-Allow-Origin', '*')
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
       return response
     }
 
@@ -103,7 +109,7 @@ export async function POST(request: NextRequest) {
         { error: "Ad space is not active" },
         { status: 400 }
       )
-      response.headers.set('Access-Control-Allow-Origin', '*')
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
       return response
     }
 
@@ -115,7 +121,7 @@ export async function POST(request: NextRequest) {
         { error: "Ad space dimensions or format mismatch" },
         { status: 400 }
       )
-      response.headers.set('Access-Control-Allow-Origin', '*')
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
       return response
     }
 
@@ -162,13 +168,13 @@ export async function POST(request: NextRequest) {
         // Try to get a fallback ad or return no ad
         const fallbackAd = await getFallbackAd(bidRequest)
         if (fallbackAd) {
-          return NextResponse.json({
+          const response = NextResponse.json({
             success: true,
             ad: fallbackAd,
             tracking: {
-              impressionUrl: `/api/tracking/impression?id=fallback_${Date.now()}`,
-              clickUrl: `/api/tracking/click?id=fallback_${Date.now()}`,
-              conversionUrl: `/api/tracking/conversion?id=fallback_${Date.now()}`,
+              impressionUrl: fallbackAd.tracking.impression,
+              clickUrl: fallbackAd.tracking.click,
+              conversionUrl: fallbackAd.tracking.conversion,
             },
             metadata: {
               bidAmount: 0,
@@ -177,13 +183,17 @@ export async function POST(request: NextRequest) {
               frequencyBlocked: true
             }
           })
+          setCorsHeaders(response, origin, publisherProfile.websiteUrl)
+          return response
         } else {
-          return NextResponse.json({
+          const response = NextResponse.json({
             success: false,
             error: "No ads available (frequency cap exceeded)",
             frequencyBlocked: true,
             timeUntilReset: frequencyCheck.timeUntilReset
           })
+          setCorsHeaders(response, origin, publisherProfile.websiteUrl)
+          return response
         }
       }
     }
@@ -217,7 +227,7 @@ export async function POST(request: NextRequest) {
           timestamp: new Date().toISOString(),
         }
       })
-      response.headers.set('Access-Control-Allow-Origin', '*')
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
       return response
     } else {
       // Return fallback ad or empty response
@@ -226,7 +236,7 @@ export async function POST(request: NextRequest) {
         error: bidResponse.error || "No ads available",
         fallback: await getFallbackAd(bidRequest)
       })
-      response.headers.set('Access-Control-Allow-Origin', '*')
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
       return response
     }
   } catch (error) {
@@ -332,6 +342,50 @@ function getDeviceType(userAgent: string): string {
   if (isTablet) return "tablet"
   if (isMobile) return "mobile"
   return "desktop"
+}
+
+function setCorsHeaders(response: NextResponse, requestOrigin?: string, publisherWebsiteUrl?: string) {
+  const allowedOrigin = getAllowedCorsOrigin(requestOrigin, publisherWebsiteUrl)
+  response.headers.set('Access-Control-Allow-Origin', allowedOrigin)
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type')
+}
+
+function getAllowedCorsOrigin(requestOrigin?: string, publisherWebsiteUrl?: string): string {
+  if (!requestOrigin || !publisherWebsiteUrl) return '*'
+  return isAllowedPublisherSource(requestOrigin, publisherWebsiteUrl) ? requestOrigin : 'null'
+}
+
+function isAllowedPublisherSource(sourceUrl: string | undefined, publisherWebsiteUrl: string): boolean {
+  if (process.env.NODE_ENV !== "production" && isLocalSource(sourceUrl)) {
+    return true
+  }
+
+  if (!sourceUrl || !publisherWebsiteUrl) {
+    return false
+  }
+
+  try {
+    const sourceHost = normalizeHost(new URL(sourceUrl).hostname)
+    const publisherHost = normalizeHost(new URL(publisherWebsiteUrl).hostname)
+    return sourceHost === publisherHost
+  } catch (error) {
+    return false
+  }
+}
+
+function normalizeHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/^www\./, '')
+}
+
+function isLocalSource(sourceUrl?: string): boolean {
+  if (!sourceUrl) return false
+  try {
+    const hostname = new URL(sourceUrl).hostname
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+  } catch (error) {
+    return false
+  }
 }
 
 

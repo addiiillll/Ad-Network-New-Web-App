@@ -1,62 +1,85 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
-import {
-  Calendar as CalendarIcon,
-  Download,
-  TrendingUp,
-  Eye,
-  MousePointer,
-  DollarSign,
-  Target,
-  ArrowUpRight,
-  Activity,
-  BarChart3,
-  Globe,
-  Zap
-} from "lucide-react"
-import { motion } from "framer-motion"
+import { useEffect, useMemo, useState } from "react"
 import { format, subDays } from "date-fns"
-import { AnalyticsData, CampaignPerformance, RegionData } from "@/lib/types"
-import { 
-  ResponsiveContainer, 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  BarChart, 
-  Bar, 
-  PieChart, 
-  Pie, 
-  Cell 
+import { motion } from "framer-motion"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
 } from "recharts"
 import { toast } from "sonner"
+import {
+  IconCalendar,
+  IconChartBar,
+  IconDownload,
+  IconEye,
+  IconMapPin,
+  IconMouse,
+  IconRefresh,
+  IconTargetArrow,
+  IconWallet,
+} from "@tabler/icons-react"
 
-const chartConfig = {
-  spent: { label: "Spent", color: "hsl(var(--brand))" },
-  impressions: { label: "Impressions", color: "hsl(var(--brand) / 0.6)" },
-  clicks: { label: "Clicks", color: "hsl(var(--emerald-500))" },
-  conversions: { label: "Conversions", color: "hsl(var(--amber-500))" },
+import {
+  AdvertiserMetricCard,
+  AdvertiserPageHeader,
+  AdvertiserStatePanel,
+  pageTransition,
+} from "@/components/advertiser/advertiser-page-ui"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import { Card } from "@/components/ui/card"
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AnalyticsData, CampaignPerformance, RegionData } from "@/lib/types"
+
+type Summary = {
+  totalSpent: number
+  totalImpressions: number
+  totalClicks: number
+  totalConversions: number
+  overallCtr: number
+  overallCostPerClick: number
+  overallCostPerConversion: number
+  trends?: {
+    spent: number
+    impressions: number
+    clicks: number
+    conversions: number
+  }
 }
 
+const chartConfig = {
+  spent: { label: "Spend", color: "var(--brand)" },
+  impressions: { label: "Requests", color: "var(--brand)" },
+  clicks: { label: "Clicks", color: "var(--success)" },
+  conversions: { label: "Conversions", color: "var(--warning)" },
+}
+
+const regionColors = ["var(--brand)", "var(--success)", "var(--warning)", "var(--danger)"]
+
 export default function AdvertiserAnalyticsPage() {
-  const [dateRange, setDateRange] = useState<{ from: Date, to: Date }>({
+  const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
     from: subDays(new Date(), 30),
     to: new Date(),
   })
-  const [selectedMetric, setSelectedMetric] = useState("spent")
+  const [selectedMetric, setSelectedMetric] = useState<keyof typeof chartConfig>("spent")
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData[]>([])
   const [campaignData, setCampaignData] = useState<CampaignPerformance[]>([])
   const [regionData, setRegionData] = useState<RegionData[]>([])
+  const [summary, setSummary] = useState<Summary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState("")
 
   useEffect(() => {
     fetchAnalyticsData()
@@ -65,333 +88,318 @@ export default function AdvertiserAnalyticsPage() {
   const fetchAnalyticsData = async () => {
     try {
       setIsLoading(true)
-      const days = Math.ceil((dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24))
+      setError("")
+      const days = Math.max(1, Math.ceil((dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24)))
       const response = await fetch(`/api/advertiser/analytics?days=${days}`)
-      if (!response.ok) throw new Error("Failed to fetch analytics data")
       const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Failed to fetch analytics data")
+
       setAnalyticsData(data.analyticsData || [])
       setCampaignData(data.campaignPerformance || [])
       setRegionData(data.regionData || [])
+      setSummary(data.summary || null)
     } catch (error) {
-      console.error("Failed to fetch analytics data:", error)
-      toast.error("Failed to load analytics data")
+      const message = error instanceof Error ? error.message : "Failed to load analytics data"
+      setError(message)
+      toast.error(message)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const totalStats = analyticsData.reduce(
-    (acc, day) => ({
-      spent: acc.spent + day.spent,
-      impressions: acc.impressions + day.impressions,
-      clicks: acc.clicks + day.clicks,
-      conversions: acc.conversions + day.conversions,
-    }),
-    { spent: 0, impressions: 0, clicks: 0, conversions: 0 }
-  )
+  const totals = useMemo(() => {
+    if (summary) return summary
 
-  const avgCTR = totalStats.impressions > 0 ? (totalStats.clicks / totalStats.impressions) * 100 : 0
-  const avgCostPerClick = totalStats.clicks > 0 ? totalStats.spent / totalStats.clicks : 0
-  const avgCostPerConversion = totalStats.conversions > 0 ? totalStats.spent / totalStats.conversions : 0
+    const totalStats = analyticsData.reduce(
+      (acc, day) => ({
+        totalSpent: acc.totalSpent + day.spent,
+        totalImpressions: acc.totalImpressions + day.impressions,
+        totalClicks: acc.totalClicks + day.clicks,
+        totalConversions: acc.totalConversions + day.conversions,
+      }),
+      { totalSpent: 0, totalImpressions: 0, totalClicks: 0, totalConversions: 0 }
+    )
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+    const overallCtr = totalStats.totalImpressions > 0 ? (totalStats.totalClicks / totalStats.totalImpressions) * 100 : 0
+    const overallCostPerClick = totalStats.totalClicks > 0 ? totalStats.totalSpent / totalStats.totalClicks : 0
+    const overallCostPerConversion = totalStats.totalConversions > 0 ? totalStats.totalSpent / totalStats.totalConversions : 0
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
+    return { ...totalStats, overallCtr, overallCostPerClick, overallCostPerConversion }
+  }, [analyticsData, summary])
+
+  const hasActivity = analyticsData.some((item) => item.spent > 0 || item.impressions > 0 || item.clicks > 0 || item.conversions > 0)
+
+  if (isLoading) return <AnalyticsSkeleton />
+
+  if (error) {
+    return (
+      <AdvertiserStatePanel
+        title="Analytics flow interrupted"
+        description={error}
+        action={<Button onClick={fetchAnalyticsData}>Retry</Button>}
+      />
+    )
   }
 
   return (
-    <div className="flex-1 space-y-8 p-0">
-      {/* ── Header Section ────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col gap-6"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Intelligence Hub</h1>
-              <div className="h-5 w-px bg-border/60 hidden sm:block" />
-              <p className="text-xs font-bold text-brand uppercase tracking-[0.2em] hidden sm:block">Analytics</p>
-            </div>
-            <p className="text-muted-foreground text-xs md:text-sm font-medium">
-              Real-time synchronization of performance metrics across all nodes.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
+    <div className="space-y-6">
+      <AdvertiserPageHeader
+        eyebrow="Advertiser Analytics"
+        title="Analytics"
+        description="Inspect spend, request reach, click quality, conversion flow, and campaign efficiency."
+        actions={
+          <>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="lg" className="h-11 px-6 rounded-2xl bg-background/50 border-border/40 font-bold uppercase text-[10px] tracking-widest hover:border-brand/30 transition-all flex items-center gap-2">
-                  <CalendarIcon className="h-3.5 w-3.5 text-brand" />
+                <Button variant="outline" className="h-11 rounded-md border-border">
+                  <IconCalendar className="size-4 text-brand" stroke={1.75} />
                   {format(dateRange.from, "MMM dd")} - {format(dateRange.to, "MMM dd, yyyy")}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 rounded-3xl border-border/40 shadow-2xl" align="end">
+              <PopoverContent className="w-auto rounded-xl border-border bg-surface p-0" align="end">
                 <Calendar
                   initialFocus
                   mode="range"
-                  defaultMonth={dateRange?.from}
+                  defaultMonth={dateRange.from}
                   selected={dateRange}
                   onSelect={(range) => range?.from && range?.to && setDateRange({ from: range.from, to: range.to })}
                   numberOfMonths={2}
                 />
               </PopoverContent>
             </Popover>
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-2xl bg-background/50 border-border/40 hover:bg-brand/5 hover:text-brand transition-all border-none">
-              <Download className="h-4 w-4" />
+            <Button variant="outline" className="h-11 rounded-md border-border" onClick={fetchAnalyticsData}>
+              <IconRefresh className="size-4" stroke={1.75} />
+              Refresh
             </Button>
+            <Button variant="outline" className="h-11 rounded-md border-border" onClick={() => toast.success("Analytics export prepared")}>
+              <IconDownload className="size-4" stroke={1.75} />
+              Export
+            </Button>
+          </>
+        }
+      />
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdvertiserMetricCard label="Spend Routed" value={formatCurrency(totals.totalSpent)} helper={trendCopy(summary?.trends?.spent, "previous period")} icon={IconWallet} />
+        <AdvertiserMetricCard label="Requests Reached" value={formatNumber(totals.totalImpressions)} helper={trendCopy(summary?.trends?.impressions, "previous period")} icon={IconEye} delay={0.04} />
+        <AdvertiserMetricCard label="Verified Clicks" value={formatNumber(totals.totalClicks)} helper={trendCopy(summary?.trends?.clicks, "previous period")} icon={IconMouse} delay={0.08} />
+        <AdvertiserMetricCard label="Conversions" value={formatNumber(totals.totalConversions)} helper={trendCopy(summary?.trends?.conversions, "previous period")} icon={IconTargetArrow} delay={0.12} />
+      </section>
+
+      <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+        <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-primary-text">Performance timeline</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">Daily activity for the selected metric.</p>
           </div>
+          <Select value={selectedMetric} onValueChange={(value) => setSelectedMetric(value as keyof typeof chartConfig)}>
+            <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary md:w-52">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="spent">Spend</SelectItem>
+              <SelectItem value="impressions">Requests</SelectItem>
+              <SelectItem value="clicks">Clicks</SelectItem>
+              <SelectItem value="conversions">Conversions</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </motion.div>
 
-      {/* ── Primary Stats ─────────────────────────────────────────── */}
-      <div className="grid gap-6 md:grid-cols-4">
-        {[
-          { label: "Gross Investment", value: formatCurrency(totalStats.spent), sub: "+12.5% vs. prev", icon: DollarSign, color: "text-brand" },
-          { label: "Market Reach", value: formatNumber(totalStats.impressions), sub: "+8.2% Reach", icon: Eye, color: "text-blue-500" },
-          { label: "Signal Density", value: formatNumber(totalStats.clicks), sub: "+15.3% Volume", icon: MousePointer, color: "text-emerald-500" },
-          { label: "Success Nodes", value: totalStats.conversions, sub: "+22.1% Alpha", icon: Target, color: "text-amber-500" },
-        ].map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-          >
-            <Card className="border-border/40 bg-card/40 backdrop-blur-md rounded-2xl p-5 hover:border-brand/30 transition-all border-none shadow-sm">
-              <div className="flex items-center justify-between mb-3 border-none">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">{stat.label}</p>
-                <stat.icon className={`h-3.5 w-3.5 ${stat.color} opacity-60`} />
-              </div>
-              <div className="space-y-1 border-none">
-                <h3 className="text-xl md:text-2xl font-bold text-foreground tracking-tight">{stat.value}</h3>
-                <div className="flex items-center gap-1.5">
-                  <ArrowUpRight className={`h-2.5 w-2.5 ${stat.color}`} />
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase">{stat.sub}</p>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* ── Main Visualization ──────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
-        <Card className="border-border/40 bg-card/30 backdrop-blur-md rounded-3xl p-6 md:p-8 shadow-sm">
-          <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-            <div className="space-y-1">
-              <h3 className="text-lg font-bold text-foreground tracking-tight">Temporal Trends</h3>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest leading-relaxed">Cross-referenced performance metrics timeline.</p>
-            </div>
-            <div className="flex items-center gap-2 p-1 bg-background/50 rounded-2xl border border-border/20">
-              {Object.entries(chartConfig).map(([key, config]) => (
-                <button
-                  key={key}
-                  onClick={() => setSelectedMetric(key)}
-                  className={`px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all ${selectedMetric === key
-                      ? "bg-brand text-white shadow-lg shadow-brand/20"
-                      : "text-muted-foreground hover:bg-muted/40"
-                    }`}
-                >
-                  {config.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="h-[400px] w-full">
+        <div className="mt-6 h-[360px]">
+          {hasActivity ? (
             <ChartContainer config={chartConfig} className="h-full w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={analyticsData}>
-                  <defs>
-                    <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={chartConfig[selectedMetric as keyof typeof chartConfig]?.color} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={chartConfig[selectedMetric as keyof typeof chartConfig]?.color} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.1)" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10, fontWeight: 600, fill: 'hsl(var(--muted-foreground))' }}
-                    dy={10}
-                    tickFormatter={(value: string) => format(new Date(value), 'MMM dd')}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10, fontWeight: 600, fill: 'hsl(var(--muted-foreground))' }}
-                    dx={-10}
-                  />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area
-                    type="monotone"
-                    dataKey={selectedMetric}
-                    stroke={chartConfig[selectedMetric as keyof typeof chartConfig]?.color}
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#colorMetric)"
-                    animationDuration={1500}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <LineChart data={analyticsData} margin={{ left: 8, right: 8, top: 12, bottom: 0 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={12} minTickGap={28} />
+                <YAxis tickLine={false} axisLine={false} tickMargin={12} width={64} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Line
+                  type="monotone"
+                  dataKey={selectedMetric}
+                  stroke={`var(--color-${selectedMetric})`}
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
             </ChartContainer>
-          </div>
-        </Card>
-      </motion.div>
+          ) : (
+            <AdvertiserStatePanel
+              icon={IconChartBar}
+              title="No analytics activity yet"
+              description="Delivery signals will appear after approved campaigns start routing through placements."
+              embedded
+            />
+          )}
+        </div>
+      </Card>
 
-      {/* ── Secondary Analytics ────────────────────────────────────── */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {/* Core Distribution */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3 }}
-          className="lg:col-span-2"
-        >
-          <Card className="h-full border-border/40 bg-card/40 backdrop-blur-md rounded-3xl p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-6">
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-foreground">Directive Performance</h3>
-                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Efficiency by campaign.</p>
-              </div>
-              <BarChart3 className="h-4 w-4 text-brand/40" />
-            </div>
-            <div className="h-[300px]">
-              <ChartContainer config={chartConfig} className="h-full w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={campaignData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border) / 0.1)" vertical={false} />
-                    <XAxis
-                      dataKey="name"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                      dy={10}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                    />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar
-                      dataKey="conversions"
-                      fill="hsl(var(--brand))"
-                      radius={[6, 6, 0, 0]}
-                      barSize={40}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartContainer>
-            </div>
-          </Card>
-        </motion.div>
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <CampaignPerformanceCard campaignData={campaignData} />
+        <EfficiencyCard totals={totals} />
+      </section>
 
-        {/* Efficiency Metrics */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <Card className="h-full border-border/40 bg-card/40 backdrop-blur-md rounded-3xl p-6 shadow-sm border-none">
-            <div className="flex items-center justify-between mb-8">
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-foreground">Efficiency Index</h3>
-                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">Cost vs conversion density.</p>
-              </div>
-              <Activity className="h-4 w-4 text-brand/40" />
-            </div>
-            <div className="space-y-6">
-              {[
-                { label: "Signal Density (CTR)", value: `${avgCTR.toFixed(2)}%`, icon: Zap, color: "text-brand" },
-                { label: "Unit Cost (CPC)", value: formatCurrency(avgCostPerClick), icon: MousePointer, color: "text-blue-500" },
-                { label: "Success Cost (CPA)", value: formatCurrency(avgCostPerConversion), icon: Target, color: "text-emerald-500" },
-                { label: "Success Ratio", value: `${((totalStats.conversions / totalStats.clicks) * 100).toFixed(2)}%`, icon: TrendingUp, color: "text-amber-500" },
-              ].map((m) => (
-                <div key={m.label} className="flex items-center justify-between p-4 rounded-2xl bg-muted/20 border border-border/10 group hover:border-brand/40 transition-all border-none shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className={`h-8 w-8 rounded-xl bg-background border border-border/40 flex items-center justify-center ${m.color} group-hover:scale-110 transition-transform shadow-sm`}>
-                      <m.icon className="h-4 w-4" />
-                    </div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">{m.label}</p>
-                  </div>
-                  <p className="text-sm font-black text-foreground">{m.value}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
-      </div>
-
-      {/* ── Global Impact ────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-      >
-        <Card className="border-border/40 bg-card/40 backdrop-blur-md rounded-3xl p-6 md:p-8 shadow-sm">
-          <div className="flex items-center justify-between mb-8">
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-foreground">Global Signal Distribution</h3>
-              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest leading-relaxed">Geographic allocation of investment data.</p>
-            </div>
-            <Globe className="h-5 w-5 text-brand opacity-60" />
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="h-[250px] flex items-center justify-center">
-              <ChartContainer config={chartConfig} className="h-full w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={regionData}
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey="spent"
-                    >
-                      {regionData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="rgba(0,0,0,0)" />
-                      ))}
-                    </Pie>
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </ChartContainer>
-            </div>
-
-            <div className="space-y-4">
-              {regionData.map((r, i) => (
-                <div key={r.region} className="flex items-center justify-between p-4 rounded-2xl bg-background/40 border border-border/40 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                    <p className="text-xs font-bold text-foreground uppercase tracking-wider">{r.region}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-foreground">{formatCurrency(r.spent)}</p>
-                    <p className="text-[9px] font-medium text-muted-foreground uppercase">{((r.spent / totalStats.spent) * 100).toFixed(1)}% Weight</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Card>
-      </motion.div>
+      <RegionCard regionData={regionData} totalSpent={totals.totalSpent} />
     </div>
   )
 }
 
-const COLORS = ['hsl(var(--brand))', 'hsl(var(--emerald-500))', 'hsl(var(--amber-500))', 'hsl(var(--blue-500))', 'hsl(var(--rose-500))']
+function CampaignPerformanceCard({ campaignData }: { campaignData: CampaignPerformance[] }) {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex items-start justify-between gap-4 border-b border-border pb-5">
+        <div>
+          <h2 className="text-xl font-semibold text-primary-text">Campaign efficiency</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Conversions by demand route.</p>
+        </div>
+        <IconChartBar className="size-5 text-brand" stroke={1.75} />
+      </div>
+
+      <div className="mt-6 h-[300px]">
+        {campaignData.length ? (
+          <ChartContainer config={chartConfig} className="h-full w-full">
+            <BarChart data={campaignData} margin={{ left: 8, right: 8, top: 12, bottom: 0 }}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={12} />
+              <YAxis tickLine={false} axisLine={false} tickMargin={12} width={48} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="conversions" fill="var(--warning)" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ChartContainer>
+        ) : (
+          <AdvertiserStatePanel
+            icon={IconChartBar}
+            title="No campaign performance yet"
+            description="Campaign comparison appears after conversion data is recorded."
+            embedded
+          />
+        )}
+      </div>
+    </Card>
+  )
+}
+
+function EfficiencyCard({ totals }: { totals: Summary }) {
+  const successRatio = totals.totalClicks > 0 ? (totals.totalConversions / totals.totalClicks) * 100 : 0
+  const metrics = [
+    { label: "Effective CTR", value: `${totals.overallCtr.toFixed(2)}%` },
+    { label: "Cost per click", value: formatCurrency(totals.overallCostPerClick) },
+    { label: "Cost per conversion", value: formatCurrency(totals.overallCostPerConversion) },
+    { label: "Conversion ratio", value: `${successRatio.toFixed(2)}%` },
+  ]
+
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <h2 className="text-xl font-semibold text-primary-text">Efficiency index</h2>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">Cost and quality signals for routed demand.</p>
+
+      <div className="mt-6 space-y-3">
+        {metrics.map((metric) => (
+          <div key={metric.label} className="flex min-h-14 items-center justify-between gap-4 rounded-lg border border-border bg-surface-secondary p-4">
+            <p className="text-sm font-medium text-muted-foreground">{metric.label}</p>
+            <p className="text-sm font-semibold text-primary-text">{metric.value}</p>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function RegionCard({ regionData, totalSpent }: { regionData: RegionData[]; totalSpent: number }) {
+  const hasRegionData = regionData.some((region) => region.spent > 0)
+
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-primary-text">Geographic spend distribution</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Regional allocation returned by campaign analytics.</p>
+        </div>
+        <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-foreground">
+          <IconMapPin className="mr-1 size-3" stroke={1.75} />
+          Regions
+        </Badge>
+      </div>
+
+      {hasRegionData ? (
+        <div className="mt-6 grid gap-8 md:grid-cols-[320px_minmax(0,1fr)] md:items-center">
+          <div className="h-[260px]">
+            <ChartContainer config={chartConfig} className="h-full w-full">
+              <PieChart>
+                <Pie data={regionData} innerRadius={64} outerRadius={100} paddingAngle={4} dataKey="spent">
+                  {regionData.map((region, index) => (
+                    <Cell key={region.region} fill={regionColors[index % regionColors.length]} stroke="var(--surface)" />
+                  ))}
+                </Pie>
+                <ChartTooltip content={<ChartTooltipContent />} />
+              </PieChart>
+            </ChartContainer>
+          </div>
+          <div className="space-y-3">
+            {regionData.map((region, index) => (
+              <motion.div
+                key={region.region}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...pageTransition, delay: index * 0.03 }}
+                className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-secondary p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="size-3 rounded-full" style={{ backgroundColor: regionColors[index % regionColors.length] }} />
+                  <p className="text-sm font-semibold text-primary-text">{region.region}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-primary-text">{formatCurrency(region.spent)}</p>
+                  <p className="text-xs text-muted-foreground">{totalSpent > 0 ? ((region.spent / totalSpent) * 100).toFixed(1) : "0.0"}% weight</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <AdvertiserStatePanel
+          icon={IconMapPin}
+          title="No regional distribution yet"
+          description="Regional spend appears once campaigns have delivery data."
+          embedded
+        />
+      )}
+    </Card>
+  )
+}
+
+function AnalyticsSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
+        ))}
+      </div>
+      <div className="h-[432px] animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="h-[372px] animate-pulse rounded-xl bg-surface-secondary" />
+        <div className="h-[372px] animate-pulse rounded-xl bg-surface-secondary" />
+      </div>
+    </div>
+  )
+}
+
+function trendCopy(value: number | undefined, period: string) {
+  if (typeof value !== "number" || value === 0) return `No previous ${period} movement`
+
+  const direction = value > 0 ? "up" : "down"
+  return `${Math.abs(value).toFixed(1)}% ${direction} vs ${period}`
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount || 0)
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-US").format(value || 0)
+}

@@ -67,6 +67,11 @@
 
         if (adData.success && adData.ad) {
           this.renderAd(container, adData);
+        } else if (adData.fallback) {
+          this.renderAd(container, {
+            ad: adData.fallback,
+            tracking: this.normalizeTracking(adData.fallback.tracking || adData.tracking || {})
+          });
         } else {
           const errorMsg = adData.error || 'No ads available';
           this.log('No ad to display:', errorMsg, adData);
@@ -124,51 +129,123 @@
      * Render ad in container
      */
     renderAd(container, adData) {
-      const { ad, tracking } = adData;
+      const { ad } = adData;
+      const tracking = this.normalizeTracking(adData.tracking || {});
+      const width = this.safeNumber(ad.width, 300);
+      const height = this.safeNumber(ad.height, 250);
+      const clickHref = this.buildTrackedClickUrl(tracking.clickUrl, ad.clickUrl);
 
-      // Create ad HTML
-      let adHtml = '';
+      this.clearContainer(container);
 
       if (ad.format === 'BANNER' && ad.imageUrl) {
-        adHtml = `
-          <div style="width: ${ad.width}px; height: ${ad.height}px; position: relative; overflow: hidden;">
-            <a href="${ad.clickUrl}" target="_blank" rel="noopener" onclick="AdNetwork.trackClick('${tracking.clickUrl}')">
-              <img src="${ad.imageUrl}" 
-                   alt="${ad.title || 'Advertisement'}" 
-                   style="width: 100%; height: 100%; object-fit: cover; border: none; display: block;" />
-            </a>
-          </div>
-        `;
+        const wrapper = this.createElement('div', {
+          width: `${width}px`,
+          height: `${height}px`,
+          position: 'relative',
+          overflow: 'hidden'
+        });
+        const link = this.createAdLink(clickHref);
+        const image = this.createElement('img', {
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          border: 'none',
+          display: 'block'
+        });
+        image.alt = ad.title || ad.altText || 'Advertisement';
+        this.setSafeUrl(image, 'src', ad.imageUrl);
+        link.appendChild(image);
+        wrapper.appendChild(link);
+        container.appendChild(wrapper);
       } else if (ad.format === 'NATIVE') {
-        adHtml = `
-          <div style="border: 1px solid #e0e0e0; padding: 15px; border-radius: 8px; background: #fff;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              ${ad.imageUrl ? `<img src="${ad.imageUrl}" style="width: 60px; height: 60px; border-radius: 4px; object-fit: cover;" />` : ''}
-              <div style="flex: 1;">
-                <h4 style="margin: 0 0 5px 0; font-size: 16px; color: #333;">${ad.title}</h4>
-                ${ad.description ? `<p style="margin: 0; font-size: 14px; color: #666;">${ad.description}</p>` : ''}
-                <a href="${ad.clickUrl}" target="_blank" rel="noopener" 
-                   onclick="AdNetwork.trackClick('${tracking.clickUrl}')"
-                   style="color: #007cba; text-decoration: none; font-size: 14px;">Learn More</a>
-              </div>
-            </div>
-          </div>
-        `;
-      } else {
-        // Fallback for other formats
-        adHtml = `
-          <div style="width: ${ad.width}px; height: ${ad.height}px; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; background: #f9f9f9;">
-            <a href="${ad.clickUrl}" target="_blank" rel="noopener" onclick="AdNetwork.trackClick('${tracking.clickUrl}')" style="text-decoration: none; color: #333;">
-              <div style="text-align: center; padding: 10px;">
-                <div style="font-weight: bold; margin-bottom: 5px;">${ad.title}</div>
-                ${ad.description ? `<div style="font-size: 12px;">${ad.description}</div>` : ''}
-              </div>
-            </a>
-          </div>
-        `;
-      }
+        const wrapper = this.createElement('div', {
+          border: '1px solid #e0e0e0',
+          padding: '15px',
+          borderRadius: '8px',
+          background: '#fff'
+        });
+        const row = this.createElement('div', {
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        });
 
-      container.innerHTML = adHtml;
+        if (ad.imageUrl) {
+          const image = this.createElement('img', {
+            width: '60px',
+            height: '60px',
+            borderRadius: '4px',
+            objectFit: 'cover'
+          });
+          image.alt = ad.title || ad.altText || 'Advertisement';
+          this.setSafeUrl(image, 'src', ad.imageUrl);
+          row.appendChild(image);
+        }
+
+        const content = this.createElement('div', { flex: '1' });
+        const title = this.createElement('h4', {
+          margin: '0 0 5px 0',
+          fontSize: '16px',
+          color: '#333'
+        });
+        title.textContent = ad.title || 'Advertisement';
+        content.appendChild(title);
+
+        if (ad.description) {
+          const description = this.createElement('p', {
+            margin: '0',
+            fontSize: '14px',
+            color: '#666'
+          });
+          description.textContent = ad.description;
+          content.appendChild(description);
+        }
+
+        const link = this.createAdLink(clickHref, {
+          color: '#007cba',
+          textDecoration: 'none',
+          fontSize: '14px'
+        });
+        link.textContent = 'Learn More';
+        content.appendChild(link);
+        row.appendChild(content);
+        wrapper.appendChild(row);
+        container.appendChild(wrapper);
+      } else {
+        const wrapper = this.createElement('div', {
+          width: `${width}px`,
+          height: `${height}px`,
+          border: '1px solid #ddd',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#f9f9f9'
+        });
+        const link = this.createAdLink(clickHref, {
+          textDecoration: 'none',
+          color: '#333'
+        });
+        const content = this.createElement('div', {
+          textAlign: 'center',
+          padding: '10px'
+        });
+        const title = this.createElement('div', {
+          fontWeight: 'bold',
+          marginBottom: '5px'
+        });
+        title.textContent = ad.title || 'Advertisement';
+        content.appendChild(title);
+
+        if (ad.description) {
+          const description = this.createElement('div', { fontSize: '12px' });
+          description.textContent = ad.description;
+          content.appendChild(description);
+        }
+
+        link.appendChild(content);
+        wrapper.appendChild(link);
+        container.appendChild(wrapper);
+      }
 
       // Track impression
       this.trackImpression(tracking.impressionUrl);
@@ -180,14 +257,27 @@
      * Render fallback content
      */
     renderFallback(container, message) {
-      // Show debug info in fallback too
-      container.innerHTML = `
-        <div style="width: 100%; height: 100%; border: 1px solid #ddd; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f9f9f9; color: #666; font-size: 11px; padding: 5px; text-align: center;">
-          <div><strong>Status:</strong> ${message}</div>
-          ${this.debug ? `<div><strong>API Key:</strong> ${this.apiKey ? this.apiKey.substring(0, 10) + '...' : 'Missing'}</div>` : ''}
-          ${this.debug ? `<div><strong>Initialized:</strong> ${this.initialized}</div>` : ''}
-        </div>
-      `;
+      this.clearContainer(container);
+      const wrapper = this.createElement('div', {
+        width: '100%',
+        height: '100%',
+        border: '1px solid #ddd',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#f9f9f9',
+        color: '#666',
+        fontSize: '11px',
+        padding: '5px',
+        textAlign: 'center'
+      });
+      wrapper.appendChild(this.createTextRow('Status: ', message));
+      if (this.debug) {
+        wrapper.appendChild(this.createTextRow('API Key: ', this.apiKey ? this.apiKey.substring(0, 10) + '...' : 'Missing'));
+        wrapper.appendChild(this.createTextRow('Initialized: ', String(this.initialized)));
+      }
+      container.appendChild(wrapper);
       this.log('Fallback rendered:', message);
     }
 
@@ -195,14 +285,25 @@
      * Render error content
      */
     renderError(container, error) {
-      // Always show debug info for troubleshooting
-      container.innerHTML = `
-        <div style="width: 100%; height: 100%; border: 1px solid #ff0000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffe6e6; color: #cc0000; font-size: 11px; padding: 5px; text-align: center;">
-          <div><strong>Error:</strong> ${error}</div>
-          <div><strong>API Key:</strong> ${this.apiKey ? this.apiKey.substring(0, 10) + '...' : 'Missing'}</div>
-          <div><strong>Initialized:</strong> ${this.initialized}</div>
-        </div>
-      `;
+      this.clearContainer(container);
+      const wrapper = this.createElement('div', {
+        width: '100%',
+        height: '100%',
+        border: '1px solid #ff0000',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#ffe6e6',
+        color: '#cc0000',
+        fontSize: '11px',
+        padding: '5px',
+        textAlign: 'center'
+      });
+      wrapper.appendChild(this.createTextRow('Error: ', error));
+      wrapper.appendChild(this.createTextRow('API Key: ', this.apiKey ? this.apiKey.substring(0, 10) + '...' : 'Missing'));
+      wrapper.appendChild(this.createTextRow('Initialized: ', String(this.initialized)));
+      container.appendChild(wrapper);
       this.log('Error rendered:', error);
       // Also alert for WordPress debugging
       if (typeof window.wp !== 'undefined') {
@@ -230,8 +331,91 @@
      */
     trackClick(clickUrl) {
       if (clickUrl) {
-        fetch(clickUrl, { method: 'POST' }).catch(() => { });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(clickUrl);
+        } else {
+          fetch(clickUrl, { method: 'POST', keepalive: true }).catch(() => { });
+        }
         this.log('Click tracked:', clickUrl);
+      }
+    }
+
+    normalizeTracking(tracking) {
+      return {
+        impressionUrl: tracking.impressionUrl || tracking.impression || '',
+        clickUrl: tracking.clickUrl || tracking.click || '',
+        conversionUrl: tracking.conversionUrl || tracking.conversion || ''
+      };
+    }
+
+    buildTrackedClickUrl(trackingUrl, destinationUrl) {
+      const safeDestination = this.safeUrl(destinationUrl);
+      if (!trackingUrl) {
+        return safeDestination || '#';
+      }
+
+      try {
+        const url = new URL(trackingUrl, API_BASE_URL);
+        if (safeDestination) {
+          url.searchParams.set('url', safeDestination);
+        }
+        return url.toString();
+      } catch (error) {
+        return safeDestination || '#';
+      }
+    }
+
+    createAdLink(href, styles = {}) {
+      const link = this.createElement('a', styles);
+      link.href = href || '#';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer sponsored';
+      return link;
+    }
+
+    createElement(tagName, styles = {}) {
+      const element = document.createElement(tagName);
+      Object.assign(element.style, styles);
+      return element;
+    }
+
+    createTextRow(label, value) {
+      const row = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      row.appendChild(strong);
+      row.appendChild(document.createTextNode(value || ''));
+      return row;
+    }
+
+    clearContainer(container) {
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
+    }
+
+    safeNumber(value, fallback) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+    }
+
+    safeUrl(value) {
+      if (!value || typeof value !== 'string') return '';
+      try {
+        const url = new URL(value, API_BASE_URL);
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+          return url.toString();
+        }
+      } catch (error) {
+        return '';
+      }
+      return '';
+    }
+
+    setSafeUrl(element, attribute, value) {
+      const safeValue = this.safeUrl(value);
+      if (safeValue) {
+        element.setAttribute(attribute, safeValue);
       }
     }
 

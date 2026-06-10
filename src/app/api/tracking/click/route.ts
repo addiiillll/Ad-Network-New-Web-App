@@ -10,7 +10,6 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const trackingId = searchParams.get("id")
-    const redirectUrl = searchParams.get("url")
 
     if (!trackingId) {
       return NextResponse.json(
@@ -52,8 +51,8 @@ export async function GET(request: NextRequest) {
       timestamp: new Date(),
     })
 
-    // Redirect to the actual destination URL
-    const finalUrl = redirectUrl || clickUrl || "/"
+    // Redirect only to the destination stored on the tracked ad.
+    const finalUrl = clickUrl || "/"
     
     return NextResponse.redirect(finalUrl, {
       status: 302,
@@ -251,27 +250,34 @@ async function recordClick(data: ClickData): Promise<string> {
         timestamp: data.timestamp
       })
       
-      // Log fraudulent click to database for analysis
+      // Log fraudulent click to database for analysis when relation IDs are available.
       try {
-        await prisma.clickTracking.create({
-          data: {
-            trackingId: `fraud_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-            campaignId: data.campaignId,
-            adId: data.adId,
-            adSpaceId: data.adSpaceId,
-            publisherId: "", // Will be filled by trigger
-            advertiserId: "", // Will be filled by trigger
-            ipAddress: data.ipAddress,
-            userAgent: data.userAgent,
-            referrer: data.referrer,
-            destinationUrl: "",
-            isFraudulent: true,
-            fraudReason: fraudCheck.reason,
-            bidAmount: 0,
-            publisherRevenue: 0,
-            platformRevenue: 0,
-          }
-        })
+        const [campaign, adSpace] = await Promise.all([
+          prisma.campaign.findUnique({ where: { id: data.campaignId }, select: { advertiserId: true } }),
+          prisma.adSpace.findUnique({ where: { id: data.adSpaceId }, select: { publisherId: true } })
+        ])
+
+        if (campaign && adSpace) {
+          await prisma.clickTracking.create({
+            data: {
+              trackingId: `fraud_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+              campaignId: data.campaignId,
+              adId: data.adId,
+              adSpaceId: data.adSpaceId,
+              publisherId: adSpace.publisherId,
+              advertiserId: campaign.advertiserId,
+              ipAddress: data.ipAddress,
+              userAgent: data.userAgent,
+              referrer: data.referrer,
+              destinationUrl: "",
+              isFraudulent: true,
+              fraudReason: fraudCheck.reason,
+              bidAmount: 0,
+              publisherRevenue: 0,
+              platformRevenue: 0,
+            }
+          })
+        }
       } catch (dbError) {
         console.error("Failed to log fraudulent click:", dbError)
       }
@@ -384,7 +390,8 @@ async function recordClick(data: ClickData): Promise<string> {
     const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
     await CampaignAnalyticsService.recordClick({
       campaignId: data.campaignId,
-      isFraudulent: false
+      isFraudulent: false,
+      spend: campaign?.pricingModel === "CPC" ? campaign.bidAmount : 0
     })
 
     // Log valid click for analytics

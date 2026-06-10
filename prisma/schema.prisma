@@ -6,8 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mongodb"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
 }
 
 enum UserRole {
@@ -28,27 +27,27 @@ enum CampaignStatus {
 }
 
 enum PacingStrategy {
-  EVEN          // Spread budget/revenue evenly throughout the period
-  FRONT_LOADED  // Spend/earn more at the beginning
-  BACK_LOADED   // Spend/earn more at the end
+  EVEN // Spread budget/revenue evenly throughout the period
+  FRONT_LOADED // Spend/earn more at the beginning
+  BACK_LOADED // Spend/earn more at the end
   PERFORMANCE_BASED // Adjust based on performance metrics
-  AGGRESSIVE    // Maximize spend/revenue quickly
-  CONSERVATIVE  // Slow and steady approach
+  AGGRESSIVE // Maximize spend/revenue quickly
+  CONSERVATIVE // Slow and steady approach
 }
 
 enum BidPacingStrategy {
   PERFORMANCE_BASED // Adjust bids based on CTR, conversion rate
-  BUDGET_BASED     // Adjust bids based on remaining budget
+  BUDGET_BASED // Adjust bids based on remaining budget
   COMPETITION_BASED // Adjust bids based on competition
-  TIME_BASED       // Adjust bids based on time of day/week
-  FIXED            // Keep bids constant
+  TIME_BASED // Adjust bids based on time of day/week
+  FIXED // Keep bids constant
 }
 
 enum AdServingStrategy {
-  REVENUE_OPTIMIZED  // Prioritize highest revenue ads
+  REVENUE_OPTIMIZED // Prioritize highest revenue ads
   FILL_RATE_OPTIMIZED // Prioritize filling all ad spaces
-  QUALITY_OPTIMIZED   // Prioritize high-quality ads
-  BALANCED           // Balance between revenue and quality
+  QUALITY_OPTIMIZED // Prioritize high-quality ads
+  BALANCED // Balance between revenue and quality
 }
 
 enum AdFormat {
@@ -100,15 +99,15 @@ enum PricingModel {
 }
 
 model Country {
-  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  id        String   @id @default(uuid())
   name      String
-  code      String @unique // ISO 3166-1 alpha-2 (e.g., "IN", "US", "GB")
-  code3     String @unique // ISO 3166-1 alpha-3 (e.g., "IND", "USA", "GBR")
+  code      String   @unique // ISO 3166-1 alpha-2 (e.g., "IN", "US", "GB")
+  code3     String   @unique // ISO 3166-1 alpha-3 (e.g., "IND", "USA", "GBR")
   latitude  Float
   longitude Float
   // GeoJSON point for geospatial queries (lng, lat)
   location  Json?
-  isActive  Boolean @default(true)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -116,57 +115,88 @@ model Country {
 }
 
 model State {
-  id        String @id @default(auto()) @map("_id") @db.ObjectId
-  countryId String @db.ObjectId
+  id        String   @id @default(uuid())
+  countryId String
   name      String
   code      String // State/Province code
   latitude  Float
   longitude Float
   // GeoJSON point for geospatial queries (lng, lat)
   location  Json?
-  isActive  Boolean @default(true)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
-  cities  City[]
+  country     Country      @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cities      City[]
+  postalCodes PostalCode[]
 
   @@unique([countryId, code])
 }
 
 model City {
-  id        String @id @default(auto()) @map("_id") @db.ObjectId
-  stateId   String @db.ObjectId
+  id        String   @id @default(uuid())
+  stateId   String
   name      String
   latitude  Float
   longitude Float
   // GeoJSON point for geospatial queries (lng, lat)
   location  Json?
   pincode   String?
-  isActive  Boolean @default(true)
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  state State @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  state       State        @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  postalCodes PostalCode[]
 
   @@index([stateId, name])
 }
 
+model PostalCode {
+  id           String   @id @default(uuid())
+  stateId      String
+  cityId       String?
+  pincode      String
+  officeName   String
+  officeType   String?
+  delivery     String?
+  district     String
+  circleName   String?
+  regionName   String?
+  divisionName String?
+  latitude     Float?
+  longitude    Float?
+  // GeoJSON point for geospatial queries (lng, lat)
+  location     Json?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  state State @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  city  City? @relation(fields: [cityId], references: [id], onDelete: SetNull)
+
+  @@unique([stateId, district, officeName, pincode])
+  @@index([pincode])
+  @@index([stateId, district])
+  @@index([cityId])
+}
+
 model Category {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  id          String   @id @default(uuid())
   name        String   @unique
   slug        String   @unique
   description String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
-  publishers PublisherProfile[]
+
+  publishers  PublisherProfile[]
   advertisers AdvertiserProfile[]
 }
 
 model User {
-  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  id            String    @id @default(uuid())
   name          String?
   email         String    @unique
   emailVerified DateTime?
@@ -178,186 +208,186 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   // Optional precise geo location
-  latitude      Float?
-  longitude     Float?
+  latitude  Float?
+  longitude Float?
   // GeoJSON point for geospatial queries (lng, lat)
-  location      Json?
+  location  Json?
 
-  publisherProfile PublisherProfile?
+  publisherProfile  PublisherProfile?
   advertiserProfile AdvertiserProfile?
 }
 
 model PublisherProfile {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId      String   @unique @db.ObjectId
-  websiteUrl  String
-  websiteName String
-  description String?
-  categoryId  String   @db.ObjectId
+  id             String  @id @default(uuid())
+  userId         String  @unique
+  websiteUrl     String
+  websiteName    String
+  description    String?
+  categoryId     String
   monthlyTraffic Int
-  region      String
-  
+  region         String
+
   // Location fields
-  countryId   String?  @db.ObjectId
-  stateId     String?  @db.ObjectId
-  cityId      String?  @db.ObjectId
-  pincode     String?
-  
-  apiKey      String   @unique
-  apiSecret   String
-  isActive    Boolean  @default(true)
-  balance     Float    @default(0)
-  isVerified  Boolean  @default(false)
-  adminVerified Boolean @default(false)
+  countryId String?
+  stateId   String?
+  cityId    String?
+  pincode   String?
+
+  apiKey          String    @unique
+  apiSecret       String
+  isActive        Boolean   @default(true)
+  balance         Float     @default(0)
+  isVerified      Boolean   @default(false)
+  adminVerified   Boolean   @default(false)
   adminVerifiedAt DateTime?
-  adminNotes  String?
-  
+  adminNotes      String?
+
   // Traffic Verification System
-  claimedTrafficTier    String?   // Original onboarding selection
-  actualTrafficTier     String?   // Calculated from real data
+  claimedTrafficTier    String? // Original onboarding selection
+  actualTrafficTier     String? // Calculated from real data
   isTrafficVerified     Boolean   @default(false)
-  trafficDiscrepancy    Float?    // Percentage difference
+  trafficDiscrepancy    Float? // Percentage difference
   trafficVerifiedAt     DateTime? // When traffic was verified
   trafficLastCalculated DateTime? // Last calculation date
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category Category @relation(fields: [categoryId], references: [id])
-  adSpaces AdSpace[]
-  clickTracking ClickTracking[]
-  publisherPacing PublisherPacing?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category           Category            @relation(fields: [categoryId], references: [id])
+  adSpaces           AdSpace[]
+  clickTracking      ClickTracking[]
+  publisherPacing    PublisherPacing?
   domainVerification DomainVerification?
-  trafficInsights TrafficInsights[]
-  publisherMetrics PublisherMetrics[]
+  trafficInsights    TrafficInsights[]
+  publisherMetrics   PublisherMetrics[]
 }
 
 model AdvertiserProfile {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId      String   @unique @db.ObjectId
+  id          String  @id @default(uuid())
+  userId      String  @unique
   companyName String
   website     String?
   description String?
-  industryId  String   @db.ObjectId
-  
+  industryId  String
+
   // Location fields
-  countryId   String?  @db.ObjectId
-  stateId     String?  @db.ObjectId
-  cityId      String?  @db.ObjectId
-  pincode     String?
-  
-  adminVerified Boolean @default(false)
+  countryId String?
+  stateId   String?
+  cityId    String?
+  pincode   String?
+
+  adminVerified   Boolean   @default(false)
   adminVerifiedAt DateTime?
-  adminNotes  String?
+  adminNotes      String?
 
-  balance     Float    @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  balance   Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  industry Category @relation(fields: [industryId], references: [id])
-  campaigns Campaign[]
-  paymentOrders PaymentOrder[]
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  industry            Category             @relation(fields: [industryId], references: [id])
+  campaigns           Campaign[]
+  paymentOrders       PaymentOrder[]
   paymentTransactions PaymentTransaction[]
-  walletTransactions WalletTransaction[]
-  clickTracking ClickTracking[]
-  advertiserPacing AdvertiserPacing?
+  walletTransactions  WalletTransaction[]
+  clickTracking       ClickTracking[]
+  advertiserPacing    AdvertiserPacing?
 }
 
 model AdSpace {
-  id          String      @id @default(auto()) @map("_id") @db.ObjectId
-  publisherId String      @db.ObjectId
-  name        String
-  format      AdFormat
-  sizeType    AdSizeType?
-  category    AdCategory?
-  width       Int
-  height      Int
-  position    String
-  placement   String?     // header, sidebar, content, footer, mobile
-  isResponsive Boolean    @default(false)
-  minWidth    Int?
-  maxWidth    Int?
-  isActive    Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id           String      @id @default(uuid())
+  publisherId  String
+  name         String
+  format       AdFormat
+  sizeType     AdSizeType?
+  category     AdCategory?
+  width        Int
+  height       Int
+  position     String
+  placement    String? // header, sidebar, content, footer, mobile
+  isResponsive Boolean     @default(false)
+  minWidth     Int?
+  maxWidth     Int?
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
-  publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  adPlacements AdPlacement[]
-  clickTracking ClickTracking[]
+  publisher         PublisherProfile    @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  adPlacements      AdPlacement[]
+  clickTracking     ClickTracking[]
   frequencyTracking FrequencyTracking[]
 }
 
 model Campaign {
-  id           String         @id @default(auto()) @map("_id") @db.ObjectId
-  advertiserId String         @db.ObjectId
-  name         String
-  description  String?
-  budget       Float
-  dailyBudget  Float?
-  bidAmount    Float
-  pricingModel PricingModel
-  targetRegions String[]
+  id               String         @id @default(uuid())
+  advertiserId     String
+  name             String
+  description      String?
+  budget           Float
+  dailyBudget      Float?
+  bidAmount        Float
+  pricingModel     PricingModel
+  targetRegions    String[]
   targetCategories String[]
-  status       CampaignStatus @default(DRAFT)
-  startDate    DateTime?
-  endDate      DateTime?
+  status           CampaignStatus @default(DRAFT)
+  startDate        DateTime?
+  endDate          DateTime?
 
   // Geographic Targeting
-  targetCountries String[]   @default([])  // Country IDs
-  targetStates    String[]   @default([])  // State IDs
-  targetCities    String[]   @default([])  // City IDs
-  targetPincodes  String[]   @default([])  // Specific pincodes
-  geoTargetingType String    @default("GLOBAL") // GLOBAL, COUNTRY, STATE, CITY, PINCODE
+  targetCountries  String[] @default([]) // Country IDs
+  targetStates     String[] @default([]) // State IDs
+  targetCities     String[] @default([]) // City IDs
+  targetPincodes   String[] @default([]) // Specific pincodes
+  geoTargetingType String   @default("GLOBAL") // GLOBAL, COUNTRY, STATE, CITY, PINCODE
 
   // Frequency Management
-  frequencyCap     Int      @default(5)  // Max impressions per user per day
-  frequencyPeriod  String   @default("DAILY") // DAILY, WEEKLY, CAMPAIGN
+  frequencyCap    Int    @default(5) // Max impressions per user per day
+  frequencyPeriod String @default("DAILY") // DAILY, WEEKLY, CAMPAIGN
 
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  advertiser AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
-  ads Ad[]
-  adPlacements AdPlacement[]
+  advertiser         AdvertiserProfile   @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+  ads                Ad[]
+  adPlacements       AdPlacement[]
   walletTransactions WalletTransaction[]
-  clickTracking ClickTracking[]
-  frequencyTracking FrequencyTracking[]
-  analytics CampaignAnalytics[]
+  clickTracking      ClickTracking[]
+  frequencyTracking  FrequencyTracking[]
+  analytics          CampaignAnalytics[]
 }
 
 model Ad {
-  id         String      @id @default(auto()) @map("_id") @db.ObjectId
-  campaignId String      @db.ObjectId
-  title      String
-  description String?
-  imageUrl   String?
-  imagePublicId String?  // Cloudinary public ID for image management
-  videoUrl   String?
-  clickUrl   String
-  format     AdFormat
-  sizeType   AdSizeType?
-  category   AdCategory?
-  width      Int
-  height     Int
-  isResponsive Boolean   @default(false)
-  altText    String?     // For accessibility
-  isActive   Boolean     @default(true)
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id            String      @id @default(uuid())
+  campaignId    String
+  title         String
+  description   String?
+  imageUrl      String?
+  imagePublicId String? // Cloudinary public ID for image management
+  videoUrl      String?
+  clickUrl      String
+  format        AdFormat
+  sizeType      AdSizeType?
+  category      AdCategory?
+  width         Int
+  height        Int
+  isResponsive  Boolean     @default(false)
+  altText       String? // For accessibility
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  adPlacements AdPlacement[]
-  clickTracking ClickTracking[]
+  campaign          Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  adPlacements      AdPlacement[]
+  clickTracking     ClickTracking[]
   frequencyTracking FrequencyTracking[]
 }
 
 model AdPlacement {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  campaignId  String   @db.ObjectId
-  adId        String   @db.ObjectId
-  adSpaceId   String   @db.ObjectId
+  id          String   @id @default(uuid())
+  campaignId  String
+  adId        String
+  adSpaceId   String
   isActive    Boolean  @default(true)
   impressions Int      @default(0)
   clicks      Int      @default(0)
@@ -373,46 +403,46 @@ model AdPlacement {
 }
 
 model PaymentOrder {
-  id               String   @id @default(auto()) @map("_id") @db.ObjectId
-  advertiserId     String   @db.ObjectId
-  amount           Float
-  currency         String   @default("INR")
-  razorpayOrderId  String   @unique
-  status           String   @default("CREATED") // CREATED, PAID, FAILED, CANCELLED
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id              String   @id @default(uuid())
+  advertiserId    String
+  amount          Float
+  currency        String   @default("INR")
+  razorpayOrderId String   @unique
+  status          String   @default("CREATED") // CREATED, PAID, FAILED, CANCELLED
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  advertiser AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
-  transactions PaymentTransaction[]
+  advertiser         AdvertiserProfile    @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+  transactions       PaymentTransaction[]
   walletTransactions WalletTransaction[]
 }
 
 model PaymentTransaction {
-  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
-  advertiserId        String   @db.ObjectId
-  orderId             String   @db.ObjectId
-  razorpayPaymentId   String?
-  razorpaySignature   String?
-  amount              Float
-  currency            String   @default("INR")
-  status              String   @default("PENDING") // PENDING, SUCCESS, FAILED
-  failureReason       String?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id                String   @id @default(uuid())
+  advertiserId      String
+  orderId           String
+  razorpayPaymentId String?
+  razorpaySignature String?
+  amount            Float
+  currency          String   @default("INR")
+  status            String   @default("PENDING") // PENDING, SUCCESS, FAILED
+  failureReason     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   advertiser AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
   order      PaymentOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model WalletTransaction {
-  id                String   @id @default(auto()) @map("_id") @db.ObjectId
-  advertiserId      String   @db.ObjectId
-  type              String   // CREDIT, DEBIT
+  id                String   @id @default(uuid())
+  advertiserId      String
+  type              String // CREDIT, DEBIT
   amount            Float
   description       String
   balanceAfter      Float
-  relatedOrderId    String?  @db.ObjectId
-  relatedCampaignId String?  @db.ObjectId
+  relatedOrderId    String?
+  relatedCampaignId String?
   createdAt         DateTime @default(now())
 
   advertiser      AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
@@ -420,87 +450,85 @@ model WalletTransaction {
   relatedCampaign Campaign?         @relation(fields: [relatedCampaignId], references: [id], onDelete: SetNull)
 }
 
-
-
 // Click Tracking Model for Fair Bidding
 model ClickTracking {
-  id                String   @id @default(auto()) @map("_id") @db.ObjectId
-  trackingId        String   @unique
-  campaignId        String   @db.ObjectId
-  adId              String   @db.ObjectId
-  adSpaceId         String   @db.ObjectId
-  publisherId       String   @db.ObjectId
-  advertiserId      String   @db.ObjectId
+  id           String @id @default(uuid())
+  trackingId   String @unique
+  campaignId   String
+  adId         String
+  adSpaceId    String
+  publisherId  String
+  advertiserId String
 
   // User identification (for fraud prevention)
-  ipAddress         String
-  userAgent         String?
-  fingerprint       String? // Browser fingerprint
-  sessionId         String?
+  ipAddress   String
+  userAgent   String?
+  fingerprint String? // Browser fingerprint
+  sessionId   String?
 
   // Click details
-  clickedAt         DateTime @default(now())
-  referrer          String?
-  destinationUrl    String
+  clickedAt      DateTime @default(now())
+  referrer       String?
+  destinationUrl String
 
   // Fraud detection
-  isFraudulent      Boolean @default(false)
-  fraudReason       String?
-  isValidated       Boolean @default(false)
+  isFraudulent Boolean @default(false)
+  fraudReason  String?
+  isValidated  Boolean @default(false)
 
   // Billing information
-  bidAmount         Float
-  publisherRevenue  Float
-  platformRevenue   Float
+  bidAmount        Float
+  publisherRevenue Float
+  platformRevenue  Float
 
   // Geographic data
-  country           String?
-  region            String?
-  city              String?
+  country String?
+  region  String?
+  city    String?
 
   // Device information
-  deviceType        String? // mobile, desktop, tablet
-  browser           String?
-  os                String?
+  deviceType String? // mobile, desktop, tablet
+  browser    String?
+  os         String?
 
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  campaign    Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  ad          Ad                @relation(fields: [adId], references: [id], onDelete: Cascade)
-  adSpace     AdSpace           @relation(fields: [adSpaceId], references: [id], onDelete: Cascade)
-  publisher   PublisherProfile  @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  advertiser  AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+  campaign   Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  ad         Ad                @relation(fields: [adId], references: [id], onDelete: Cascade)
+  adSpace    AdSpace           @relation(fields: [adSpaceId], references: [id], onDelete: Cascade)
+  publisher  PublisherProfile  @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  advertiser AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
 
   @@map("click_tracking")
 }
 
 // Advertiser Pacing Configuration
 model AdvertiserPacing {
-  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
-  advertiserId          String   @unique @db.ObjectId
+  id           String @id @default(uuid())
+  advertiserId String @unique
 
   // Budget pacing settings
-  dailyBudgetPacing     PacingStrategy @default(EVEN)
-  weeklyBudgetPacing    PacingStrategy @default(EVEN)
-  monthlyBudgetPacing   PacingStrategy @default(EVEN)
+  dailyBudgetPacing   PacingStrategy @default(EVEN)
+  weeklyBudgetPacing  PacingStrategy @default(EVEN)
+  monthlyBudgetPacing PacingStrategy @default(EVEN)
 
   // Bid pacing settings
-  bidPacingStrategy     BidPacingStrategy @default(PERFORMANCE_BASED)
-  maxBidIncrease        Float @default(0.5) // 50% max increase
-  maxBidDecrease        Float @default(0.3) // 30% max decrease
+  bidPacingStrategy BidPacingStrategy @default(PERFORMANCE_BASED)
+  maxBidIncrease    Float             @default(0.5) // 50% max increase
+  maxBidDecrease    Float             @default(0.3) // 30% max decrease
 
   // Performance thresholds
-  targetCTR             Float @default(2.0) // 2% target CTR
-  targetConversionRate  Float @default(5.0) // 5% target conversion
-  targetCPA             Float? // Target cost per acquisition
-  targetROAS            Float? // Target return on ad spend
+  targetCTR            Float  @default(2.0) // 2% target CTR
+  targetConversionRate Float  @default(5.0) // 5% target conversion
+  targetCPA            Float? // Target cost per acquisition
+  targetROAS           Float? // Target return on ad spend
 
   // Pacing controls
-  isActive              Boolean @default(true)
-  lastOptimized         DateTime @default(now())
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  isActive      Boolean  @default(true)
+  lastOptimized DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   advertiser AdvertiserProfile @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
 
@@ -509,33 +537,33 @@ model AdvertiserPacing {
 
 // Publisher Pacing Configuration
 model PublisherPacing {
-  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
-  publisherId           String   @unique @db.ObjectId
+  id          String @id @default(uuid())
+  publisherId String @unique
 
   // Revenue pacing settings
-  dailyRevenuePacing    PacingStrategy @default(EVEN)
-  weeklyRevenuePacing   PacingStrategy @default(EVEN)
-  monthlyRevenuePacing  PacingStrategy @default(EVEN)
+  dailyRevenuePacing   PacingStrategy @default(EVEN)
+  weeklyRevenuePacing  PacingStrategy @default(EVEN)
+  monthlyRevenuePacing PacingStrategy @default(EVEN)
 
   // Ad serving pacing
-  adServingStrategy     AdServingStrategy @default(REVENUE_OPTIMIZED)
-  minFillRate           Float @default(0.8) // 80% minimum fill rate
-  maxAdFrequency        Int @default(3) // Max ads per user per hour
+  adServingStrategy AdServingStrategy @default(REVENUE_OPTIMIZED)
+  minFillRate       Float             @default(0.8) // 80% minimum fill rate
+  maxAdFrequency    Int               @default(3) // Max ads per user per hour
 
   // Revenue targets
-  dailyRevenueTarget    Float?
-  weeklyRevenueTarget   Float?
-  monthlyRevenueTarget  Float?
+  dailyRevenueTarget   Float?
+  weeklyRevenueTarget  Float?
+  monthlyRevenueTarget Float?
 
   // Quality controls
-  minAdQualityScore     Float @default(0.7) // Minimum ad quality score
+  minAdQualityScore     Float   @default(0.7) // Minimum ad quality score
   blockLowPerformingAds Boolean @default(true)
 
   // Pacing controls
-  isActive              Boolean @default(true)
-  lastOptimized         DateTime @default(now())
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  isActive      Boolean  @default(true)
+  lastOptimized DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
 
@@ -544,31 +572,31 @@ model PublisherPacing {
 
 // Frequency Tracking Model
 model FrequencyTracking {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId        String?  // For logged-in users
-  fingerprint   String   // Browser fingerprint for anonymous users
-  campaignId    String   @db.ObjectId
-  adId          String   @db.ObjectId
-  adSpaceId     String   @db.ObjectId
+  id          String  @id @default(uuid())
+  userId      String? // For logged-in users
+  fingerprint String // Browser fingerprint for anonymous users
+  campaignId  String
+  adId        String
+  adSpaceId   String
 
   // Frequency data
-  impressions   Int      @default(1)
-  lastSeen      DateTime @default(now())
-  period        String   // DAILY, WEEKLY, CAMPAIGN
-  periodStart   DateTime
-  periodEnd     DateTime
+  impressions Int      @default(1)
+  lastSeen    DateTime @default(now())
+  period      String // DAILY, WEEKLY, CAMPAIGN
+  periodStart DateTime
+  periodEnd   DateTime
 
   // User context
-  ipAddress     String
-  userAgent     String?
-  deviceType    String?
+  ipAddress  String
+  userAgent  String?
+  deviceType String?
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  ad            Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
-  adSpace       AdSpace  @relation(fields: [adSpaceId], references: [id], onDelete: Cascade)
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  ad       Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  adSpace  AdSpace  @relation(fields: [adSpaceId], references: [id], onDelete: Cascade)
 
   // Compound index for efficient frequency lookups
   @@index([fingerprint, campaignId, periodStart, periodEnd])
@@ -578,20 +606,20 @@ model FrequencyTracking {
 
 // Domain Verification Model
 model DomainVerification {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  publisherId   String   @unique @db.ObjectId
-  domain        String
-  verificationToken String @unique
-  insightsToken String?  // Stealth analytics token
-  scriptPath    String?  // Dynamic script path
-  isVerified    Boolean  @default(false)
-  verifiedAt    DateTime?
-  lastChecked   DateTime?
-  method        String   @default("META_TAG") // META_TAG, DNS_TXT, FILE_UPLOAD
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                String    @id @default(uuid())
+  publisherId       String    @unique
+  domain            String
+  verificationToken String    @unique
+  insightsToken     String? // Stealth analytics token
+  scriptPath        String? // Dynamic script path
+  isVerified        Boolean   @default(false)
+  verifiedAt        DateTime?
+  lastChecked       DateTime?
+  method            String    @default("META_TAG") // META_TAG, DNS_TXT, FILE_UPLOAD
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  publisher       PublisherProfile  @relation(fields: [publisherId], references: [id], onDelete: Cascade)
   trafficInsights TrafficInsights[]
 
   @@map("domain_verification")
@@ -599,39 +627,39 @@ model DomainVerification {
 
 // Traffic Analytics (Stealth naming)
 model TrafficInsights {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  publisherId     String   @db.ObjectId
-  verificationId  String   @db.ObjectId
-  
+  id             String @id @default(uuid())
+  publisherId    String
+  verificationId String
+
   // Session data (anonymous)
-  sessionHash     String   // Anonymous session identifier
-  pageUrl         String   // Current page URL
-  referrerDomain  String?  // Referrer domain only
-  
+  sessionHash    String // Anonymous session identifier
+  pageUrl        String // Current page URL
+  referrerDomain String? // Referrer domain only
+
   // Geographic (country/region only)
-  countryCode     String?
-  regionCode      String?
-  
+  countryCode String?
+  regionCode  String?
+
   // Device info (anonymized)
-  deviceType      String?  // mobile, desktop, tablet
-  browserFamily   String?  // chrome, firefox, safari
-  osFamily        String?  // windows, macos, linux, android, ios
-  
+  deviceType    String? // mobile, desktop, tablet
+  browserFamily String? // chrome, firefox, safari
+  osFamily      String? // windows, macos, linux, android, ios
+
   // Traffic metrics
-  viewDuration    Int      @default(0) // Seconds on page
-  scrollDepth     Float    @default(0) // Percentage scrolled
-  isBot           Boolean  @default(false)
-  
+  viewDuration Int     @default(0) // Seconds on page
+  scrollDepth  Float   @default(0) // Percentage scrolled
+  isBot        Boolean @default(false)
+
   // Timestamps
-  timestamp       DateTime @default(now())
-  hour            Int      // Hour of day (0-23)
-  dayOfWeek       Int      // Day of week (0-6)
-  
-  createdAt       DateTime @default(now())
-  
-  publisher       PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  verification    DomainVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
-  
+  timestamp DateTime @default(now())
+  hour      Int // Hour of day (0-23)
+  dayOfWeek Int // Day of week (0-6)
+
+  createdAt DateTime @default(now())
+
+  publisher    PublisherProfile   @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+  verification DomainVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+
   @@index([publisherId, timestamp])
   @@index([sessionHash, timestamp])
   @@map("traffic_insights")
@@ -639,78 +667,78 @@ model TrafficInsights {
 
 // Real-time traffic metrics for admin
 model PublisherMetrics {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  publisherId     String   @db.ObjectId
-  date            DateTime @default(now())
-  
+  id          String   @id @default(uuid())
+  publisherId String
+  date        DateTime @default(now())
+
   // Daily aggregated metrics
-  totalViews      Int      @default(0)
-  uniqueSessions  Int      @default(0)
-  avgDuration     Float    @default(0)
-  avgScrollDepth  Float    @default(0)
-  bounceRate      Float    @default(0)
-  
+  totalViews     Int   @default(0)
+  uniqueSessions Int   @default(0)
+  avgDuration    Float @default(0)
+  avgScrollDepth Float @default(0)
+  bounceRate     Float @default(0)
+
   // Traffic quality indicators
-  qualityScore    Float    @default(0) // 0-100
-  botTraffic      Float    @default(0) // Percentage
-  organicTraffic  Float    @default(0) // Percentage
-  
+  qualityScore   Float @default(0) // 0-100
+  botTraffic     Float @default(0) // Percentage
+  organicTraffic Float @default(0) // Percentage
+
   // Peak hours data
-  peakHour        Int?
-  peakViews       Int      @default(0)
-  
+  peakHour  Int?
+  peakViews Int  @default(0)
+
   // Geographic distribution (top 5 countries)
-  topCountries    Json     @default("[]")
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
-  publisher       PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
-  
+  topCountries Json @default("[]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+
   @@unique([publisherId, date])
   @@map("publisher_metrics")
 }
 
 // Campaign Analytics Model
 model CampaignAnalytics {
-  id                String   @id @default(auto()) @map("_id") @db.ObjectId
-  campaignId        String   @db.ObjectId
-  date              DateTime @default(now())
-  
+  id         String   @id @default(uuid())
+  campaignId String
+  date       DateTime @default(now())
+
   // Core Metrics
-  impressions       Int      @default(0)
-  clicks            Int      @default(0)
-  conversions       Int      @default(0)
-  
+  impressions Int @default(0)
+  clicks      Int @default(0)
+  conversions Int @default(0)
+
   // Financial Metrics
-  spend             Float    @default(0)
-  revenue           Float    @default(0)
-  cost              Float    @default(0)
-  
+  spend   Float @default(0)
+  revenue Float @default(0)
+  cost    Float @default(0)
+
   // Performance Metrics
-  ctr               Float    @default(0) // Click-through rate
-  cpc               Float    @default(0) // Cost per click
-  cpm               Float    @default(0) // Cost per mille
-  cpa               Float    @default(0) // Cost per acquisition
-  roas              Float    @default(0) // Return on ad spend
-  
+  ctr  Float @default(0) // Click-through rate
+  cpc  Float @default(0) // Cost per click
+  cpm  Float @default(0) // Cost per mille
+  cpa  Float @default(0) // Cost per acquisition
+  roas Float @default(0) // Return on ad spend
+
   // Fraud Detection
-  fraudClicks       Int      @default(0)
-  fraudImpressions  Int      @default(0)
-  fraudRate         Float    @default(0)
-  
+  fraudClicks      Int   @default(0)
+  fraudImpressions Int   @default(0)
+  fraudRate        Float @default(0)
+
   // Budget Tracking
-  budgetUsed        Float    @default(0)
-  budgetRemaining   Float    @default(0)
-  budgetUtilization Float    @default(0)
-  
+  budgetUsed        Float @default(0)
+  budgetRemaining   Float @default(0)
+  budgetUtilization Float @default(0)
+
   // Targeting Performance
-  uniqueUsers       Int      @default(0)
-  frequency         Float    @default(0)
-  reach             Int      @default(0)
-  
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  uniqueUsers Int   @default(0)
+  frequency   Float @default(0)
+  reach       Int   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 

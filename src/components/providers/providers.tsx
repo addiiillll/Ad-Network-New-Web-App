@@ -6,6 +6,7 @@ import { AuthSessionProvider } from "./session-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { Header } from "../header"
 import { usePathname } from "next/navigation"
+import { SmoothScrollProvider } from "./smooth-scroll-provider"
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -18,13 +19,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <AuthSessionProvider>
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >
-          {!isDashboardRoute && !isAuthRoute && !isOnboardingRoute && <Header />}
-          {children}
-          <Toaster />
+          <SmoothScrollProvider>
+            {!isDashboardRoute && !isAuthRoute && !isOnboardingRoute && <Header />}
+            {children}
+            <Toaster />
+          </SmoothScrollProvider>
         </ThemeProvider>
       </AuthSessionProvider>
     </ReduxProvider>

@@ -19,9 +19,9 @@ export async function GET(request: NextRequest) {
       where: { apiKey },
       select: {
         id: true,
-        apiSecret: true,
         isActive: true,
         isVerified: true,
+        adminVerified: true,
         websiteUrl: true,
       }
     })
@@ -33,43 +33,43 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    if (!publisherProfile.isActive) {
+    if (!publisherProfile.isActive || !publisherProfile.isVerified || !publisherProfile.adminVerified) {
       return NextResponse.json(
-        { success: false, error: "Publisher account inactive" },
+        { success: false, error: "Publisher account is not active or verified" },
         { status: 403 }
       )
     }
 
-    // Verify referrer matches publisher's website
+    // Verify referrer/origin matches publisher's website
     const headersList = await headers()
+    const origin = headersList.get("origin") || ""
     const referrer = headersList.get("referer") || ""
-    
-    if (referrer && publisherProfile.websiteUrl) {
-      try {
-        const referrerDomain = new URL(referrer).hostname
-        const publisherDomain = new URL(publisherProfile.websiteUrl).hostname
-        
-        if (referrerDomain !== publisherDomain) {
-          console.warn(`Domain mismatch: ${referrerDomain} vs ${publisherDomain}`)
-          // Allow for now but log the mismatch
+    const sourceUrl = origin || referrer
+
+    if (!isAllowedPublisherSource(sourceUrl, publisherProfile.websiteUrl)) {
+      return NextResponse.json(
+        { success: false, error: "Configuration is only available from the verified publisher domain" },
+        {
+          status: 403,
+          headers: {
+            'Access-Control-Allow-Origin': getAllowedCorsOrigin(origin, publisherProfile.websiteUrl),
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+          }
         }
-      } catch (error) {
-        console.warn("Domain verification failed:", error)
-      }
+      )
     }
 
     // Return secure configuration
     return NextResponse.json({
       success: true,
       config: {
-        apiSecret: publisherProfile.apiSecret,
         isVerified: publisherProfile.isVerified,
         fraudDetectionEnabled: true,
-        signatureRequired: true,
+        signatureRequired: false,
       }
     }, {
       headers: {
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': getAllowedCorsOrigin(origin, publisherProfile.websiteUrl),
         'Cache-Control': 'no-cache, no-store, must-revalidate',
       }
     })
@@ -91,4 +91,41 @@ export async function OPTIONS() {
       'Access-Control-Allow-Headers': 'Content-Type',
     },
   })
+}
+
+function getAllowedCorsOrigin(requestOrigin?: string, publisherWebsiteUrl?: string): string {
+  if (!requestOrigin || !publisherWebsiteUrl) return '*'
+  return isAllowedPublisherSource(requestOrigin, publisherWebsiteUrl) ? requestOrigin : 'null'
+}
+
+function isAllowedPublisherSource(sourceUrl: string | undefined, publisherWebsiteUrl: string): boolean {
+  if (process.env.NODE_ENV !== "production" && isLocalSource(sourceUrl)) {
+    return true
+  }
+
+  if (!sourceUrl || !publisherWebsiteUrl) {
+    return false
+  }
+
+  try {
+    const sourceHost = normalizeHost(new URL(sourceUrl).hostname)
+    const publisherHost = normalizeHost(new URL(publisherWebsiteUrl).hostname)
+    return sourceHost === publisherHost
+  } catch (error) {
+    return false
+  }
+}
+
+function normalizeHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/^www\./, '')
+}
+
+function isLocalSource(sourceUrl?: string): boolean {
+  if (!sourceUrl) return false
+  try {
+    const hostname = new URL(sourceUrl).hostname
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+  } catch (error) {
+    return false
+  }
 }

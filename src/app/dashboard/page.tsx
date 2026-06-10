@@ -3,7 +3,7 @@
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { Loader2 } from "lucide-react"
+import { IconLoader2 } from "@tabler/icons-react"
 
 export default function DashboardPage() {
   const { data: session, status } = useSession()
@@ -40,7 +40,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="text-center">
-        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+        <IconLoader2 className="mx-auto mb-4 size-8 animate-spin text-brand" stroke={1.75} />
         <p className="text-muted-foreground">Redirecting to your dashboard...</p>
       </div>
     </div>

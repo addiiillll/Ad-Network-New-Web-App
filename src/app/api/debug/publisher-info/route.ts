@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getServerSession } from "next-auth/next"
+import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
 export async function GET() {
   try {
+    const unauthorized = await requireAdminSession()
+    if (unauthorized) return unauthorized
+
     // Get all publishers with their ad spaces
     const publishers = await prisma.publisherProfile.findMany({
       include: {
@@ -42,7 +47,6 @@ export async function GET() {
           id: pub.id,
           websiteName: pub.websiteName,
           websiteUrl: pub.websiteUrl,
-          apiKey: pub.apiKey,
           email: pub.user.email,
           isActive: pub.isActive,
           adSpaces: pub.adSpaces.map(space => ({
@@ -84,6 +88,9 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const unauthorized = await requireAdminSession()
+    if (unauthorized) return unauthorized
+
     const { apiKey, adSpaceId } = await request.json()
 
     if (!apiKey) {
@@ -173,4 +180,24 @@ export async function OPTIONS() {
       'Access-Control-Allow-Headers': 'Content-Type',
     },
   })
+}
+
+async function requireAdminSession() {
+  const session = await getServerSession(authOptions)
+
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 }
+    )
+  }
+
+  if (session.user.role !== "ADMIN") {
+    return NextResponse.json(
+      { success: false, error: "Admin access required" },
+      { status: 403 }
+    )
+  }
+
+  return null
 }

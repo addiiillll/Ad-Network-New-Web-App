@@ -1,491 +1,726 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter, useParams } from "next/navigation"
-import { useSession } from "next-auth/react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-import { 
-  ArrowLeft, 
-  Edit, 
-  Play, 
-  Pause, 
-  Plus,
-  Eye,
-  MousePointer,
-  Target,
-  Calendar,
-  DollarSign,
-  Loader2
-} from "lucide-react"
-import { toast } from "sonner"
-import { Campaign, Ad } from "@/lib/types"
+import type React from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { motion } from "framer-motion"
+import { toast } from "sonner"
+import {
+  IconArrowLeft,
+  IconArrowUpRight,
+  IconCalendar,
+  IconChartBar,
+  IconCircleCheck,
+  IconCopy,
+  IconEdit,
+  IconExternalLink,
+  IconEye,
+  IconFileText,
+  IconMapPin,
+  IconMouse,
+  IconPhoto,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlus,
+  IconRefresh,
+  IconTargetArrow,
+  IconVideo,
+  IconWallet,
+} from "@tabler/icons-react"
+
+import {
+  AdvertiserMetricCard,
+  AdvertiserPageHeader,
+  AdvertiserStatePanel,
+  pageTransition,
+} from "@/components/advertiser/advertiser-page-ui"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
+import { Switch } from "@/components/ui/switch"
+import { Ad, AdFormat, Campaign } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+type CampaignDetails = Campaign & {
+  geoTargetingType?: string
+  targetCountries?: string[]
+  targetStates?: string[]
+  targetCities?: string[]
+  targetPincodes?: string[]
+  ads?: Ad[]
+  placements?: Array<{
+    id: string
+    adSpaceName: string
+    publisherName: string
+    publisherUrl: string
+    impressions: number
+    clicks: number
+    conversions: number
+    cost: number
+    isActive: boolean
+  }>
+}
 
 export default function CampaignDetailsPage() {
   const router = useRouter()
-  const params = useParams()
-  const { data: session } = useSession()
-  const [campaign, setCampaign] = useState<Campaign | null>(null)
+  const params = useParams<{ id: string }>()
+  const campaignId = params.id
+  const [campaign, setCampaign] = useState<CampaignDetails | null>(null)
   const [ads, setAds] = useState<Ad[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState("")
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
 
   useEffect(() => {
-    if (params.id) {
-      fetchCampaignDetails()
-    }
-  }, [params.id])
+    if (campaignId) fetchCampaignDetails()
+  }, [campaignId])
 
   const fetchCampaignDetails = async () => {
     try {
       setIsLoading(true)
-      
+      setError("")
       const [campaignResponse, adsResponse] = await Promise.all([
-        fetch(`/api/advertiser/campaigns/${params.id}`),
-        fetch(`/api/advertiser/ads?campaignId=${params.id}`)
+        fetch(`/api/advertiser/campaigns/${campaignId}`),
+        fetch(`/api/advertiser/ads?campaignId=${campaignId}`),
       ])
-      
+
+      const campaignData = await campaignResponse.json()
       if (!campaignResponse.ok) {
         if (campaignResponse.status === 404) {
           toast.error("Campaign not found")
           router.push("/dashboard/advertiser/campaigns")
           return
         }
-        throw new Error("Failed to fetch campaign")
+        throw new Error(campaignData.message || "Failed to fetch campaign")
       }
-      
-      const campaignData = await campaignResponse.json()
+
       const adsData = adsResponse.ok ? await adsResponse.json() : { ads: [] }
-      
       setCampaign(campaignData.campaign)
-      setAds(adsData.ads || [])
+      setAds(adsData.ads || campaignData.campaign?.ads || [])
     } catch (error) {
-      console.error("Failed to fetch campaign details:", error)
-      toast.error("Failed to load campaign details")
-      router.push("/dashboard/advertiser/campaigns")
+      const message = error instanceof Error ? error.message : "Failed to load campaign details"
+      setError(message)
+      toast.error(message)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleStatusChange = async (newStatus: string) => {
+  const handleStatusChange = async (newStatus: "ACTIVE" | "PAUSED") => {
     if (!campaign) return
 
-    // Check if campaign can be activated
-    if (newStatus === "ACTIVE") {
-      const activeAds = ads.filter(ad => ad.isActive)
-      if (activeAds.length === 0) {
-        toast.error("Cannot activate campaign without active ads. Please create and activate at least one ad first.")
-        return
-      }
+    if (newStatus === "ACTIVE" && ads.filter((ad) => ad.isActive).length === 0) {
+      toast.error("Create and activate at least one creative before activating this campaign")
+      return
     }
 
     try {
       setIsUpdatingStatus(true)
-      
-      const response = await fetch(`/api/advertiser/campaigns/${params.id}/status`, {
+      const response = await fetch(`/api/advertiser/campaigns/${campaignId}/status`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to update campaign status")
-      }
-
       const data = await response.json()
-      setCampaign(prev => prev ? { ...prev, status: data.status } : null)
-      
-      toast.success(`Campaign ${newStatus.toLowerCase()} successfully!`)
+      if (!response.ok) throw new Error(data.message || data.error || "Failed to update campaign status")
+
+      setCampaign((current) => current ? { ...current, status: newStatus } : current)
+      toast.success(`Campaign ${newStatus.toLowerCase()}`)
     } catch (error) {
-      console.error("Failed to update campaign status:", error)
       toast.error(error instanceof Error ? error.message : "Failed to update campaign status")
     } finally {
       setIsUpdatingStatus(false)
     }
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-    }).format(amount)
-  }
+  const toggleAdStatus = async (id: string, isActive: boolean) => {
+    try {
+      const response = await fetch(`/api/advertiser/ads/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Failed to update creative")
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-IN").format(num)
-  }
-
-  const formatDate = (date: string | Date | null) => {
-    if (!date) return "Not set"
-    return new Date(date).toLocaleDateString("en-IN", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "ACTIVE":
-        return "bg-green-100 text-green-800"
-      case "PAUSED":
-        return "bg-yellow-100 text-yellow-800"
-      case "DRAFT":
-        return "bg-gray-100 text-gray-800"
-      case "COMPLETED":
-        return "bg-blue-100 text-blue-800"
-      default:
-        return "bg-gray-100 text-gray-800"
+      setAds((current) => current.map((ad) => ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad))
+      toast.success(`Creative ${isActive ? "activated" : "paused"}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update creative")
     }
   }
 
-  const canActivate = () => {
-    if (!campaign) return false
-    return campaign.status === "DRAFT" || campaign.status === "PAUSED"
+  const duplicateAd = (ad: Ad) => {
+    const duplicated: Ad = {
+      ...ad,
+      id: `local-${Date.now()}`,
+      title: `${ad.title} (Copy)`,
+      isActive: false,
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      createdAt: new Date(),
+    }
+
+    setAds((current) => [duplicated, ...current])
+    toast.success("Creative duplicated locally")
   }
 
-  const canPause = () => {
-    if (!campaign) return false
-    return campaign.status === "ACTIVE"
-  }
+  const spendShare = useMemo(() => {
+    if (!campaign || campaign.budget <= 0) return 0
+    return Math.min(100, Math.round(((campaign.spent || 0) / campaign.budget) * 100))
+  }, [campaign])
 
-  if (isLoading) {
+  if (isLoading) return <CampaignDetailsSkeleton />
+
+  if (error) {
     return (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
+      <AdvertiserStatePanel
+        title="Campaign flow interrupted"
+        description={error}
+        action={<Button onClick={fetchCampaignDetails}>Retry</Button>}
+      />
     )
   }
 
   if (!campaign) {
     return (
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-bold mb-4">Campaign Not Found</h2>
-          <Link href="/dashboard/advertiser/campaigns">
-            <Button>Back to Campaigns</Button>
-          </Link>
-        </div>
+      <AdvertiserStatePanel
+        title="Campaign not found"
+        description="The requested campaign route is unavailable or no longer belongs to this workspace."
+        action={<Button asChild><Link href="/dashboard/advertiser/campaigns">Back to campaigns</Link></Button>}
+      />
     )
   }
 
+  const activeAds = ads.filter((ad) => ad.isActive).length
+  const canPause = campaign.status === "ACTIVE"
+  const canActivate = campaign.status === "PAUSED" || campaign.status === "PENDING" || campaign.status === "DRAFT"
+
   return (
-      <div className="flex-1 space-y-12 p-8 pt-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <div>
-              <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-                {campaign.name}
-              </h1>
-              <p className="text-xl text-muted-foreground leading-relaxed">
-                Campaign details and performance insights.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <Badge className={getStatusColor(campaign.status)} variant="secondary">
-              {campaign.status}
-            </Badge>
-            {canActivate() && (
-              <Button
-                onClick={() => handleStatusChange("ACTIVE")}
-                disabled={isUpdatingStatus}
-                size="lg"
-                className="px-6 py-3 text-base font-medium"
-              >
-                <Play className="h-5 w-5 mr-2" />
-                Activate
-              </Button>
-            )}
-            {canPause() && (
-              <Button
-                onClick={() => handleStatusChange("PAUSED")}
-                disabled={isUpdatingStatus}
-                variant="outline"
-                size="lg"
-                className="px-6 py-3 text-base font-medium"
-              >
-                <Pause className="h-5 w-5 mr-2" />
-                Pause
-              </Button>
-            )}
-            <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`}>
-              <Button variant="outline" size="lg" className="px-6 py-3 text-base font-medium">
-                <Edit className="h-5 w-5 mr-2" />
+    <div className="space-y-6">
+      <AdvertiserPageHeader
+        eyebrow="Campaign Detail"
+        title={campaign.name}
+        description="Inspect delivery state, creative readiness, spend pacing, and publisher placement flow."
+        actions={
+          <>
+            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+              <Link href="/dashboard/advertiser/campaigns">
+                <IconArrowLeft className="size-4" stroke={1.75} />
+                Campaigns
+              </Link>
+            </Button>
+            <StatusAction
+              canActivate={canActivate}
+              canPause={canPause}
+              isUpdating={isUpdatingStatus}
+              onStatusChange={handleStatusChange}
+            />
+            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+              <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`}>
+                <IconEdit className="size-4" stroke={1.75} />
                 Edit
-              </Button>
-            </Link>
-          </div>
+              </Link>
+            </Button>
+            <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+              <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/ads/create`}>
+                <IconPlus className="size-4" stroke={1.75} />
+                Create creative
+              </Link>
+            </Button>
+          </>
+        }
+      />
+
+      <ReadinessPanel campaign={campaign} activeAds={activeAds} totalAds={ads.length} spendShare={spendShare} />
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdvertiserMetricCard label="Spend Routed" value={formatCurrency(campaign.spent || 0)} helper={`of ${formatCurrency(campaign.budget)} budget`} icon={IconWallet} />
+        <AdvertiserMetricCard label="Requests Reached" value={formatNumber(campaign.impressions || 0)} helper="Publisher requests reached" icon={IconEye} delay={0.04} />
+        <AdvertiserMetricCard label="Verified Clicks" value={formatNumber(campaign.clicks || 0)} helper={`${(campaign.ctr || 0).toFixed(2)}% effective CTR`} icon={IconMouse} delay={0.08} />
+        <AdvertiserMetricCard label="Conversions" value={formatNumber(campaign.conversions || 0)} helper={`${formatCurrency(campaign.costPerConversion || 0)} CPA`} icon={IconTargetArrow} delay={0.12} />
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-6">
+          <CampaignInfoCard campaign={campaign} spendShare={spendShare} />
+          <CreativeList
+            ads={ads}
+            campaignId={campaign.id}
+            onToggle={toggleAdStatus}
+            onDuplicate={duplicateAd}
+          />
+          <PlacementCard placements={campaign.placements || []} />
         </div>
 
-        {/* Campaign Status Alert */}
-        {campaign.status === "DRAFT" && (
-          <Card className="border-yellow-200 bg-yellow-50">
-            <CardContent className="pt-8">
-              <div className="flex items-center gap-4">
-                <div className="h-3 w-3 bg-yellow-500 rounded-full"></div>
-                <div>
-                  <p className="text-base font-medium text-yellow-800">Campaign is in Draft Mode</p>
-                  <p className="text-base text-yellow-700 leading-relaxed">
-                    {ads.length === 0 
-                      ? "Create at least one ad to activate this campaign."
-                      : ads.filter(ad => ad.isActive).length === 0
-                      ? "Activate at least one ad to make this campaign live."
-                      : "Your campaign is ready to go live! Click 'Activate' to start running ads."
-                    }
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Performance Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Budget Used</CardTitle>
-              <DollarSign className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(campaign.spent || 0)}</div>
-              <p className="text-muted-foreground mb-3">
-                of {formatCurrency(campaign.budget)}
-              </p>
-              <Progress 
-                value={((campaign.spent || 0) / campaign.budget) * 100} 
-                className="h-3"
-              />
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Impressions</CardTitle>
-              <Eye className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(campaign.impressions || 0)}</div>
-              <p className="text-muted-foreground">
-                Total views
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Clicks</CardTitle>
-              <MousePointer className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{formatNumber(campaign.clicks || 0)}</div>
-              <p className="text-muted-foreground">
-                {(campaign.ctr || 0).toFixed(2)}% CTR
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50 hover:border-border transition-colors">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Conversions</CardTitle>
-              <Target className="h-6 w-6 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{campaign.conversions || 0}</div>
-              <p className="text-muted-foreground">
-                {formatCurrency(campaign.costPerConversion || 0)} CPA
-              </p>
-            </CardContent>
-          </Card>
+        <div className="space-y-6">
+          <ScheduleCard campaign={campaign} />
+          <TargetingCard campaign={campaign} />
+          <QuickActions campaignId={campaign.id} />
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Campaign Details */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Basic Information */}
-            <Card className="border-border/50">
-              <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-light text-foreground">Campaign Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-sm font-medium">Description</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {campaign.description || "No description provided"}
-                    </p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium">Pricing Model</Label>
-                    <p className="text-sm text-muted-foreground">{campaign.pricingModel}</p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium">Bid Amount</Label>
-                    <p className="text-sm text-muted-foreground">{formatCurrency(campaign.bidAmount)}</p>
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium">Daily Budget</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {campaign.dailyBudget ? formatCurrency(campaign.dailyBudget) : "No limit"}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Targeting */}
-            <Card className="border-border/50">
-              <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-light text-foreground">Targeting</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label className="text-sm font-medium">Target Regions</Label>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {campaign.targetRegions?.map((region) => (
-                      <Badge key={region} variant="outline">{region}</Badge>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Target Categories</Label>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {campaign.targetCategories?.map((category) => (
-                      <Badge key={category} variant="outline">{category}</Badge>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Campaign Ads */}
-            <Card className="border-border/50">
-              <CardHeader className="flex flex-row items-center justify-between pb-6">
-                <div>
-                  <CardTitle className="text-2xl font-light text-foreground">Campaign Ads</CardTitle>
-                  <CardDescription className="text-lg text-muted-foreground leading-relaxed">
-                    Ads running in this campaign
-                  </CardDescription>
-                </div>
-                <Link href={`/dashboard/advertiser/ads?campaignId=${campaign.id}`}>
-                  <Button size="lg" className="px-6 py-3 text-base font-medium">
-                    <Plus className="h-5 w-5 mr-2" />
-                    Add Ad
-                  </Button>
-                </Link>
-              </CardHeader>
-              <CardContent>
-                {ads.length === 0 ? (
-                  <div className="text-center py-12">
-                    <p className="text-lg text-muted-foreground mb-6">No ads created yet</p>
-                    <Link href={`/dashboard/advertiser/ads?campaignId=${campaign.id}`}>
-                      <Button size="lg" className="px-8 py-4 text-lg font-medium">
-                        <Plus className="h-5 w-5 mr-2" />
-                        Create First Ad
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {ads.map((ad) => (
-                      <div key={ad.id} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div className="flex items-center gap-4">
-                          <div className="w-16 h-12 bg-gray-100 rounded flex items-center justify-center">
-                            {ad.imageUrl ? (
-                              <img src={ad.imageUrl} alt={ad.title} className="w-full h-full object-cover rounded" />
-                            ) : (
-                              <span className="text-xs text-gray-500">{ad.format}</span>
-                            )}
-                          </div>
-                          <div>
-                            <h4 className="font-medium">{ad.title}</h4>
-                            <p className="text-sm text-muted-foreground">
-                              {ad.format} • {ad.width}x{ad.height}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant={ad.isActive ? "default" : "secondary"}>
-                            {ad.isActive ? "Active" : "Inactive"}
-                          </Badge>
-                          <div className="text-right text-sm">
-                            <p className="font-medium">{formatNumber(ad.impressions || 0)} views</p>
-                            <p className="text-muted-foreground">{(ad.ctr || 0).toFixed(2)}% CTR</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-8">
-            {/* Schedule */}
-            <Card className="border-border/50">
-              <CardHeader className="pb-6">
-                <CardTitle className="flex items-center gap-3 text-2xl font-light text-foreground">
-                  <Calendar className="h-7 w-7" />
-                  Schedule
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <Label className="text-sm font-medium">Start Date</Label>
-                  <p className="text-sm text-muted-foreground">{campaign.startDate ? formatDate(campaign.startDate) : "Not set"}</p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">End Date</Label>
-                  <p className="text-sm text-muted-foreground">{campaign.endDate ? formatDate(campaign.endDate) : "Not set"}</p>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Created</Label>
-                  <p className="text-sm text-muted-foreground">{formatDate(campaign.createdAt)}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Quick Actions */}
-            <Card className="border-border/50">
-              <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-light text-foreground">Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`} className="block">
-                  <Button variant="outline" size="lg" className="w-full px-6 py-4 text-base font-medium">
-                    <Edit className="h-5 w-5 mr-2" />
-                    Edit Campaign
-                  </Button>
-                </Link>
-                <Link href={`/dashboard/advertiser/ads?campaignId=${campaign.id}`} className="block">
-                  <Button variant="outline" size="lg" className="w-full px-6 py-4 text-base font-medium">
-                    <Plus className="h-5 w-5 mr-2" />
-                    Manage Ads
-                  </Button>
-                </Link>
-                <Link href={`/dashboard/advertiser/analytics?campaignId=${campaign.id}`} className="block">
-                  <Button variant="outline" size="lg" className="w-full px-6 py-4 text-base font-medium">
-                    <Target className="h-5 w-5 mr-2" />
-                    View Analytics
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
+      </section>
+    </div>
   )
 }
 
-function Label({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <label className={className}>{children}</label>
+function StatusAction({
+  canActivate,
+  canPause,
+  isUpdating,
+  onStatusChange,
+}: {
+  canActivate: boolean
+  canPause: boolean
+  isUpdating: boolean
+  onStatusChange: (status: "ACTIVE" | "PAUSED") => void
+}) {
+  if (canPause) {
+    return (
+      <Button variant="outline" className="h-11 rounded-md border-border" onClick={() => onStatusChange("PAUSED")} disabled={isUpdating}>
+        {isUpdating ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconPlayerPause className="size-4" stroke={1.75} />}
+        Pause
+      </Button>
+    )
+  }
+
+  if (canActivate) {
+    return (
+      <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover" onClick={() => onStatusChange("ACTIVE")} disabled={isUpdating}>
+        {isUpdating ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconPlayerPlay className="size-4" stroke={1.75} />}
+        Activate
+      </Button>
+    )
+  }
+
+  return null
+}
+
+function ReadinessPanel({
+  campaign,
+  activeAds,
+  totalAds,
+  spendShare,
+}: {
+  campaign: CampaignDetails
+  activeAds: number
+  totalAds: number
+  spendShare: number
+}) {
+  const hasCreatives = totalAds > 0
+  const hasActiveCreative = activeAds > 0
+  const hasBudget = (campaign.remainingBudget || campaign.budget) > 0
+  const isDelivering = campaign.status === "ACTIVE"
+  const complete = [hasCreatives, hasActiveCreative, hasBudget, isDelivering].filter(Boolean).length
+
+  return (
+    <Card className="rounded-xl border-border bg-surface p-5 shadow-none md:p-6">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex gap-4">
+          <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-surface-secondary">
+            <IconChartBar className="size-6 text-brand" stroke={1.75} />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-lg font-semibold text-primary-text">Delivery readiness</h2>
+              <StatusBadge status={campaign.status} />
+            </div>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              Creatives, active assets, budget, and campaign status determine whether this route can send demand into the exchange.
+            </p>
+          </div>
+        </div>
+        <div className="w-full shrink-0 space-y-2 lg:w-72">
+          <div className="flex justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            <span>Budget used</span>
+            <span>{spendShare}%</span>
+          </div>
+          <Progress value={spendShare} className="h-2 bg-surface-secondary" />
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
+        {[
+          { label: "Creative added", complete: hasCreatives, value: `${totalAds} total` },
+          { label: "Active creative", complete: hasActiveCreative, value: `${activeAds} active` },
+          { label: "Budget available", complete: hasBudget, value: formatCurrency(campaign.remainingBudget || 0) },
+          { label: "Delivery state", complete: isDelivering, value: campaign.status.toLowerCase().replaceAll("_", " ") },
+        ].map((item) => (
+          <div key={item.label} className="bg-surface p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{item.label}</p>
+              <IconCircleCheck className={cn("size-5", item.complete ? "text-success" : "text-muted-foreground")} stroke={1.75} />
+            </div>
+            <p className="mt-2 text-sm font-semibold text-primary-text">{item.value}</p>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function CampaignInfoCard({ campaign, spendShare }: { campaign: CampaignDetails; spendShare: number }) {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-primary-text">Campaign information</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            {campaign.description || "No campaign description provided."}
+          </p>
+        </div>
+        <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-foreground">
+          {campaign.pricingModel}
+        </Badge>
+      </div>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <InfoTile label="Bid amount" value={formatCurrency(campaign.bidAmount)} />
+        <InfoTile label="Daily budget" value={campaign.dailyBudget ? formatCurrency(campaign.dailyBudget) : "No daily limit"} />
+        <InfoTile label="Remaining budget" value={formatCurrency(campaign.remainingBudget || 0)} />
+        <InfoTile label="Cost per click" value={formatCurrency(campaign.costPerClick || 0)} />
+      </div>
+
+      <div className="mt-6 rounded-lg border border-border bg-surface-secondary p-4">
+        <div className="flex justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          <span>Budget pacing</span>
+          <span>{spendShare}%</span>
+        </div>
+        <Progress value={spendShare} className="mt-3 h-2 bg-surface" />
+      </div>
+    </Card>
+  )
+}
+
+function CreativeList({
+  ads,
+  campaignId,
+  onToggle,
+  onDuplicate,
+}: {
+  ads: Ad[]
+  campaignId: string
+  onToggle: (id: string, isActive: boolean) => void
+  onDuplicate: (ad: Ad) => void
+}) {
+  return (
+    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
+      <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-primary-text">Creatives</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Assets attached to this campaign route.</p>
+        </div>
+        <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+          <Link href={`/dashboard/advertiser/campaigns/${campaignId}/ads/create`}>
+            <IconPlus className="size-4" stroke={1.75} />
+            Create creative
+          </Link>
+        </Button>
+      </div>
+
+      {ads.length ? (
+        <div className="divide-y divide-border">
+          {ads.map((ad, index) => (
+            <CreativeRow key={ad.id} ad={ad} delay={index * 0.03} onToggle={onToggle} onDuplicate={onDuplicate} />
+          ))}
+        </div>
+      ) : (
+        <AdvertiserStatePanel
+          icon={IconPhoto}
+          title="No creatives attached"
+          description="Create the first creative for this campaign before activation."
+          action={
+            <Button asChild>
+              <Link href={`/dashboard/advertiser/campaigns/${campaignId}/ads/create`}>
+                <IconPlus className="size-4" stroke={1.75} />
+                Create creative
+              </Link>
+            </Button>
+          }
+          embedded
+        />
+      )}
+    </Card>
+  )
+}
+
+function CreativeRow({
+  ad,
+  delay,
+  onToggle,
+  onDuplicate,
+}: {
+  ad: Ad
+  delay: number
+  onToggle: (id: string, isActive: boolean) => void
+  onDuplicate: (ad: Ad) => void
+}) {
+  const FormatIcon = getFormatIcon(ad.format)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ ...pageTransition, delay }}
+      className="grid gap-4 p-5 transition-colors hover:bg-surface-secondary md:grid-cols-[minmax(0,1fr)_180px_120px] md:items-center"
+    >
+      <div className="flex min-w-0 gap-4">
+        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border border-border bg-surface-secondary">
+          {ad.imageUrl ? (
+            <img src={ad.imageUrl} alt={ad.altText || ad.title} className="h-full w-full object-cover" />
+          ) : (
+            <div className="grid h-full place-items-center">
+              <FormatIcon className="size-6 text-brand" stroke={1.75} />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-semibold text-primary-text">{ad.title}</p>
+            <FormatBadge format={ad.format} icon={FormatIcon} />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{ad.width}x{ad.height} {ad.isResponsive ? "responsive" : ""}</p>
+        </div>
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold text-primary-text">{formatNumber(ad.impressions || 0)} requests</p>
+        <p className="mt-1 text-xs text-muted-foreground">{(ad.ctr || 0).toFixed(2)}% CTR</p>
+      </div>
+
+      <div className="flex items-center justify-end gap-2">
+        <Switch checked={ad.isActive} onCheckedChange={(checked) => onToggle(ad.id, checked)} />
+        <Button variant="ghost" size="icon" className="size-10 rounded-md" onClick={() => onDuplicate(ad)} aria-label={`Duplicate ${ad.title}`}>
+          <IconCopy className="size-5" stroke={1.75} />
+        </Button>
+      </div>
+    </motion.div>
+  )
+}
+
+function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails["placements"]> }) {
+  return (
+    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
+      <div className="border-b border-border p-5">
+        <h2 className="text-xl font-semibold text-primary-text">Publisher placements</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">Where this campaign has routed delivery.</p>
+      </div>
+
+      {placements.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px]">
+            <thead className="h-12 border-b border-border bg-surface-secondary text-left text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              <tr>
+                <th className="px-5">Placement</th>
+                <th className="px-5">Publisher</th>
+                <th className="px-5">Requests</th>
+                <th className="px-5">Clicks</th>
+                <th className="px-5 text-right">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {placements.map((placement) => (
+                <tr key={placement.id} className="h-[64px] border-b border-border last:border-0 hover:bg-surface-secondary">
+                  <td className="px-5 text-sm font-semibold text-primary-text">{placement.adSpaceName}</td>
+                  <td className="px-5 text-sm text-muted-foreground">{placement.publisherName}</td>
+                  <td className="px-5 text-sm text-primary-text">{formatNumber(placement.impressions)}</td>
+                  <td className="px-5 text-sm text-primary-text">{formatNumber(placement.clicks)}</td>
+                  <td className="px-5 text-right text-sm font-semibold text-primary-text">{formatCurrency(placement.cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <AdvertiserStatePanel
+          icon={IconMapPin}
+          title="No placements yet"
+          description="Publisher placement rows appear after the campaign starts routing through inventory."
+          embedded
+        />
+      )}
+    </Card>
+  )
+}
+
+function ScheduleCard({ campaign }: { campaign: CampaignDetails }) {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-primary-text">Schedule</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Route timing and creation date.</p>
+        </div>
+        <IconCalendar className="size-5 text-brand" stroke={1.75} />
+      </div>
+      <div className="mt-5 space-y-3">
+        <InfoTile label="Start date" value={formatDate(campaign.startDate)} />
+        <InfoTile label="End date" value={formatDate(campaign.endDate)} />
+        <InfoTile label="Created" value={formatDate(campaign.createdAt)} />
+      </div>
+    </Card>
+  )
+}
+
+function TargetingCard({ campaign }: { campaign: CampaignDetails }) {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-primary-text">Targeting</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">Audience and geography constraints.</p>
+        </div>
+        <IconTargetArrow className="size-5 text-brand" stroke={1.75} />
+      </div>
+
+      <div className="mt-5 space-y-4">
+        <BadgeList title="Regions" items={campaign.targetRegions || []} />
+        <BadgeList title="Categories" items={campaign.targetCategories || []} />
+        <InfoTile label="Geo level" value={(campaign.geoTargetingType || "GLOBAL").toLowerCase()} />
+        {campaign.targetPincodes?.length ? <BadgeList title="Pincodes" items={campaign.targetPincodes} /> : null}
+      </div>
+    </Card>
+  )
+}
+
+function QuickActions({ campaignId }: { campaignId: string }) {
+  return (
+    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+      <h2 className="text-lg font-semibold text-primary-text">Quick actions</h2>
+      <div className="mt-5 space-y-3">
+        <ActionLink href={`/dashboard/advertiser/campaigns/${campaignId}/edit`} label="Edit campaign" icon={IconEdit} />
+        <ActionLink href={`/dashboard/advertiser/analytics?campaignId=${campaignId}`} label="Open analytics" icon={IconChartBar} />
+        <ActionLink href="/dashboard/advertiser/billing" label="Review billing" icon={IconWallet} />
+      </div>
+    </Card>
+  )
+}
+
+function InfoTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface-secondary p-4">
+      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="mt-2 text-sm font-semibold leading-6 text-primary-text">{value}</p>
+    </div>
+  )
+}
+
+function BadgeList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{title}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {items.length ? (
+          items.map((item) => (
+            <Badge key={item} variant="outline" className="rounded-md border-border bg-surface-secondary text-primary-text">
+              {item}
+            </Badge>
+          ))
+        ) : (
+          <span className="text-sm text-muted-foreground">None</span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const styles: Record<string, string> = {
+    ACTIVE: "border-success/30 bg-success/10 text-success",
+    PAUSED: "border-warning/30 bg-warning/10 text-warning",
+    DRAFT: "border-border bg-surface-secondary text-muted-foreground",
+    PENDING: "border-warning/30 bg-warning/10 text-warning",
+    PENDING_APPROVAL: "border-warning/30 bg-warning/10 text-warning",
+    COMPLETED: "border-brand/30 bg-brand/10 text-brand",
+    CANCELLED: "border-danger/30 bg-danger/10 text-danger",
+    REJECTED: "border-danger/30 bg-danger/10 text-danger",
+  }
+
+  return (
+    <Badge variant="outline" className={cn("rounded-md capitalize", styles[status] || "border-border bg-surface-secondary text-muted-foreground")}>
+      {status.replaceAll("_", " ").toLowerCase()}
+    </Badge>
+  )
+}
+
+function FormatBadge({ format, icon: Icon }: { format: AdFormat; icon: React.ComponentType<{ className?: string; stroke?: number }> }) {
+  return (
+    <Badge variant="outline" className="rounded-md border-border bg-surface-secondary text-muted-foreground">
+      <Icon className="mr-1 size-3" stroke={1.75} />
+      {format.toLowerCase()}
+    </Badge>
+  )
+}
+
+function ActionLink({
+  href,
+  label,
+  icon: Icon,
+}: {
+  href: string
+  label: string
+  icon: React.ComponentType<{ className?: string; stroke?: number }>
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center justify-between rounded-md border border-border bg-surface-secondary px-3 text-sm font-medium text-primary-text transition-colors hover:border-brand hover:text-brand"
+    >
+      <span className="flex items-center gap-2">
+        <Icon className="size-4" stroke={1.75} />
+        {label}
+      </span>
+      <IconArrowUpRight className="size-4" stroke={1.75} />
+    </Link>
+  )
+}
+
+function CampaignDetailsSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="h-40 animate-pulse rounded-xl bg-surface-secondary" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
+        <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
+      </div>
+    </div>
+  )
+}
+
+function getFormatIcon(format: AdFormat) {
+  if (format === "VIDEO") return IconVideo
+  if (format === "NATIVE") return IconFileText
+  if (format === "POPUP") return IconExternalLink
+  return IconPhoto
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount || 0)
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("en-IN").format(value || 0)
+}
+
+function formatDate(date: string | Date | null | undefined) {
+  if (!date) return "Not set"
+  const parsed = new Date(date)
+  if (Number.isNaN(parsed.getTime())) return "Not set"
+  return parsed.toLocaleDateString("en-IN", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  })
 }
