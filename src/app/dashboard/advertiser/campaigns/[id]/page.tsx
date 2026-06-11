@@ -12,7 +12,6 @@ import {
   IconCalendar,
   IconChartBar,
   IconCircleCheck,
-  IconCopy,
   IconEdit,
   IconExternalLink,
   IconEye,
@@ -49,6 +48,8 @@ type CampaignDetails = Campaign & {
   targetStates?: string[]
   targetCities?: string[]
   targetPincodes?: string[]
+  targetCategoryNames?: string[]
+  targetRegionNames?: string[]
   ads?: Ad[]
   placements?: Array<{
     id: string
@@ -152,22 +153,6 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const duplicateAd = (ad: Ad) => {
-    const duplicated: Ad = {
-      ...ad,
-      id: `local-${Date.now()}`,
-      title: `${ad.title} (Copy)`,
-      isActive: false,
-      impressions: 0,
-      clicks: 0,
-      conversions: 0,
-      createdAt: new Date(),
-    }
-
-    setAds((current) => [duplicated, ...current])
-    toast.success("Creative duplicated locally")
-  }
-
   const spendShare = useMemo(() => {
     if (!campaign || campaign.budget <= 0) return 0
     return Math.min(100, Math.round(((campaign.spent || 0) / campaign.budget) * 100))
@@ -251,7 +236,6 @@ export default function CampaignDetailsPage() {
             ads={ads}
             campaignId={campaign.id}
             onToggle={toggleAdStatus}
-            onDuplicate={duplicateAd}
           />
           <PlacementCard placements={campaign.placements || []} />
         </div>
@@ -398,12 +382,10 @@ function CreativeList({
   ads,
   campaignId,
   onToggle,
-  onDuplicate,
 }: {
   ads: Ad[]
   campaignId: string
   onToggle: (id: string, isActive: boolean) => void
-  onDuplicate: (ad: Ad) => void
 }) {
   return (
     <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
@@ -423,7 +405,7 @@ function CreativeList({
       {ads.length ? (
         <div className="divide-y divide-border">
           {ads.map((ad, index) => (
-            <CreativeRow key={ad.id} ad={ad} delay={index * 0.03} onToggle={onToggle} onDuplicate={onDuplicate} />
+            <CreativeRow key={ad.id} ad={ad} delay={index * 0.03} onToggle={onToggle} />
           ))}
         </div>
       ) : (
@@ -450,12 +432,10 @@ function CreativeRow({
   ad,
   delay,
   onToggle,
-  onDuplicate,
 }: {
   ad: Ad
   delay: number
   onToggle: (id: string, isActive: boolean) => void
-  onDuplicate: (ad: Ad) => void
 }) {
   const FormatIcon = getFormatIcon(ad.format)
 
@@ -492,9 +472,6 @@ function CreativeRow({
 
       <div className="flex items-center justify-end gap-2">
         <Switch checked={ad.isActive} onCheckedChange={(checked) => onToggle(ad.id, checked)} />
-        <Button variant="ghost" size="icon" className="size-10 rounded-md" onClick={() => onDuplicate(ad)} aria-label={`Duplicate ${ad.title}`}>
-          <IconCopy className="size-5" stroke={1.75} />
-        </Button>
       </div>
     </motion.div>
   )
@@ -576,8 +553,8 @@ function TargetingCard({ campaign }: { campaign: CampaignDetails }) {
       </div>
 
       <div className="mt-5 space-y-4">
-        <BadgeList title="Regions" items={campaign.targetRegions || []} />
-        <BadgeList title="Categories" items={campaign.targetCategories || []} />
+        <BadgeList title="Regions" items={campaign.targetRegionNames || campaign.targetRegions || []} />
+        <BadgeList title="Categories" items={campaign.targetCategoryNames || campaign.targetCategories || []} />
         <InfoTile label="Geo level" value={(campaign.geoTargetingType || "GLOBAL").toLowerCase()} />
         {campaign.targetPincodes?.length ? <BadgeList title="Pincodes" items={campaign.targetPincodes} /> : null}
       </div>

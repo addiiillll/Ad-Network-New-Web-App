@@ -7,7 +7,6 @@ import { toast } from "sonner"
 import {
   IconArrowUpRight,
   IconChartBar,
-  IconCopy,
   IconEye,
   IconFilter,
   IconPlayerPause,
@@ -100,23 +99,6 @@ export default function CampaignsPage() {
     return { spent, impressions, clicks, active, ctr }
   }, [campaigns])
 
-  const duplicateCampaign = (campaign: Campaign) => {
-    const duplicated: Campaign = {
-      ...campaign,
-      id: `local-${Date.now()}`,
-      name: `${campaign.name} (Copy)`,
-      status: "DRAFT",
-      spent: 0,
-      impressions: 0,
-      clicks: 0,
-      conversions: 0,
-      createdAt: new Date(),
-    }
-
-    setCampaigns([duplicated, ...campaigns])
-    toast.success("Campaign duplicated locally")
-  }
-
   if (isLoading) return <CampaignsSkeleton />
 
   if (error) {
@@ -186,17 +168,15 @@ export default function CampaignsPage() {
         </div>
       </AdvertiserFilterCard>
 
-      <CampaignTable campaigns={filteredCampaigns} onDuplicate={duplicateCampaign} />
+      <CampaignTable campaigns={filteredCampaigns} />
     </div>
   )
 }
 
 function CampaignTable({
   campaigns,
-  onDuplicate,
 }: {
   campaigns: Campaign[]
-  onDuplicate: (campaign: Campaign) => void
 }) {
   return (
     <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
@@ -220,7 +200,7 @@ function CampaignTable({
             </thead>
             <tbody>
               {campaigns.map((campaign, index) => (
-                <CampaignRow key={campaign.id} campaign={campaign} delay={index * 0.03} onDuplicate={onDuplicate} />
+                <CampaignRow key={campaign.id} campaign={campaign} delay={index * 0.03} />
               ))}
             </tbody>
           </table>
@@ -248,11 +228,9 @@ function CampaignTable({
 function CampaignRow({
   campaign,
   delay,
-  onDuplicate,
 }: {
   campaign: Campaign
   delay: number
-  onDuplicate: (campaign: Campaign) => void
 }) {
   const spendShare = campaign.budget > 0 ? Math.min(100, Math.round(((campaign.spent || 0) / campaign.budget) * 100)) : 0
 
@@ -308,9 +286,6 @@ function CampaignRow({
             <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`} aria-label={`Open ${campaign.name}`}>
               <IconArrowUpRight className="size-5" stroke={1.75} />
             </Link>
-          </Button>
-          <Button variant="ghost" size="icon" className="size-10 rounded-md" onClick={() => onDuplicate(campaign)} aria-label={`Duplicate ${campaign.name}`}>
-            <IconCopy className="size-5" stroke={1.75} />
           </Button>
         </div>
       </td>
