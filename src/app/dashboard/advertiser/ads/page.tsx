@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
 import {
-  IconCopy,
   IconExternalLink,
   IconEye,
   IconFileText,
@@ -191,22 +190,6 @@ export default function AdsPage() {
     }
   }
 
-  const duplicateAd = (ad: Ad) => {
-    const duplicated: Ad = {
-      ...ad,
-      id: `local-${Date.now()}`,
-      title: `${ad.title} (Copy)`,
-      isActive: false,
-      impressions: 0,
-      clicks: 0,
-      conversions: 0,
-      createdAt: new Date(),
-    }
-
-    setAds([duplicated, ...ads])
-    toast.success("Creative duplicated locally")
-  }
-
   if (isLoading) return <AdsSkeleton />
 
   if (error) {
@@ -282,7 +265,7 @@ export default function AdsPage() {
       {filteredAds.length ? (
         <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filteredAds.map((ad, index) => (
-            <CreativeCard key={ad.id} ad={ad} delay={index * 0.03} onToggle={toggleAdStatus} onDuplicate={duplicateAd} />
+            <CreativeCard key={ad.id} ad={ad} delay={index * 0.03} onToggle={toggleAdStatus} />
           ))}
         </section>
       ) : (
@@ -439,12 +422,10 @@ function CreativeCard({
   ad,
   delay,
   onToggle,
-  onDuplicate,
 }: {
   ad: Ad
   delay: number
   onToggle: (id: string, isActive: boolean) => void
-  onDuplicate: (ad: Ad) => void
 }) {
   const FormatIcon = getFormatIcon(ad.format)
 
@@ -492,9 +473,6 @@ function CreativeCard({
           <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
             <Button variant="ghost" size="icon" className="size-10 rounded-md" aria-label={`Preview ${ad.title}`}>
               <IconEye className="size-5" stroke={1.75} />
-            </Button>
-            <Button variant="ghost" size="icon" className="size-10 rounded-md" onClick={() => onDuplicate(ad)} aria-label={`Duplicate ${ad.title}`}>
-              <IconCopy className="size-5" stroke={1.75} />
             </Button>
           </div>
         </div>

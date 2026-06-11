@@ -7,16 +7,19 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1');
     const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100);
     const search = searchParams.get('search') || '';
+    const ids = searchParams.get('ids')?.split(',').filter(Boolean) || [];
 
     const skip = (page - 1) * limit;
 
-    const where = search ? {
-      OR: [
-        { name: { contains: search, mode: 'insensitive' as const } },
-        { code: { contains: search, mode: 'insensitive' as const } }
-      ],
-      isActive: true
-    } : { isActive: true };
+    const where = ids.length
+      ? { id: { in: ids }, isActive: true }
+      : search ? {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' as const } },
+          { code: { contains: search, mode: 'insensitive' as const } }
+        ],
+        isActive: true
+      } : { isActive: true };
 
     const [countries, total] = await Promise.all([
       prisma.country.findMany({

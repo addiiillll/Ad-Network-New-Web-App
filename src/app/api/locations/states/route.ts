@@ -8,16 +8,21 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get('limit') || '50'), 100);
     const search = searchParams.get('search') || '';
     const countryId = searchParams.get('countryId');
+    const ids = searchParams.get('ids')?.split(',').filter(Boolean) || [];
 
     const skip = (page - 1) * limit;
 
     const where: any = { isActive: true };
+
+    if (ids.length) {
+      where.id = { in: ids };
+    }
     
-    if (countryId) {
+    if (countryId && !ids.length) {
       where.countryId = countryId;
     }
     
-    if (search) {
+    if (search && !ids.length) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' as const } },
         { code: { contains: search, mode: 'insensitive' as const } }

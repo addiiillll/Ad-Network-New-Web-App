@@ -15,7 +15,14 @@ const campaignUpdateSchema = z.object({
   targetRegions: z.array(z.string()).min(1, "At least one target region is required").optional(),
   targetCategories: z.array(z.string()).min(1, "At least one target category is required").optional(),
   startDate: z.string().optional(),
-  endDate: z.string().optional(),
+  endDate: z.string().nullable().optional(),
+  frequencyCap: z.number().min(1).max(50).optional(),
+  frequencyPeriod: z.enum(["DAILY", "WEEKLY", "CAMPAIGN"]).optional(),
+  geoTargetingType: z.enum(["GLOBAL", "COUNTRY", "STATE", "CITY", "PINCODE"]).optional(),
+  targetCountries: z.array(z.string()).optional(),
+  targetStates: z.array(z.string()).optional(),
+  targetCities: z.array(z.string()).optional(),
+  targetPincodes: z.array(z.string()).optional(),
 })
 
 // GET /api/advertiser/campaigns/[id] - Get specific campaign details
@@ -123,8 +130,28 @@ export async function GET(
       }
     })
 
+    const targetCategoryRecords = campaign.targetCategories.length
+      ? await prisma.category.findMany({
+          where: { id: { in: campaign.targetCategories } },
+          select: { id: true, name: true },
+        })
+      : []
+    const targetCategoryNameMap = new Map(targetCategoryRecords.map((category) => [category.id, category.name]))
+    const targetCategoryNames = campaign.targetCategories.map((id) => targetCategoryNameMap.get(id) || id)
+
+    const targetRegionNames = await resolveTargetRegionNames({
+      geoTargetingType: campaign.geoTargetingType,
+      targetCountries: campaign.targetCountries,
+      targetStates: campaign.targetStates,
+      targetCities: campaign.targetCities,
+      targetPincodes: campaign.targetPincodes,
+      fallbackRegions: campaign.targetRegions,
+    })
+
     const campaignWithMetrics = {
       ...campaign,
+      targetCategoryNames,
+      targetRegionNames,
       spent: parseFloat(totalSpent.toFixed(2)),
       impressions: totalImpressions,
       clicks: totalClicks,
@@ -159,6 +186,55 @@ export async function GET(
       { status: 500 }
     )
   }
+}
+
+async function resolveTargetRegionNames({
+  geoTargetingType,
+  targetCountries,
+  targetStates,
+  targetCities,
+  targetPincodes,
+  fallbackRegions,
+}: {
+  geoTargetingType: string
+  targetCountries: string[]
+  targetStates: string[]
+  targetCities: string[]
+  targetPincodes: string[]
+  fallbackRegions: string[]
+}) {
+  if (geoTargetingType === "GLOBAL") return ["Global"]
+
+  if (geoTargetingType === "COUNTRY" && targetCountries.length) {
+    const countries = await prisma.country.findMany({
+      where: { id: { in: targetCountries } },
+      select: { id: true, name: true },
+    })
+    const names = new Map(countries.map((country) => [country.id, country.name]))
+    return targetCountries.map((id) => names.get(id) || id)
+  }
+
+  if (geoTargetingType === "STATE" && targetStates.length) {
+    const states = await prisma.state.findMany({
+      where: { id: { in: targetStates } },
+      select: { id: true, name: true },
+    })
+    const names = new Map(states.map((state) => [state.id, state.name]))
+    return targetStates.map((id) => names.get(id) || id)
+  }
+
+  if (geoTargetingType === "CITY" && targetCities.length) {
+    const cities = await prisma.city.findMany({
+      where: { id: { in: targetCities } },
+      select: { id: true, name: true },
+    })
+    const names = new Map(cities.map((city) => [city.id, city.name]))
+    return targetCities.map((id) => names.get(id) || id)
+  }
+
+  if (geoTargetingType === "PINCODE" && targetPincodes.length) return targetPincodes
+
+  return fallbackRegions.length ? fallbackRegions : ["Global"]
 }
 
 // PUT /api/advertiser/campaigns/[id] - Update campaign
@@ -222,6 +298,49 @@ export async function PUT(
       )
     }
 
+    const geoTargetingType = validatedData.geoTargetingType || campaign.geoTargetingType || "GLOBAL"
+
+    if (geoTargetingType === "COUNTRY" && !validatedData.targetCountries?.length) {
+      return NextResponse.json({ message: "Select at least one country" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "STATE" && !validatedData.targetStates?.length) {
+      return NextResponse.json({ message: "Select at least one state" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "CITY" && !validatedData.targetCities?.length) {
+      return NextResponse.json({ message: "Select at least one city" }, { status: 400 })
+    }
+
+    if (geoTargetingType === "PINCODE" && !validatedData.targetPincodes?.length) {
+      return NextResponse.json({ message: "Select at least one pincode" }, { status: 400 })
+    }
+
+    if (validatedData.targetCategories?.length) {
+      const activeCategories = await prisma.category.count({
+        where: {
+          id: { in: validatedData.targetCategories },
+          isActive: true,
+        },
+      })
+
+      if (activeCategories !== validatedData.targetCategories.length) {
+        return NextResponse.json(
+          { message: "One or more selected categories are unavailable" },
+          { status: 400 }
+        )
+      }
+    }
+
+    const targetRegions = await resolveTargetRegionNames({
+      geoTargetingType,
+      targetCountries: validatedData.targetCountries ?? campaign.targetCountries,
+      targetStates: validatedData.targetStates ?? campaign.targetStates,
+      targetCities: validatedData.targetCities ?? campaign.targetCities,
+      targetPincodes: validatedData.targetPincodes ?? campaign.targetPincodes,
+      fallbackRegions: validatedData.targetRegions ?? campaign.targetRegions,
+    })
+
     // Update campaign
     const updatedCampaign = await prisma.campaign.update({
       where: { id },
@@ -232,10 +351,17 @@ export async function PUT(
         ...(validatedData.dailyBudget && { dailyBudget: validatedData.dailyBudget }),
         ...(validatedData.pricingModel && { pricingModel: validatedData.pricingModel as PricingModel }),
         ...(validatedData.bidAmount && { bidAmount: validatedData.bidAmount }),
-        ...(validatedData.targetRegions && { targetRegions: validatedData.targetRegions }),
+        ...(validatedData.targetRegions && { targetRegions }),
         ...(validatedData.targetCategories && { targetCategories: validatedData.targetCategories }),
         ...(validatedData.startDate && { startDate: new Date(validatedData.startDate) }),
-        ...(validatedData.endDate && { endDate: new Date(validatedData.endDate) }),
+        ...(validatedData.endDate !== undefined && { endDate: validatedData.endDate ? new Date(validatedData.endDate) : null }),
+        ...(validatedData.frequencyCap && { frequencyCap: validatedData.frequencyCap }),
+        ...(validatedData.frequencyPeriod && { frequencyPeriod: validatedData.frequencyPeriod }),
+        ...(validatedData.geoTargetingType && { geoTargetingType }),
+        ...(validatedData.targetCountries && { targetCountries: validatedData.targetCountries }),
+        ...(validatedData.targetStates && { targetStates: validatedData.targetStates }),
+        ...(validatedData.targetCities && { targetCities: validatedData.targetCities }),
+        ...(validatedData.targetPincodes && { targetPincodes: validatedData.targetPincodes }),
         updatedAt: new Date(),
       },
     })

@@ -234,7 +234,7 @@ export default function AdvertiserDashboardPage() {
         </div>
       </motion.header>
 
-      <VerificationPanel stats={stats} profile={profile} />
+      {!isApproved ? <VerificationPanel stats={stats} profile={profile} /> : null}
 
       {error ? (
         <StatePanel

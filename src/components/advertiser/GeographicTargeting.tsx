@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { X, MapPin, Globe, Map, Building, Navigation } from 'lucide-react'
+import { X, MapPin, Globe, Map as MapIcon, Building, Navigation } from 'lucide-react'
 
 interface GeographicTargetingProps {
   value: {
@@ -33,6 +33,10 @@ interface LocationData {
   cities: Array<{ id: string; name: string; stateId: string; pincode?: string; state: { name: string; country: { name: string } } }>
 }
 
+type CountryOption = LocationData['countries'][number]
+type StateOption = LocationData['states'][number]
+type CityOption = LocationData['cities'][number]
+
 export function GeographicTargeting({ value, onChange }: GeographicTargetingProps) {
   const [data, setData] = useState<LocationData>({ countries: [], states: [], cities: [] })
   const [loading, setLoading] = useState({ countries: false, states: false, cities: false })
@@ -43,6 +47,10 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
   useEffect(() => {
     fetchCountries()
   }, [])
+
+  useEffect(() => {
+    hydrateSelectedLocations()
+  }, [value.targetCountries, value.targetStates, value.targetCities])
 
   useEffect(() => {
     if (selectedCountry) {
@@ -68,6 +76,28 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
       console.error('Failed to fetch countries:', error)
     } finally {
       setLoading(prev => ({ ...prev, countries: false }))
+    }
+  }
+
+  const hydrateSelectedLocations = async () => {
+    const countryIds = value.targetCountries.filter(id => !data.countries.some(country => country.id === id))
+    const stateIds = value.targetStates.filter(id => !data.states.some(state => state.id === id))
+    const cityIds = value.targetCities.filter(id => !data.cities.some(city => city.id === id))
+
+    try {
+      const [countryResult, stateResult, cityResult] = await Promise.all([
+        countryIds.length ? fetch(`/api/locations/countries?ids=${countryIds.join(',')}&limit=100`).then(response => response.ok ? response.json() as Promise<{ countries: CountryOption[] }> : null) : null,
+        stateIds.length ? fetch(`/api/locations/states?ids=${stateIds.join(',')}&limit=100`).then(response => response.ok ? response.json() as Promise<{ states: StateOption[] }> : null) : null,
+        cityIds.length ? fetch(`/api/locations/cities?ids=${cityIds.join(',')}&limit=100`).then(response => response.ok ? response.json() as Promise<{ cities: CityOption[] }> : null) : null,
+      ])
+
+      setData(prev => ({
+        countries: mergeById(prev.countries, countryResult?.countries || []),
+        states: mergeById(prev.states, stateResult?.states || []),
+        cities: mergeById(prev.cities, cityResult?.cities || []),
+      }))
+    } catch (error) {
+      console.error('Failed to hydrate selected locations:', error)
     }
   }
 
@@ -216,7 +246,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
             <div className="flex items-center space-x-2 border rounded-lg p-4">
               <RadioGroupItem value="COUNTRY" id="country" />
               <div className="flex items-center gap-2">
-                <Map className="h-4 w-4" />
+                <MapIcon className="h-4 w-4" />
                 <Label htmlFor="country">Country</Label>
               </div>
             </div>
@@ -429,4 +459,12 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
       </CardContent>
     </Card>
   )
+}
+
+function mergeById<T extends { id: string }>(current: T[], incoming: T[]) {
+  if (!incoming.length) return current
+
+  const items = new globalThis.Map(current.map(item => [item.id, item]))
+  incoming.forEach(item => items.set(item.id, item))
+  return Array.from(items.values())
 }

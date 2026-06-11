@@ -9,18 +9,21 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search') || '';
     const stateId = searchParams.get('stateId');
     const countryId = searchParams.get('countryId');
+    const ids = searchParams.get('ids')?.split(',').filter(Boolean) || [];
 
     const skip = (page - 1) * limit;
 
     const where: any = { isActive: true };
     
-    if (stateId) {
+    if (ids.length) {
+      where.id = { in: ids };
+    } else if (stateId) {
       where.stateId = stateId;
     } else if (countryId) {
       where.state = { countryId };
     }
     
-    if (search) {
+    if (search && !ids.length) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' as const } },
         { pincode: { contains: search, mode: 'insensitive' as const } }
