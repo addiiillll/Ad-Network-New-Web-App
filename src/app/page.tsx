@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconArrowRight, IconArrowUpRight } from "@tabler/icons-react";
 
+import { prisma } from "@/lib/prisma";
 import { Footer } from "@/components/footer";
 import { Reveal, Stagger, StaggerItem } from "@/components/reveal";
 import { Marquee } from "@/components/magicui/marquee";
@@ -11,6 +12,33 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+
+// Marketing page reflects live marketplace data; re-fetch at most every 5 min.
+export const revalidate = 300;
+
+const numberFmt = new Intl.NumberFormat("en-US");
+const fmt = (n: number) => numberFmt.format(n);
+
+// Real, live marketplace counts pulled straight from the database. We surface
+// only metrics that read truthfully at any scale (operators onboard, live
+// campaigns, supply, and reach) rather than fabricated revenue/latency figures.
+async function getMarketplaceStats() {
+  try {
+    const [publishers, advertisers, liveCampaigns, adSpaces, countries, categories] =
+      await Promise.all([
+        prisma.publisherProfile.count({ where: { isActive: true } }),
+        prisma.advertiserProfile.count(),
+        prisma.campaign.count({ where: { status: "ACTIVE" } }),
+        prisma.adSpace.count(),
+        prisma.country.count({ where: { isActive: true } }),
+        prisma.category.count({ where: { isActive: true } }),
+      ]);
+    return { publishers, advertisers, liveCampaigns, adSpaces, countries, categories };
+  } catch (error) {
+    console.error("Landing marketplace stats error:", error);
+    return { publishers: 0, advertisers: 0, liveCampaigns: 0, adSpaces: 0, countries: 0, categories: 0 };
+  }
+}
 
 const IMG = {
   hero: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=2400&q=80",
@@ -32,13 +60,6 @@ const marqueeWords = [
   "Real-time revenue",
   "Global reach",
   "Honest pricing",
-];
-
-const statsBand = [
-  ["$42M+", "Revenue routed to date"],
-  ["8.4B", "Monthly ad requests"],
-  ["1,200+", "Active publishers"],
-  ["<120ms", "Median route decision"],
 ];
 
 const publisherFeatures = [
@@ -83,7 +104,7 @@ const principles = [
   {
     title: "Fast where it counts",
     description:
-      "Sub-120ms auctions keep pages quick and demand competitive, so attention is never left waiting on the table.",
+      "Real-time auctions keep pages quick and demand competitive, so attention is never left waiting on the table.",
   },
   {
     title: "Revenue you can act on",
@@ -141,7 +162,27 @@ function PhotoPanel({ src, className }: { src: string; className?: string }) {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const stats = await getMarketplaceStats();
+
+  // Headline band — four real, scale-proof metrics.
+  const statsBand: [string, string][] = [
+    [fmt(stats.publishers), "Active publishers"],
+    [fmt(stats.advertisers), "Advertisers onboard"],
+    [fmt(stats.liveCampaigns), "Campaigns live now"],
+    [fmt(stats.countries), "Countries reachable"],
+  ];
+
+  // Detailed live snapshot for the platform-preview card.
+  const snapshot: [string, string][] = [
+    [fmt(stats.publishers), "Publishers"],
+    [fmt(stats.advertisers), "Advertisers"],
+    [fmt(stats.liveCampaigns), "Live campaigns"],
+    [fmt(stats.adSpaces), "Ad spaces"],
+    [fmt(stats.countries), "Countries"],
+    [fmt(stats.categories), "Categories"],
+  ];
+
   return (
     <main className="overflow-x-clip bg-background text-primary-text">
       {/* ───────────────── HERO ───────────────── */}
@@ -409,37 +450,22 @@ export default function Home() {
             <Reveal delay={0.12}>
               <figure className="overflow-hidden rounded-[22px] border border-border bg-background">
                 <div className="flex items-center justify-between border-b border-border px-6 py-4">
-                  <Eyebrow>Revenue overview</Eyebrow>
-                  <span className="font-mono text-[11px] text-muted-text">Last 30 days</span>
+                  <Eyebrow>Marketplace snapshot</Eyebrow>
+                  <span className="flex items-center gap-2 font-mono text-[11px] text-muted-text">
+                    <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+                    Live
+                  </span>
                 </div>
 
-                <div className="p-6">
-                  <div className="flex items-end justify-between gap-4">
-                    <p className="font-display text-[2.75rem] font-semibold leading-none tracking-tight text-primary-text">
-                      $386,204
-                    </p>
-                    <span className="pb-1 font-mono text-xs text-brand">+17.4%</span>
-                  </div>
-
-                  <svg className="mt-7 h-40 w-full text-brand" viewBox="0 0 560 160" preserveAspectRatio="none" role="img" aria-label="Revenue trending upward over thirty days">
-                    <defs>
-                      <linearGradient id="prev-fill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    <path d="M0 132 C70 124 92 92 152 98 C216 104 214 60 284 66 C348 72 366 32 426 38 C482 44 506 24 560 20 L560 160 L0 160 Z" fill="url(#prev-fill)" />
-                    <path d="M0 132 C70 124 92 92 152 98 C216 104 214 60 284 66 C348 72 366 32 426 38 C482 44 506 24 560 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                  </svg>
-
-                  <div className="mt-6 grid grid-cols-3 border-t border-border">
-                    {[["Fill rate", "94.2%"], ["Requests", "8.4M"], ["eCPM", "$4.84"]].map(([label, value], i) => (
-                      <div key={label} className={`py-5 ${i > 0 ? "border-l border-border pl-5" : ""}`}>
-                        <Eyebrow>{label}</Eyebrow>
-                        <p className="mt-2 font-display text-2xl font-semibold text-primary-text">{value}</p>
-                      </div>
-                    ))}
-                  </div>
+                <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+                  {snapshot.map(([value, label]) => (
+                    <div key={label} className="bg-background p-6">
+                      <Eyebrow>{label}</Eyebrow>
+                      <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-primary-text sm:text-4xl">
+                        {value}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </figure>
             </Reveal>
@@ -465,27 +491,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ───────────────── TESTIMONIAL ───────────────── */}
-      <section className="border-y border-border bg-surface py-24 lg:py-32">
-        <div className="page-container">
-          <Reveal>
-            <Eyebrow>From the field</Eyebrow>
-            <blockquote className="mt-10 max-w-5xl font-display text-3xl font-light leading-[1.28] tracking-tight text-balance sm:text-4xl lg:text-[3rem] lg:leading-[1.2]">
-              AdNet gave us a revenue picture we&apos;d never had before. We can
-              finally see exactly where every dollar comes from —{" "}
-              <span className="italic text-brand">and act on it the same day.</span>
-            </blockquote>
-            <figcaption className="mt-10 flex items-center gap-4 text-sm">
-              <span className="h-px w-10 bg-brand" aria-hidden="true" />
-              <span className="font-medium text-primary-text">Maya Okonkwo</span>
-              <span className="text-muted-text">Head of Revenue, Meridian Media</span>
-            </figcaption>
-          </Reveal>
-        </div>
-      </section>
-
       {/* ───────────────── FAQ ───────────────── */}
-      <section id="faq" className="py-24 lg:py-32">
+      <section id="faq" className="border-y border-border bg-surface py-24 lg:py-32">
         <div className="page-container">
           <SectionHead index="06" label="Questions" />
           <div className="mt-12 grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
