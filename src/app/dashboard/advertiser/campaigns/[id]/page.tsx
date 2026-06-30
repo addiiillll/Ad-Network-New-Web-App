@@ -22,7 +22,6 @@ import {
   IconPlayerPause,
   IconPlayerPlay,
   IconPlus,
-  IconRefresh,
   IconTargetArrow,
   IconVideo,
   IconWallet,
@@ -34,6 +33,7 @@ import {
   AdvertiserStatePanel,
   pageTransition,
 } from "@/components/advertiser/advertiser-page-ui"
+import { Loader, Spinner } from "@/components/ui/loader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -158,7 +158,7 @@ export default function CampaignDetailsPage() {
     return Math.min(100, Math.round(((campaign.spent || 0) / campaign.budget) * 100))
   }, [campaign])
 
-  if (isLoading) return <CampaignDetailsSkeleton />
+  if (isLoading) return <Loader label="Loading campaign" fullscreen />
 
   if (error) {
     return (
@@ -192,7 +192,7 @@ export default function CampaignDetailsPage() {
         description="Inspect delivery state, creative readiness, spend pacing, and publisher placement flow."
         actions={
           <>
-            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+            <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
               <Link href="/dashboard/advertiser/campaigns">
                 <IconArrowLeft className="size-4" stroke={1.75} />
                 Campaigns
@@ -204,13 +204,13 @@ export default function CampaignDetailsPage() {
               isUpdating={isUpdatingStatus}
               onStatusChange={handleStatusChange}
             />
-            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+            <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
               <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`}>
                 <IconEdit className="size-4" stroke={1.75} />
                 Edit
               </Link>
             </Button>
-            <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+            <Button asChild className="h-11 rounded-full px-6 text-sm font-semibold">
               <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/ads/create`}>
                 <IconPlus className="size-4" stroke={1.75} />
                 Create creative
@@ -263,8 +263,8 @@ function StatusAction({
 }) {
   if (canPause) {
     return (
-      <Button variant="outline" className="h-11 rounded-md border-border" onClick={() => onStatusChange("PAUSED")} disabled={isUpdating}>
-        {isUpdating ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconPlayerPause className="size-4" stroke={1.75} />}
+      <Button variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium" onClick={() => onStatusChange("PAUSED")} disabled={isUpdating}>
+        {isUpdating ? <Spinner size="sm" /> : <IconPlayerPause className="size-4" stroke={1.75} />}
         Pause
       </Button>
     )
@@ -272,8 +272,8 @@ function StatusAction({
 
   if (canActivate) {
     return (
-      <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover" onClick={() => onStatusChange("ACTIVE")} disabled={isUpdating}>
-        {isUpdating ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconPlayerPlay className="size-4" stroke={1.75} />}
+      <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={() => onStatusChange("ACTIVE")} disabled={isUpdating}>
+        {isUpdating ? <Spinner size="sm" /> : <IconPlayerPlay className="size-4" stroke={1.75} />}
         Activate
       </Button>
     )
@@ -300,7 +300,7 @@ function ReadinessPanel({
   const complete = [hasCreatives, hasActiveCreative, hasBudget, isDelivering].filter(Boolean).length
 
   return (
-    <Card className="rounded-xl border-border bg-surface p-5 shadow-none md:p-6">
+    <Card className="rounded-2xl border-border bg-surface p-5 md:p-6">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex gap-4">
           <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-surface-secondary">
@@ -308,16 +308,16 @@ function ReadinessPanel({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-lg font-semibold text-primary-text">Delivery readiness</h2>
+              <h2 className="font-display text-lg font-medium text-primary-text">Delivery readiness</h2>
               <StatusBadge status={campaign.status} />
             </div>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-text">
               Creatives, active assets, budget, and campaign status determine whether this route can send demand into the exchange.
             </p>
           </div>
         </div>
         <div className="w-full shrink-0 space-y-2 lg:w-72">
-          <div className="flex justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          <div className="flex justify-between eyebrow">
             <span>Budget used</span>
             <span>{spendShare}%</span>
           </div>
@@ -334,8 +334,8 @@ function ReadinessPanel({
         ].map((item) => (
           <div key={item.label} className="bg-surface p-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{item.label}</p>
-              <IconCircleCheck className={cn("size-5", item.complete ? "text-success" : "text-muted-foreground")} stroke={1.75} />
+              <p className="eyebrow">{item.label}</p>
+              <IconCircleCheck className={cn("size-5", item.complete ? "text-success" : "text-muted-text")} stroke={1.75} />
             </div>
             <p className="mt-2 text-sm font-semibold text-primary-text">{item.value}</p>
           </div>
@@ -347,15 +347,15 @@ function ReadinessPanel({
 
 function CampaignInfoCard({ campaign, spendShare }: { campaign: CampaignDetails; spendShare: number }) {
   return (
-    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+    <Card className="rounded-2xl border-border bg-surface p-6">
       <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-primary-text">Campaign information</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          <h2 className="font-display text-lg font-medium text-primary-text">Campaign information</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">
             {campaign.description || "No campaign description provided."}
           </p>
         </div>
-        <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-foreground">
+        <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-text">
           {campaign.pricingModel}
         </Badge>
       </div>
@@ -368,7 +368,7 @@ function CampaignInfoCard({ campaign, spendShare }: { campaign: CampaignDetails;
       </div>
 
       <div className="mt-6 rounded-lg border border-border bg-surface-secondary p-4">
-        <div className="flex justify-between text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <div className="flex justify-between eyebrow">
           <span>Budget pacing</span>
           <span>{spendShare}%</span>
         </div>
@@ -388,13 +388,13 @@ function CreativeList({
   onToggle: (id: string, isActive: boolean) => void
 }) {
   return (
-    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
+    <Card className="overflow-hidden rounded-2xl border-border bg-surface">
       <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-primary-text">Creatives</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Assets attached to this campaign route.</p>
+          <h2 className="font-display text-lg font-medium text-primary-text">Creatives</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Assets attached to this campaign route.</p>
         </div>
-        <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+        <Button asChild className="h-11 rounded-full px-6 text-sm font-semibold">
           <Link href={`/dashboard/advertiser/campaigns/${campaignId}/ads/create`}>
             <IconPlus className="size-4" stroke={1.75} />
             Create creative
@@ -461,13 +461,13 @@ function CreativeRow({
             <p className="truncate text-sm font-semibold text-primary-text">{ad.title}</p>
             <FormatBadge format={ad.format} icon={FormatIcon} />
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{ad.width}x{ad.height} {ad.isResponsive ? "responsive" : ""}</p>
+          <p className="mt-1 text-xs text-muted-text">{ad.width}x{ad.height} {ad.isResponsive ? "responsive" : ""}</p>
         </div>
       </div>
 
       <div>
         <p className="text-sm font-semibold text-primary-text">{formatNumber(ad.impressions || 0)} requests</p>
-        <p className="mt-1 text-xs text-muted-foreground">{(ad.ctr || 0).toFixed(2)}% CTR</p>
+        <p className="mt-1 text-xs text-muted-text">{(ad.ctr || 0).toFixed(2)}% CTR</p>
       </div>
 
       <div className="flex items-center justify-end gap-2">
@@ -479,16 +479,16 @@ function CreativeRow({
 
 function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails["placements"]> }) {
   return (
-    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
+    <Card className="overflow-hidden rounded-2xl border-border bg-surface">
       <div className="border-b border-border p-5">
-        <h2 className="text-xl font-semibold text-primary-text">Publisher placements</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">Where this campaign has routed delivery.</p>
+        <h2 className="font-display text-lg font-medium text-primary-text">Publisher placements</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-text">Where this campaign has routed delivery.</p>
       </div>
 
       {placements.length ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
-            <thead className="h-12 border-b border-border bg-surface-secondary text-left text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            <thead className="h-12 border-b border-border bg-surface-secondary text-left eyebrow">
               <tr>
                 <th className="px-5">Placement</th>
                 <th className="px-5">Publisher</th>
@@ -501,7 +501,7 @@ function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails
               {placements.map((placement) => (
                 <tr key={placement.id} className="h-[64px] border-b border-border last:border-0 hover:bg-surface-secondary">
                   <td className="px-5 text-sm font-semibold text-primary-text">{placement.adSpaceName}</td>
-                  <td className="px-5 text-sm text-muted-foreground">{placement.publisherName}</td>
+                  <td className="px-5 text-sm text-muted-text">{placement.publisherName}</td>
                   <td className="px-5 text-sm text-primary-text">{formatNumber(placement.impressions)}</td>
                   <td className="px-5 text-sm text-primary-text">{formatNumber(placement.clicks)}</td>
                   <td className="px-5 text-right text-sm font-semibold text-primary-text">{formatCurrency(placement.cost)}</td>
@@ -524,11 +524,11 @@ function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails
 
 function ScheduleCard({ campaign }: { campaign: CampaignDetails }) {
   return (
-    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+    <Card className="rounded-2xl border-border bg-surface p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-primary-text">Schedule</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Route timing and creation date.</p>
+          <h2 className="font-display text-lg font-medium text-primary-text">Schedule</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Route timing and creation date.</p>
         </div>
         <IconCalendar className="size-5 text-brand" stroke={1.75} />
       </div>
@@ -543,11 +543,11 @@ function ScheduleCard({ campaign }: { campaign: CampaignDetails }) {
 
 function TargetingCard({ campaign }: { campaign: CampaignDetails }) {
   return (
-    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+    <Card className="rounded-2xl border-border bg-surface p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-primary-text">Targeting</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Audience and geography constraints.</p>
+          <h2 className="font-display text-lg font-medium text-primary-text">Targeting</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Audience and geography constraints.</p>
         </div>
         <IconTargetArrow className="size-5 text-brand" stroke={1.75} />
       </div>
@@ -564,8 +564,8 @@ function TargetingCard({ campaign }: { campaign: CampaignDetails }) {
 
 function QuickActions({ campaignId }: { campaignId: string }) {
   return (
-    <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
-      <h2 className="text-lg font-semibold text-primary-text">Quick actions</h2>
+    <Card className="rounded-2xl border-border bg-surface p-6">
+      <h2 className="font-display text-lg font-medium text-primary-text">Quick actions</h2>
       <div className="mt-5 space-y-3">
         <ActionLink href={`/dashboard/advertiser/campaigns/${campaignId}/edit`} label="Edit campaign" icon={IconEdit} />
         <ActionLink href={`/dashboard/advertiser/analytics?campaignId=${campaignId}`} label="Open analytics" icon={IconChartBar} />
@@ -578,7 +578,7 @@ function QuickActions({ campaignId }: { campaignId: string }) {
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-surface-secondary p-4">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="eyebrow">{label}</p>
       <p className="mt-2 text-sm font-semibold leading-6 text-primary-text">{value}</p>
     </div>
   )
@@ -587,7 +587,7 @@ function InfoTile({ label, value }: { label: string; value: string }) {
 function BadgeList({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{title}</p>
+      <p className="eyebrow">{title}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {items.length ? (
           items.map((item) => (
@@ -596,7 +596,7 @@ function BadgeList({ title, items }: { title: string; items: string[] }) {
             </Badge>
           ))
         ) : (
-          <span className="text-sm text-muted-foreground">None</span>
+          <span className="text-sm text-muted-text">None</span>
         )}
       </div>
     </div>
@@ -607,7 +607,7 @@ function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     ACTIVE: "border-success/30 bg-success/10 text-success",
     PAUSED: "border-warning/30 bg-warning/10 text-warning",
-    DRAFT: "border-border bg-surface-secondary text-muted-foreground",
+    DRAFT: "border-border bg-surface-secondary text-muted-text",
     PENDING: "border-warning/30 bg-warning/10 text-warning",
     PENDING_APPROVAL: "border-warning/30 bg-warning/10 text-warning",
     COMPLETED: "border-brand/30 bg-brand/10 text-brand",
@@ -616,7 +616,7 @@ function StatusBadge({ status }: { status: string }) {
   }
 
   return (
-    <Badge variant="outline" className={cn("rounded-md capitalize", styles[status] || "border-border bg-surface-secondary text-muted-foreground")}>
+    <Badge variant="outline" className={cn("rounded-md capitalize", styles[status] || "border-border bg-surface-secondary text-muted-text")}>
       {status.replaceAll("_", " ").toLowerCase()}
     </Badge>
   )
@@ -624,7 +624,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function FormatBadge({ format, icon: Icon }: { format: AdFormat; icon: React.ComponentType<{ className?: string; stroke?: number }> }) {
   return (
-    <Badge variant="outline" className="rounded-md border-border bg-surface-secondary text-muted-foreground">
+    <Badge variant="outline" className="rounded-md border-border bg-surface-secondary text-muted-text">
       <Icon className="mr-1 size-3" stroke={1.75} />
       {format.toLowerCase()}
     </Badge>
@@ -643,7 +643,7 @@ function ActionLink({
   return (
     <Link
       href={href}
-      className="flex min-h-11 items-center justify-between rounded-md border border-border bg-surface-secondary px-3 text-sm font-medium text-primary-text transition-colors hover:border-brand hover:text-brand"
+      className="flex min-h-11 items-center justify-between rounded-xl border border-border bg-surface-secondary/40 px-4 text-sm font-medium text-primary-text transition-colors hover:border-brand/40 hover:text-brand"
     >
       <span className="flex items-center gap-2">
         <Icon className="size-4" stroke={1.75} />
@@ -651,24 +651,6 @@ function ActionLink({
       </span>
       <IconArrowUpRight className="size-4" stroke={1.75} />
     </Link>
-  )
-}
-
-function CampaignDetailsSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="h-40 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
-        ))}
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
-        <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
-      </div>
-    </div>
   )
 }
 

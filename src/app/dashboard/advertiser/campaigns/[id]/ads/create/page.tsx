@@ -10,9 +10,6 @@ import {
   IconExternalLink,
   IconFileText,
   IconPhoto,
-  IconRefresh,
-  IconRoute,
-  IconTargetArrow,
   IconVideo,
 } from "@tabler/icons-react"
 
@@ -20,6 +17,7 @@ import {
   AdvertiserPageHeader,
   AdvertiserStatePanel,
 } from "@/components/advertiser/advertiser-page-ui"
+import { Loader, Spinner } from "@/components/ui/loader"
 import { AdSizeSelector } from "@/components/ui/ad-size-selector"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -156,7 +154,7 @@ export default function CreateCampaignCreativePage() {
     }
   }
 
-  if (isLoading) return <CreateCreativeSkeleton />
+  if (isLoading) return <Loader label="Loading campaign" fullscreen />
 
   if (error || !campaign) {
     return (
@@ -175,7 +173,7 @@ export default function CreateCampaignCreativePage() {
         title="Create creative"
         description="Build a campaign-ready ad asset with format, size, destination, and upload validation."
         actions={
-          <Button asChild variant="outline" className="h-11 rounded-md border-border">
+          <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
             <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`}>
               <IconArrowLeft className="size-4" stroke={1.75} />
               Back to campaign
@@ -186,17 +184,17 @@ export default function CreateCampaignCreativePage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-6">
             <div className="border-b border-border pb-5">
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Campaign route</p>
+              <p className="eyebrow">Campaign route</p>
               <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h2 className="text-xl font-semibold text-primary-text">{campaign.name}</h2>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  <h2 className="font-display text-lg font-medium text-primary-text">{campaign.name}</h2>
+                  <p className="mt-1 text-sm leading-6 text-muted-text">
                     {campaign.description || "This creative will be attached to the selected campaign route."}
                   </p>
                 </div>
-                <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-foreground">
+                <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-text">
                   {campaign.status.toLowerCase().replaceAll("_", " ")}
                 </Badge>
               </div>
@@ -212,7 +210,7 @@ export default function CreateCampaignCreativePage() {
                       setSelectedAdSize(undefined)
                     }}
                   >
-                    <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                    <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -230,7 +228,7 @@ export default function CreateCampaignCreativePage() {
                     value={newAd.clickUrl}
                     onChange={(event) => setNewAd({ ...newAd, clickUrl: event.target.value })}
                     placeholder="https://example.com/landing"
-                    className="h-11 rounded-md border-border bg-surface-secondary"
+                    className="h-12 rounded-xl border-border bg-background"
                   />
                 </FormField>
               </div>
@@ -240,7 +238,7 @@ export default function CreateCampaignCreativePage() {
                   value={newAd.title}
                   onChange={(event) => setNewAd({ ...newAd, title: event.target.value })}
                   placeholder="e.g. Monsoon offer leaderboard"
-                  className="h-11 rounded-md border-border bg-surface-secondary"
+                  className="h-12 rounded-xl border-border bg-background"
                 />
               </FormField>
 
@@ -249,16 +247,16 @@ export default function CreateCampaignCreativePage() {
                   value={newAd.description}
                   onChange={(event) => setNewAd({ ...newAd, description: event.target.value })}
                   placeholder="Optional internal notes for this creative"
-                  className="min-h-24 rounded-md border-border bg-surface-secondary"
+                  className="min-h-24 resize-none rounded-xl border-border bg-background px-4 py-3"
                 />
               </FormField>
             </div>
           </Card>
 
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-6">
             <div className="border-b border-border pb-5">
-              <h2 className="text-xl font-semibold text-primary-text">Size and asset</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              <h2 className="font-display text-lg font-medium text-primary-text">Size and asset</h2>
+              <p className="mt-1 text-sm leading-6 text-muted-text">
                 Choose a standard ad size, then provide the matching image or video payload.
               </p>
             </div>
@@ -289,7 +287,7 @@ export default function CreateCampaignCreativePage() {
                     value={newAd.videoUrl}
                     onChange={(event) => setNewAd({ ...newAd, videoUrl: event.target.value })}
                     placeholder="https://cdn.example.com/video.mp4"
-                    className="h-11 rounded-md border-border bg-surface-secondary"
+                    className="h-12 rounded-xl border-border bg-background"
                   />
                 </FormField>
               ) : selectedAdSize ? (
@@ -301,7 +299,7 @@ export default function CreateCampaignCreativePage() {
                   />
                 </FormField>
               ) : (
-                <div className="rounded-lg border border-dashed border-border bg-surface-secondary p-5 text-sm leading-6 text-muted-foreground">
+                <div className="rounded-lg border border-dashed border-border bg-surface-secondary p-5 text-sm leading-6 text-muted-text">
                   Select an ad size before uploading an image asset.
                 </div>
               )}
@@ -311,7 +309,7 @@ export default function CreateCampaignCreativePage() {
                   value={newAd.altText}
                   onChange={(event) => setNewAd({ ...newAd, altText: event.target.value })}
                   placeholder="Accessible description for image creatives"
-                  className="h-11 rounded-md border-border bg-surface-secondary"
+                  className="h-12 rounded-xl border-border bg-background"
                 />
               </FormField>
             </div>
@@ -319,9 +317,9 @@ export default function CreateCampaignCreativePage() {
         </div>
 
         <aside className="space-y-6">
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Creative readiness</p>
-            <h2 className="mt-2 text-lg font-semibold text-primary-text">{readiness.percent}% complete</h2>
+          <Card className="rounded-2xl border-border bg-surface p-6">
+            <p className="eyebrow">Creative readiness</p>
+            <h2 className="mt-2 font-display text-lg font-medium text-primary-text">{readiness.percent}% complete</h2>
             <div className="mt-5 space-y-3">
               <ReadinessRow complete={readiness.hasIdentity} label="Identity and destination" />
               <ReadinessRow complete={readiness.hasSize} label="Ad size selected" />
@@ -329,8 +327,8 @@ export default function CreateCampaignCreativePage() {
             </div>
           </Card>
 
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Preview summary</p>
+          <Card className="rounded-2xl border-border bg-surface p-6">
+            <p className="eyebrow">Preview summary</p>
             <div className="mt-5 overflow-hidden rounded-lg border border-border bg-surface-secondary">
               {newAd.imageUrl ? (
                 <img src={newAd.imageUrl} alt={newAd.altText || newAd.title || "Creative preview"} className="aspect-video w-full object-cover" />
@@ -351,9 +349,9 @@ export default function CreateCampaignCreativePage() {
           <Button
             onClick={handleCreate}
             disabled={isCreating}
-            className="h-11 w-full rounded-md bg-brand text-primary-foreground hover:bg-brand-hover"
+            className="h-11 w-full rounded-full px-6 text-sm font-semibold"
           >
-            {isCreating ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconCircleCheck className="size-4" stroke={1.75} />}
+            {isCreating ? <Spinner size="sm" /> : <IconCircleCheck className="size-4" stroke={1.75} />}
             {isCreating ? "Creating creative" : "Create creative"}
           </Button>
         </aside>
@@ -378,7 +376,7 @@ function ReadinessRow({ complete, label }: { complete: boolean; label: string })
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-secondary p-3">
       <span className="text-sm font-medium text-primary-text">{label}</span>
-      <IconCircleCheck className={complete ? "size-5 text-success" : "size-5 text-muted-foreground"} stroke={1.75} />
+      <IconCircleCheck className={complete ? "size-5 text-success" : "size-5 text-muted-text"} stroke={1.75} />
     </div>
   )
 }
@@ -386,7 +384,7 @@ function ReadinessRow({ complete, label }: { complete: boolean; label: string })
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-surface-secondary p-3">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="eyebrow">{label}</p>
       <p className="mt-2 break-words text-sm font-semibold leading-6 text-primary-text">{value}</p>
     </div>
   )
@@ -401,17 +399,3 @@ function FormatIcon({ format }: { format: AdFormat }) {
   )
 }
 
-function CreateCreativeSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <div className="h-80 animate-pulse rounded-xl bg-surface-secondary" />
-          <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
-        </div>
-        <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
-      </div>
-    </div>
-  )
-}

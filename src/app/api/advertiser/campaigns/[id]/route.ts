@@ -83,6 +83,11 @@ export async function GET(
             },
           },
         },
+        analytics: {
+          select: {
+            spend: true,
+          },
+        },
       },
     })
 
@@ -101,11 +106,15 @@ export async function GET(
       )
     }
 
-    // Calculate campaign metrics
+    // Calculate campaign metrics. Source of truth for "spent" is
+    // campaignAnalytics.spend (same store the bidding engine gates budgets on),
+    // so the campaign-level spend / remainingBudget here matches the engine.
+    // Per-ad cost below still comes from adPlacement.cost since analytics has no
+    // per-ad breakdown; both stores are incremented by the same amount per event.
     const totalImpressions = campaign.adPlacements.reduce((sum, p) => sum + p.impressions, 0)
     const totalClicks = campaign.adPlacements.reduce((sum, p) => sum + p.clicks, 0)
     const totalConversions = campaign.adPlacements.reduce((sum, p) => sum + p.conversions, 0)
-    const totalSpent = campaign.adPlacements.reduce((sum, p) => sum + p.cost, 0)
+    const totalSpent = campaign.analytics.reduce((sum, a) => sum + a.spend, 0)
     const ctr = totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0
     const costPerClick = totalClicks > 0 ? totalSpent / totalClicks : 0
     const costPerConversion = totalConversions > 0 ? totalSpent / totalConversions : 0

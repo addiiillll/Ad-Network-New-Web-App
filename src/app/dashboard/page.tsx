@@ -3,7 +3,7 @@
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { IconLoader2 } from "@tabler/icons-react"
+import { Loader } from "@/components/ui/loader"
 
 export default function DashboardPage() {
   const { data: session, status } = useSession()
@@ -38,11 +38,8 @@ export default function DashboardPage() {
   }, [session, status, router])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <IconLoader2 className="mx-auto mb-4 size-8 animate-spin text-brand" stroke={1.75} />
-        <p className="text-muted-foreground">Redirecting to your dashboard...</p>
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <Loader label="Redirecting to your dashboard" />
     </div>
   )
 }

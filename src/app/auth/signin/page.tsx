@@ -129,9 +129,6 @@ export default function SignInPage() {
             Create an account
           </Link>
         </p>
-        <Link href="/auth/admin" className="text-xs font-medium uppercase tracking-widest text-muted-foreground hover:text-brand">
-          Admin gateway
-        </Link>
       </div>
     </AuthShell>
   )

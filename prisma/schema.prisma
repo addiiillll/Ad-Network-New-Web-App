@@ -238,6 +238,16 @@ model PublisherProfile {
   isActive        Boolean   @default(true)
   balance         Float     @default(0)
   isVerified      Boolean   @default(false)
+
+  // Payout + notification preferences
+  payoutMethod        String  @default("paypal") // paypal, bank, stripe
+  paypalEmail         String?
+  bankAccount         String?
+  minimumPayout       Float   @default(50)
+  emailNotifications  Boolean @default(true)
+  performanceAlerts   Boolean @default(true)
+  payoutNotifications Boolean @default(true)
+
   adminVerified   Boolean   @default(false)
   adminVerifiedAt DateTime?
   adminNotes      String?
@@ -261,6 +271,25 @@ model PublisherProfile {
   domainVerification DomainVerification?
   trafficInsights    TrafficInsights[]
   publisherMetrics   PublisherMetrics[]
+  payouts            Payout[]
+}
+
+// Publisher Payout Requests
+model Payout {
+  id          String    @id @default(uuid())
+  publisherId String
+  amount      Float
+  status      String    @default("pending") // pending, processing, completed, failed
+  method      String // paypal, bank, stripe
+  requestedAt DateTime  @default(now())
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  publisher PublisherProfile @relation(fields: [publisherId], references: [id], onDelete: Cascade)
+
+  @@index([publisherId, requestedAt])
+  @@map("payouts")
 }
 
 model AdvertiserProfile {
@@ -400,6 +429,10 @@ model AdPlacement {
   campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   ad       Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
   adSpace  AdSpace  @relation(fields: [adSpaceId], references: [id], onDelete: Cascade)
+
+  // One placement row per (campaign, ad, ad space) so concurrent click/impression
+  // events upsert the same row instead of racing to create duplicates.
+  @@unique([campaignId, adId, adSpaceId])
 }
 
 model PaymentOrder {

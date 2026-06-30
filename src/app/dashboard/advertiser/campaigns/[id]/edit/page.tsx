@@ -11,7 +11,6 @@ import {
   IconCircleCheck,
   IconPlayerPause,
   IconPlayerPlay,
-  IconRefresh,
   IconTargetArrow,
   IconWallet,
 } from "@tabler/icons-react"
@@ -21,6 +20,7 @@ import {
   AdvertiserPageHeader,
   AdvertiserStatePanel,
 } from "@/components/advertiser/advertiser-page-ui"
+import { Loader, Spinner } from "@/components/ui/loader"
 import { GeographicTargeting } from "@/components/advertiser/GeographicTargeting"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -263,7 +263,7 @@ export default function EditCampaignPage() {
     }
   }
 
-  if (isLoading) return <EditCampaignSkeleton />
+  if (isLoading) return <Loader label="Loading editor" fullscreen />
 
   if (error || !campaign) {
     return (
@@ -292,14 +292,14 @@ export default function EditCampaignPage() {
         description="Adjust the same campaign route, budget, frequency, targeting, and schedule settings used during setup."
         actions={
           <>
-            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+            <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
               <Link href={`/dashboard/advertiser/campaigns/${campaignId}`}>
                 <IconArrowLeft className="size-4" stroke={1.75} />
                 View campaign
               </Link>
             </Button>
-            <Button onClick={handleSave} disabled={isSaving} className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
-              {isSaving ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconCircleCheck className="size-4" stroke={1.75} />}
+            <Button onClick={handleSave} disabled={isSaving} className="h-11 rounded-full px-6 text-sm font-semibold">
+              {isSaving ? <Spinner size="sm" /> : <IconCircleCheck className="size-4" stroke={1.75} />}
               Save changes
             </Button>
           </>
@@ -308,30 +308,30 @@ export default function EditCampaignPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-6">
             <SectionHeader icon={IconTargetArrow} title="Campaign details" description="Name, description, and commercial model." />
             <div className="mt-6 grid gap-4">
               <FormField label="Campaign name" required>
-                <Input value={formData.name} onChange={(event) => updateForm("name", event.target.value)} className="h-11 rounded-md border-border bg-surface-secondary" />
+                <Input value={formData.name} onChange={(event) => updateForm("name", event.target.value)} className="h-12 rounded-xl border-border bg-background" />
               </FormField>
               <FormField label="Description">
-                <Textarea value={formData.description} onChange={(event) => updateForm("description", event.target.value)} rows={4} className="rounded-md border-border bg-surface-secondary" />
+                <Textarea value={formData.description} onChange={(event) => updateForm("description", event.target.value)} rows={4} className="resize-none rounded-xl border-border bg-background px-4 py-3" />
               </FormField>
             </div>
           </Card>
 
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-6">
             <SectionHeader icon={IconWallet} title="Budget and frequency" description="Control spend, bid, and impression limits." />
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <FormField label="Total budget" required>
-                <Input type="number" min="1" value={formData.budget} onChange={(event) => updateForm("budget", Number.parseFloat(event.target.value) || 0)} className="h-11 rounded-md border-border bg-surface-secondary" />
+                <Input type="number" min="1" value={formData.budget} onChange={(event) => updateForm("budget", Number.parseFloat(event.target.value) || 0)} className="h-12 rounded-xl border-border bg-background" />
               </FormField>
               <FormField label="Daily budget" required>
-                <Input type="number" min="1" value={formData.dailyBudget} onChange={(event) => updateForm("dailyBudget", Number.parseFloat(event.target.value) || 0)} className="h-11 rounded-md border-border bg-surface-secondary" />
+                <Input type="number" min="1" value={formData.dailyBudget} onChange={(event) => updateForm("dailyBudget", Number.parseFloat(event.target.value) || 0)} className="h-12 rounded-xl border-border bg-background" />
               </FormField>
               <FormField label="Pricing model" required>
                 <Select value={formData.pricingModel} onValueChange={(value) => updateForm("pricingModel", value as PricingModel)}>
-                  <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl border-border bg-background"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="CPC">CPC</SelectItem>
                     <SelectItem value="CPM">CPM</SelectItem>
@@ -340,14 +340,14 @@ export default function EditCampaignPage() {
                 </Select>
               </FormField>
               <FormField label="Bid amount" required>
-                <Input type="number" min="0.01" step="0.01" value={formData.bidAmount} onChange={(event) => updateForm("bidAmount", Number.parseFloat(event.target.value) || 0)} className="h-11 rounded-md border-border bg-surface-secondary" />
+                <Input type="number" min="0.01" step="0.01" value={formData.bidAmount} onChange={(event) => updateForm("bidAmount", Number.parseFloat(event.target.value) || 0)} className="h-12 rounded-xl border-border bg-background" />
               </FormField>
               <FormField label="Frequency cap" required>
-                <Input type="number" min="1" max="50" value={formData.frequencyCap} onChange={(event) => updateForm("frequencyCap", Number.parseInt(event.target.value, 10) || 1)} className="h-11 rounded-md border-border bg-surface-secondary" />
+                <Input type="number" min="1" max="50" value={formData.frequencyCap} onChange={(event) => updateForm("frequencyCap", Number.parseInt(event.target.value, 10) || 1)} className="h-12 rounded-xl border-border bg-background" />
               </FormField>
               <FormField label="Frequency period" required>
                 <Select value={formData.frequencyPeriod} onValueChange={(value) => updateForm("frequencyPeriod", value as CampaignEditorData["frequencyPeriod"])}>
-                  <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl border-border bg-background"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="DAILY">Daily</SelectItem>
                     <SelectItem value="WEEKLY">Weekly</SelectItem>
@@ -358,7 +358,7 @@ export default function EditCampaignPage() {
             </div>
           </Card>
 
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-6">
             <SectionHeader icon={IconChartBar} title="Audience" description="Use live categories and seeded location targeting." />
             <div className="mt-6 space-y-6">
               <div className="grid gap-3 md:grid-cols-2">
@@ -369,7 +369,7 @@ export default function EditCampaignPage() {
                       <Checkbox checked={checked} onCheckedChange={() => toggleCategory(category.id)} className="mt-1" />
                       <span>
                         <span className="block text-sm font-semibold text-primary-text">{category.name}</span>
-                        {category.description ? <span className="mt-1 block text-sm leading-6 text-muted-foreground">{category.description}</span> : null}
+                        {category.description ? <span className="mt-1 block text-sm leading-6 text-muted-text">{category.description}</span> : null}
                       </span>
                     </label>
                   )
@@ -389,7 +389,7 @@ export default function EditCampaignPage() {
             </div>
           </Card>
 
-          <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-6">
             <SectionHeader icon={IconCalendar} title="Schedule" description="Keep or adjust campaign start and end dates." />
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <FormField label="Start date">
@@ -403,11 +403,11 @@ export default function EditCampaignPage() {
         </div>
 
         <aside className="space-y-6">
-          <Card className="rounded-xl border-border bg-surface p-5 shadow-none">
+          <Card className="rounded-2xl border-border bg-surface p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Status</p>
-                <h2 className="mt-2 text-lg font-semibold text-primary-text">{campaign.name}</h2>
+                <p className="eyebrow">Status</p>
+                <h2 className="mt-2 font-display text-lg font-medium text-primary-text">{campaign.name}</h2>
               </div>
               <StatusBadge status={campaign.status} />
             </div>
@@ -423,13 +423,13 @@ export default function EditCampaignPage() {
 
             <div className="mt-5 grid gap-3">
               {canToggleStatus && campaign.status !== "ACTIVE" ? (
-                <Button onClick={() => handleStatusChange("ACTIVE")} disabled={isUpdatingStatus} className="h-11 rounded-md bg-success text-white hover:bg-success/90">
-                  <IconPlayerPlay className="size-4" stroke={1.75} />
+                <Button onClick={() => handleStatusChange("ACTIVE")} disabled={isUpdatingStatus} className="h-11 rounded-full px-6 text-sm font-semibold">
+                  {isUpdatingStatus ? <Spinner size="sm" /> : <IconPlayerPlay className="size-4" stroke={1.75} />}
                   Activate
                 </Button>
               ) : null}
               {campaign.status === "ACTIVE" ? (
-                <Button onClick={() => handleStatusChange("PAUSED")} disabled={isUpdatingStatus} variant="outline" className="h-11 rounded-md border-border">
+                <Button onClick={() => handleStatusChange("PAUSED")} disabled={isUpdatingStatus} variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
                   <IconPlayerPause className="size-4" stroke={1.75} />
                   Pause
                 </Button>
@@ -453,12 +453,12 @@ function SectionHeader({
 }) {
   return (
     <div className="flex gap-4 border-b border-border pb-5">
-      <div className="grid size-11 shrink-0 place-items-center rounded-md border border-border bg-surface-secondary">
+      <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-background">
         <Icon className="size-5 text-brand" stroke={1.75} />
       </div>
       <div>
-        <h2 className="text-xl font-semibold text-primary-text">{title}</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+        <h2 className="font-display text-lg font-medium text-primary-text">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-text">{description}</p>
       </div>
     </div>
   )
@@ -468,7 +468,7 @@ function DatePicker({ date, onSelect }: { date?: Date; onSelect: (date?: Date) =
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-11 w-full justify-start rounded-md border-border bg-surface-secondary text-left font-normal">
+        <Button variant="outline" className="h-12 w-full justify-start rounded-xl border-border bg-background text-left font-normal">
           <IconCalendar className="mr-2 size-4 text-brand" stroke={1.75} />
           {date ? format(date, "PPP") : "Pick a date"}
         </Button>
@@ -495,7 +495,7 @@ function FormField({ label, required, children }: { label: string; required?: bo
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-surface-secondary p-3">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="eyebrow">{label}</p>
       <p className="mt-2 text-sm font-semibold leading-6 text-primary-text">{value}</p>
     </div>
   )
@@ -509,28 +509,12 @@ function StatusBadge({ status }: { status: string }) {
         ? "border-warning/30 bg-warning/10 text-warning"
         : status === "REJECTED"
           ? "border-danger/30 bg-danger/10 text-danger"
-          : "border-border bg-surface-secondary text-muted-foreground"
+          : "border-border bg-surface-secondary text-muted-text"
 
   return (
     <Badge variant="outline" className={cn("rounded-md capitalize", className)}>
       {status.replaceAll("_", " ").toLowerCase()}
     </Badge>
-  )
-}
-
-function EditCampaignSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-6">
-          <div className="h-72 animate-pulse rounded-xl bg-surface-secondary" />
-          <div className="h-80 animate-pulse rounded-xl bg-surface-secondary" />
-          <div className="h-[520px] animate-pulse rounded-xl bg-surface-secondary" />
-        </div>
-        <div className="h-96 animate-pulse rounded-xl bg-surface-secondary" />
-      </div>
-    </div>
   )
 }
 

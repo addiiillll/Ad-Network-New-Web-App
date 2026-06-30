@@ -196,19 +196,42 @@ async function recordImpression(data: ImpressionData): Promise<void> {
       return
     }
 
-    // Find or create ad placement record
-    let adPlacement = await prisma.adPlacement.findFirst({
-      where: {
-        campaignId: data.campaignId,
-        adId: data.adId,
-        adSpaceId: data.adSpaceId,
-      },
+    // Resolve campaign (for CPM billing) before building the transaction.
+    const campaign = await prisma.campaign.findUnique({
+      where: { id: data.campaignId },
     })
 
-    if (!adPlacement) {
-      // Create new ad placement if it doesn't exist
-      adPlacement = await prisma.adPlacement.create({
-        data: {
+    const isCPM = campaign?.pricingModel === "CPM"
+    const cost = isCPM ? campaign!.bidAmount / 1000 : 0 // CPM is per 1000 impressions
+    const publisherRevenue = cost * 0.7 // 70% revenue share to publisher
+
+    // For CPM we credit the publisher, so resolve its id up front.
+    let publisherId: string | null = null
+    if (isCPM) {
+      const adSpace = await prisma.adSpace.findUnique({
+        where: { id: data.adSpaceId },
+        select: { publisherId: true },
+      })
+      publisherId = adSpace?.publisherId ?? null
+    }
+
+    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
+
+    // All financial mutations for this impression run atomically so a partial
+    // failure can never credit the publisher without debiting the advertiser (or
+    // vice versa). The unique (campaignId, adId, adSpaceId) constraint lets the
+    // placement upsert collapse the former find→create/update + revenue/cost
+    // update into a single race-safe write.
+    const ops: any[] = [
+      prisma.adPlacement.upsert({
+        where: {
+          campaignId_adId_adSpaceId: {
+            campaignId: data.campaignId,
+            adId: data.adId,
+            adSpaceId: data.adSpaceId,
+          },
+        },
+        create: {
           campaignId: data.campaignId,
           adId: data.adId,
           adSpaceId: data.adSpaceId,
@@ -216,61 +239,40 @@ async function recordImpression(data: ImpressionData): Promise<void> {
           impressions: 1,
           clicks: 0,
           conversions: 0,
-          revenue: 0,
-          cost: 0,
+          revenue: publisherRevenue,
+          cost,
         },
-      })
-    } else {
-      // Update existing ad placement
-      await prisma.adPlacement.update({
-        where: { id: adPlacement.id },
-        data: {
+        update: {
           impressions: { increment: 1 },
-        },
-      })
-    }
-
-    // Update publisher profile balance (for impressions in CPM campaigns)
-    const campaign = await prisma.campaign.findUnique({
-      where: { id: data.campaignId },
-    })
-
-    if (campaign && campaign.pricingModel === "CPM") {
-      const cost = campaign.bidAmount / 1000 // CPM is per 1000 impressions
-      const publisherRevenue = cost * 0.7 // 70% revenue share to publisher
-
-      await prisma.adPlacement.update({
-        where: { id: adPlacement.id },
-        data: {
           revenue: { increment: publisherRevenue },
           cost: { increment: cost },
         },
-      })
+      }),
+      CampaignAnalyticsService.buildImpressionAnalytics({
+        campaignId: data.campaignId,
+        bidAmount: cost,
+      }),
+    ]
 
-      // Update publisher balance
-      const adSpace = await prisma.adSpace.findUnique({
-        where: { id: data.adSpaceId },
-        include: { publisher: true },
-      })
-
-      if (adSpace) {
-        await prisma.publisherProfile.update({
-          where: { id: adSpace.publisherId },
-          data: {
-            balance: { increment: publisherRevenue },
-          },
+    if (isCPM && publisherId) {
+      ops.push(
+        prisma.publisherProfile.update({
+          where: { id: publisherId },
+          data: { balance: { increment: publisherRevenue } },
         })
-      }
+      )
+      ops.push(
+        prisma.advertiserProfile.update({
+          where: { id: campaign!.advertiserId },
+          data: { balance: { decrement: cost } },
+        })
+      )
+    }
 
-      // Update advertiser spending
-      await prisma.advertiserProfile.update({
-        where: { id: campaign.advertiserId },
-        data: {
-          balance: { decrement: cost },
-        },
-      })
+    await prisma.$transaction(ops)
 
-      // Broadcast real-time update
+    // Broadcast real-time update (non-DB, after the billing transaction commits)
+    if (isCPM) {
       try {
         const { broadcastUpdate } = await import("@/lib/realtime/broadcast")
         broadcastUpdate({
@@ -285,13 +287,6 @@ async function recordImpression(data: ImpressionData): Promise<void> {
         console.error("Error broadcasting impression update:", error)
       }
     }
-
-    // Record analytics
-    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
-    await CampaignAnalyticsService.recordImpression({
-      campaignId: data.campaignId,
-      bidAmount: campaign?.pricingModel === "CPM" ? campaign.bidAmount / 1000 : 0
-    })
 
     // Log valid impression for analytics
     console.log(`✅ Valid impression recorded (Risk: ${fraudCheck.riskScore.toFixed(2)}):`, {

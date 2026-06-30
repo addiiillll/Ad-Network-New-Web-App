@@ -18,7 +18,6 @@ import {
   IconGlobe,
   IconMapPin,
   IconPhoto,
-  IconRefresh,
   IconSearch,
   IconTargetArrow,
   IconWallet,
@@ -30,6 +29,7 @@ import {
   AdvertiserStatePanel,
   pageTransition,
 } from "@/components/advertiser/advertiser-page-ui"
+import { Loader, Spinner } from "@/components/ui/loader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -417,7 +417,7 @@ export default function CreateCampaignPage() {
     updateForm(field, formData[field].filter((item) => item !== id) as CampaignFormData[typeof field])
   }
 
-  if (isBootLoading) return <CreateCampaignSkeleton />
+  if (isBootLoading) return <Loader label="Preparing setup" fullscreen />
 
   if (bootError) {
     return (
@@ -436,7 +436,7 @@ export default function CreateCampaignPage() {
         title="Create campaign"
         description="Build a demand route using verified categories, seeded location data, and precise pincode targeting."
         actions={
-          <Button asChild variant="outline" className="h-11 rounded-md border-border">
+          <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
             <Link href="/dashboard/advertiser/campaigns">
               <IconArrowLeft className="size-4" stroke={1.75} />
               Back to campaigns
@@ -448,11 +448,11 @@ export default function CreateCampaignPage() {
       <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)_340px]">
         <StepRail currentStep={currentStep} setCurrentStep={setCurrentStep} />
 
-        <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
+        <Card className="rounded-2xl border-border bg-surface p-6">
           <div className="border-b border-border pb-5">
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Step {currentStep} of {steps.length}</p>
-            <h2 className="mt-2 text-xl font-semibold text-primary-text">{steps[currentStep - 1].title}</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{steps[currentStep - 1].description}</p>
+            <p className="eyebrow">Step {currentStep} of {steps.length}</p>
+            <h2 className="mt-2 font-display text-xl font-medium text-primary-text">{steps[currentStep - 1].title}</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-text">{steps[currentStep - 1].description}</p>
           </div>
 
           <motion.div
@@ -499,18 +499,18 @@ export default function CreateCampaignPage() {
           </motion.div>
 
           <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="outline" className="h-11 rounded-md border-border" onClick={handlePrevious} disabled={currentStep === 1}>
+            <Button variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium" onClick={handlePrevious} disabled={currentStep === 1}>
               <IconArrowLeft className="size-4" stroke={1.75} />
               Previous
             </Button>
             {currentStep < steps.length ? (
-              <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover" onClick={handleNext}>
+              <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={handleNext}>
                 Continue
                 <IconArrowRight className="size-4" stroke={1.75} />
               </Button>
             ) : (
-              <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover" onClick={handleSubmit} disabled={isSubmitting}>
-                {isSubmitting ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconCircleCheck className="size-4" stroke={1.75} />}
+              <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={handleSubmit} disabled={isSubmitting}>
+                {isSubmitting ? <Spinner size="sm" /> : <IconCircleCheck className="size-4" stroke={1.75} />}
                 {isSubmitting ? "Creating" : "Create campaign"}
               </Button>
             )}
@@ -531,8 +531,8 @@ export default function CreateCampaignPage() {
 
 function StepRail({ currentStep, setCurrentStep }: { currentStep: number; setCurrentStep: (step: number) => void }) {
   return (
-    <Card className="h-fit rounded-xl border-border bg-surface p-4 shadow-none">
-      <p className="px-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">Build flow</p>
+    <Card className="h-fit rounded-2xl border-border bg-surface p-4">
+      <p className="px-2 eyebrow">Build flow</p>
       <div className="mt-4 space-y-2">
         {steps.map((step) => {
           const Icon = step.icon
@@ -548,12 +548,12 @@ function StepRail({ currentStep, setCurrentStep }: { currentStep: number; setCur
                 active ? "border-brand bg-brand/10" : "border-border bg-surface-secondary hover:border-brand/40"
               )}
             >
-              <span className={cn("grid size-10 shrink-0 place-items-center rounded-md border bg-surface", active || complete ? "border-brand/30 text-brand" : "border-border text-muted-foreground")}>
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-md border bg-surface", active || complete ? "border-brand/30 text-brand" : "border-border text-muted-text")}>
                 {complete ? <IconCheck className="size-5" stroke={1.75} /> : <Icon className="size-5" stroke={1.75} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-primary-text">{step.title}</span>
-                <span className="mt-1 block text-xs leading-5 text-muted-foreground">{step.description}</span>
+                <span className="mt-1 block text-xs leading-5 text-muted-text">{step.description}</span>
               </span>
             </button>
           )
@@ -584,7 +584,7 @@ function CampaignBasics({
           value={formData.name}
           onChange={(event) => updateForm("name", event.target.value)}
           placeholder="e.g. Monsoon acquisition route"
-          className="h-11 rounded-md border-border bg-surface-secondary"
+          className="h-12 rounded-xl border-border bg-background"
         />
       </FormField>
       <FormField label="Description">
@@ -592,7 +592,7 @@ function CampaignBasics({
           value={formData.description}
           onChange={(event) => updateForm("description", event.target.value)}
           placeholder="Campaign goal, audience intent, or placement notes"
-          className="min-h-28 rounded-md border-border bg-surface-secondary"
+          className="min-h-28 resize-none rounded-xl border-border bg-background px-4 py-3"
         />
       </FormField>
       <div className="space-y-3">
@@ -608,7 +608,7 @@ function CampaignBasics({
                 </span>
                 <span>
                   <span className="block text-sm font-semibold text-primary-text">{formatOption.label}</span>
-                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">{formatOption.description}</span>
+                  <span className="mt-1 block text-sm leading-6 text-muted-text">{formatOption.description}</span>
                 </span>
               </label>
             )
@@ -640,7 +640,7 @@ function BudgetControls({
             step="1"
             value={formData.budget}
             onChange={(event) => updateForm("budget", Number.parseFloat(event.target.value) || 0)}
-            className="h-11 rounded-md border-border bg-surface-secondary"
+            className="h-12 rounded-xl border-border bg-background"
           />
         </FormField>
         <FormField label="Daily budget" required>
@@ -650,7 +650,7 @@ function BudgetControls({
             step="1"
             value={formData.dailyBudget}
             onChange={(event) => updateForm("dailyBudget", Number.parseFloat(event.target.value) || 0)}
-            className="h-11 rounded-md border-border bg-surface-secondary"
+            className="h-12 rounded-xl border-border bg-background"
           />
         </FormField>
       </div>
@@ -667,7 +667,7 @@ function BudgetControls({
               <RadioGroupItem value={model.value} id={model.value} className="mt-1" />
               <span>
                 <span className="block text-sm font-semibold text-primary-text">{model.title}</span>
-                <span className="mt-1 block text-sm leading-6 text-muted-foreground">{model.copy}</span>
+                <span className="mt-1 block text-sm leading-6 text-muted-text">{model.copy}</span>
               </span>
             </label>
           ))}
@@ -682,7 +682,7 @@ function BudgetControls({
             step="0.01"
             value={formData.bidAmount}
             onChange={(event) => updateForm("bidAmount", Number.parseFloat(event.target.value) || 0)}
-            className="h-11 rounded-md border-border bg-surface-secondary"
+            className="h-12 rounded-xl border-border bg-background"
           />
         </FormField>
         <FormField label="Frequency cap" required>
@@ -692,14 +692,14 @@ function BudgetControls({
             max="50"
             value={formData.frequencyCap}
             onChange={(event) => updateForm("frequencyCap", Number.parseInt(event.target.value, 10) || 1)}
-            className="h-11 rounded-md border-border bg-surface-secondary"
+            className="h-12 rounded-xl border-border bg-background"
           />
         </FormField>
       </div>
 
       <FormField label="Frequency period" required>
         <Select value={formData.frequencyPeriod} onValueChange={(value) => updateForm("frequencyPeriod", value as CampaignFormData["frequencyPeriod"])}>
-          <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+          <SelectTrigger className="h-12 rounded-xl border-border bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -767,7 +767,7 @@ function AudienceControls({
       <div className="space-y-3">
         <div>
           <Label className="text-sm font-medium text-primary-text">Categories</Label>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Loaded from the seeded category table.</p>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Loaded from the seeded category table.</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {categories.map((category) => {
@@ -777,7 +777,7 @@ function AudienceControls({
                 <Checkbox checked={checked} onCheckedChange={() => toggleCategory(category.id)} className="mt-1" />
                 <span>
                   <span className="block text-sm font-semibold text-primary-text">{category.name}</span>
-                  {category.description ? <span className="mt-1 block text-sm leading-6 text-muted-foreground">{category.description}</span> : null}
+                  {category.description ? <span className="mt-1 block text-sm leading-6 text-muted-text">{category.description}</span> : null}
                 </span>
               </label>
             )
@@ -788,7 +788,7 @@ function AudienceControls({
       <div className="space-y-4">
         <div>
           <Label className="text-sm font-medium text-primary-text">Geographic targeting</Label>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">Use country, state, city, and India pincode data from the seeded location tables.</p>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Use country, state, city, and India pincode data from the seeded location tables.</p>
         </div>
 
         <RadioGroup value={formData.geoTargetingType} onValueChange={(value) => setGeoType(value as CampaignFormData["geoTargetingType"])} className="grid gap-3 md:grid-cols-4">
@@ -810,7 +810,7 @@ function AudienceControls({
           <div className="rounded-xl border border-border bg-surface p-4">
             <div className="grid gap-3 md:grid-cols-3">
               <Select value={selectedCountry} onValueChange={setSelectedCountry}>
-                <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                   <SelectValue placeholder="Select country" />
                 </SelectTrigger>
                 <SelectContent>
@@ -822,7 +822,7 @@ function AudienceControls({
 
               {["STATE", "CITY", "PINCODE"].includes(formData.geoTargetingType) ? (
                 <Select value={selectedState} onValueChange={setSelectedState} disabled={!selectedCountry || loadingLocations.states}>
-                  <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                  <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                     <SelectValue placeholder={loadingLocations.states ? "Loading states" : "Select state"} />
                   </SelectTrigger>
                   <SelectContent>
@@ -835,7 +835,7 @@ function AudienceControls({
 
               {formData.geoTargetingType === "CITY" ? (
                 <Select value="" onValueChange={(cityId) => addUnique("targetCities", cityId)} disabled={!selectedState || loadingLocations.cities}>
-                  <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                  <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                     <SelectValue placeholder={loadingLocations.cities ? "Loading cities" : "Add city"} />
                   </SelectTrigger>
                   <SelectContent>
@@ -847,13 +847,13 @@ function AudienceControls({
               ) : null}
 
               {formData.geoTargetingType === "COUNTRY" ? (
-                <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover" disabled={!selectedCountry} onClick={() => addUnique("targetCountries", selectedCountry)}>
+                <Button className="h-11 rounded-full px-6 text-sm font-semibold" disabled={!selectedCountry} onClick={() => addUnique("targetCountries", selectedCountry)}>
                   Add country
                 </Button>
               ) : null}
 
               {formData.geoTargetingType === "STATE" ? (
-                <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover" disabled={!selectedState} onClick={() => addUnique("targetStates", selectedState)}>
+                <Button className="h-11 rounded-full px-6 text-sm font-semibold" disabled={!selectedState} onClick={() => addUnique("targetStates", selectedState)}>
                   Add state
                 </Button>
               ) : null}
@@ -862,12 +862,12 @@ function AudienceControls({
             {formData.geoTargetingType === "PINCODE" ? (
               <div className="mt-4 space-y-3">
                 <div className="relative">
-                  <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" stroke={1.75} />
+                  <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-text" stroke={1.75} />
                   <Input
                     value={pincodeSearch}
                     onChange={(event) => setPincodeSearch(event.target.value)}
                     placeholder="Search pincode, post office, district"
-                    className="h-11 rounded-md border-border bg-surface-secondary pl-10"
+                    className="h-12 rounded-xl border-border bg-background pl-10"
                   />
                 </div>
                 <div className="grid max-h-72 gap-2 overflow-y-auto">
@@ -883,15 +883,15 @@ function AudienceControls({
                       >
                         <span>
                           <span className="block text-sm font-semibold text-primary-text">{postalCode.pincode}</span>
-                          <span className="mt-1 block text-xs text-muted-foreground">
+                          <span className="mt-1 block text-xs text-muted-text">
                             {postalCode.officeName}, {postalCode.district}, {postalCode.state.name}
                           </span>
                         </span>
-                        <IconChevronRight className="size-4 text-muted-foreground" stroke={1.75} />
+                        <IconChevronRight className="size-4 text-muted-text" stroke={1.75} />
                       </button>
                     ))
                   ) : (
-                    <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                    <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-text">
                       Type at least 3 characters to search the seeded pincode dataset.
                     </p>
                   )}
@@ -903,7 +903,7 @@ function AudienceControls({
           <div className="rounded-lg border border-border bg-surface-secondary p-4">
             <div className="flex gap-3">
               <IconGlobe className="size-5 text-brand" stroke={1.75} />
-              <p className="text-sm leading-6 text-muted-foreground">
+              <p className="text-sm leading-6 text-muted-text">
                 Global targeting keeps the campaign eligible for all available locations.
               </p>
             </div>
@@ -947,7 +947,7 @@ function SelectedGeoBadges({
       {items.map((item) => (
         <Badge key={item.id} variant="outline" className="rounded-md border-border bg-surface-secondary text-primary-text">
           {item.label}
-          <button type="button" onClick={() => removeValue(item.field, item.id)} className="ml-2 text-muted-foreground hover:text-danger" aria-label={`Remove ${item.label}`}>
+          <button type="button" onClick={() => removeValue(item.field, item.id)} className="ml-2 text-muted-text hover:text-danger" aria-label={`Remove ${item.label}`}>
             <IconX className="size-3" stroke={1.75} />
           </button>
         </Badge>
@@ -1009,10 +1009,10 @@ function ReviewPanel({
   budgetPacing: number
 }) {
   return (
-    <Card className="h-fit rounded-xl border-border bg-surface p-5 shadow-none">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Live summary</p>
-      <h2 className="mt-2 text-lg font-semibold text-primary-text">{formData.name || "Untitled campaign"}</h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+    <Card className="h-fit rounded-2xl border-border bg-surface p-5">
+      <p className="eyebrow">Live summary</p>
+      <h2 className="mt-2 font-display text-lg font-medium text-primary-text">{formData.name || "Untitled campaign"}</h2>
+      <p className="mt-2 text-sm leading-6 text-muted-text">
         {formData.description || "Campaign details will appear here as you build the route."}
       </p>
 
@@ -1028,7 +1028,7 @@ function ReviewPanel({
       <div className="mt-5 rounded-lg border border-border bg-surface-secondary p-4">
         <div className="flex gap-3">
           <IconCreditCard className="size-5 text-brand" stroke={1.75} />
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-muted-text">
             Creating a campaign checks wallet balance and sends the route for approval.
           </p>
         </div>
@@ -1068,21 +1068,8 @@ function FormField({ label, required, children }: { label: string; required?: bo
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-surface p-3">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="eyebrow">{label}</p>
       <p className="mt-2 text-sm font-semibold leading-6 text-primary-text">{value}</p>
-    </div>
-  )
-}
-
-function CreateCampaignSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)_340px]">
-        <div className="h-96 animate-pulse rounded-xl bg-surface-secondary" />
-        <div className="h-[620px] animate-pulse rounded-xl bg-surface-secondary" />
-        <div className="h-96 animate-pulse rounded-xl bg-surface-secondary" />
-      </div>
     </div>
   )
 }

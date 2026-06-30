@@ -53,13 +53,14 @@ export interface CampaignBid {
   pricingModel: PricingModel
   score: number
   targetingMatch: number
-  performanceScore: number
   budgetAvailable: number
+  // The already-loaded winning ad, carried through from findEligibleCampaigns
+  // so we don't re-query it after ranking.
+  ad: any
 }
 
 export class BiddingEngine {
   private static instance: BiddingEngine
-  private performanceCache: Map<string, number> = new Map()
   private fraudDetection: Set<string> = new Set()
   private geographicMatcher: GeographicMatcher
 
@@ -133,9 +134,9 @@ export class BiddingEngine {
         }
       }
 
-      // 5. Select winning bid
+      // 5. Select winning bid (winning ad was already loaded during ranking)
       const winningBid = rankedBids[0]
-      const selectedAd = await this.getAdForCampaign(winningBid.campaignId, request)
+      const selectedAd = winningBid.ad
 
       if (!selectedAd) {
         return {
@@ -305,6 +306,17 @@ export class BiddingEngine {
           // Check if campaign has remaining budget
           budget: {
             gt: 0
+          },
+          // DB-side pre-filter: only consider campaigns that have at least one
+          // active ad matching this slot's format/size, so we don't load (and
+          // later discard) campaigns that can never fill this request.
+          ads: {
+            some: {
+              isActive: true,
+              format: request.format,
+              width: request.width,
+              height: request.height
+            }
           }
         },
         include: {
@@ -314,16 +326,6 @@ export class BiddingEngine {
               format: request.format,
               width: request.width,
               height: request.height
-            }
-          },
-          adPlacements: {
-            where: {
-              createdAt: {
-                gte: today
-              }
-            },
-            select: {
-              cost: true
             }
           },
           analytics: {
@@ -340,12 +342,30 @@ export class BiddingEngine {
               industry: true
             }
           }
-        }
+        },
+        // Scale guard: cap how many candidate campaigns a single ad request can
+        // load. Ranking only needs the top scorer, so an unbounded fetch on a
+        // hot path is unnecessary risk.
+        take: 200
       })
 
       // Filter campaigns based on targeting and budget availability
       const eligibleCampaigns: any[] = []
       console.log(`📊 Found ${campaigns.length} active campaigns to evaluate`)
+
+      // Compute all-time spend for the whole candidate set in a single aggregate
+      // query (instead of one aggregate per campaign inside the loop).
+      const spentByCampaign = new Map<string, number>()
+      if (campaigns.length > 0) {
+        const spendRows = await prisma.campaignAnalytics.groupBy({
+          by: ["campaignId"],
+          where: { campaignId: { in: campaigns.map((c) => c.id) } },
+          _sum: { spend: true }
+        })
+        for (const row of spendRows) {
+          spentByCampaign.set(row.campaignId, row._sum.spend || 0)
+        }
+      }
 
       for (const campaign of campaigns) {
         console.log(`🔍 Evaluating campaign: ${campaign.name} (${campaign.id})`)
@@ -376,8 +396,8 @@ export class BiddingEngine {
           continue
         }
 
-        // Check total budget vs spending
-        const totalSpent = await this.calculateTotalSpent(campaign.id)
+        // Check total budget vs spending (looked up from the batched aggregate)
+        const totalSpent = spentByCampaign.get(campaign.id) || 0
         console.log(`💰 Campaign ${campaign.name} total spent: ${totalSpent}, total budget: ${campaign.budget}`)
         if (totalSpent >= campaign.budget) {
           console.log(`❌ Campaign ${campaign.name} total budget exceeded`)
@@ -417,7 +437,12 @@ export class BiddingEngine {
         const combinedTargetingMatch = (legacyTargetingMatch + geoMatch.score) / 2
         console.log(`🎯 Campaign ${campaign.name} combined targeting match: ${combinedTargetingMatch}`)
 
-        if (combinedTargetingMatch <= 0.3) {
+        // GLOBAL targeting is an unconditional geo match: a campaign that
+        // intentionally targets everyone must never be dropped just because its
+        // legacy (category) score is low. Only gate non-global campaigns on the
+        // combined threshold.
+        const isGlobalGeo = (campaign.geoTargetingType || "GLOBAL") === "GLOBAL"
+        if (!isGlobalGeo && combinedTargetingMatch <= 0.3) {
           console.log(`❌ Campaign ${campaign.name} combined targeting match too low`)
           continue
         }
@@ -439,22 +464,6 @@ export class BiddingEngine {
     }
   }
 
-  private async calculateTotalSpent(campaignId: string): Promise<number> {
-    try {
-      const { prisma } = await import("@/lib/prisma")
-
-      const result = await prisma.campaignAnalytics.aggregate({
-        where: { campaignId },
-        _sum: { spend: true }
-      })
-
-      return result._sum.spend || 0
-    } catch (error) {
-      console.error("Error calculating total spent:", error)
-      return 0
-    }
-  }
-
   private async scoreAndRankCampaigns(campaigns: any[], request: BidRequest): Promise<CampaignBid[]> {
     const bids: CampaignBid[] = []
 
@@ -464,10 +473,7 @@ export class BiddingEngine {
       const geoTargetingMatch = campaign.geoMatchScore || 0.5 // Use cached geo match score
       const combinedTargetingMatch = (legacyTargetingMatch + geoTargetingMatch) / 2
 
-      // 2. Get performance score from cache or calculate
-      const performanceScore = this.getPerformanceScore(campaign.id)
-
-      // 3. Check budget availability
+      // 2. Check budget availability
       const budgetAvailable = campaign.budget - campaign.spent
       const dailyBudgetAvailable = campaign.dailyBudget ? campaign.dailyBudget - (campaign.dailySpent || 0) : Number.POSITIVE_INFINITY
 
@@ -475,16 +481,15 @@ export class BiddingEngine {
         continue // Skip campaigns without budget
       }
 
-      // 4. Calculate final score with geographic bonus
+      // 3. Calculate final score with geographic bonus
       const score = this.calculateFinalScore(
         campaign.bidAmount,
         combinedTargetingMatch,
-        performanceScore,
         budgetAvailable,
         geoTargetingMatch // Geographic targeting bonus
       )
 
-      // 5. Find suitable ad
+      // 4. Find suitable ad
       const suitableAd = campaign.ads.find((ad: any) =>
         ad.format === request.format &&
         ad.width === request.width &&
@@ -499,8 +504,8 @@ export class BiddingEngine {
           pricingModel: campaign.pricingModel,
           score,
           targetingMatch: combinedTargetingMatch,
-          performanceScore,
-          budgetAvailable
+          budgetAvailable,
+          ad: suitableAd
         })
       }
     }
@@ -510,24 +515,17 @@ export class BiddingEngine {
   }
 
   private calculateLegacyTargetingMatch(campaign: any, request: BidRequest): number {
-    let score = 0
-    let factors = 0
+    // NOTE: legacy region matching via `campaign.targetRegions` was removed.
+    // `targetRegions` stored location names / ["Global"] (from the create flow)
+    // while `publisherProfile.region` is a free-form bucket (e.g. "Asia
+    // Pacific"); the two vocabularies never intersected, so the check was dead.
+    // Geographic targeting is now handled entirely by `geoTargetingType` +
+    // `targetCountries/States/Cities/Pincodes` (see geographic-matcher). Legacy
+    // matching is therefore category-only.
+    const categoryMatches = campaign.targetCategories.some((categoryId: string) =>
+      this.matchesPublisherCategory(categoryId, request.publisherCategoryId))
 
-    // Region matching
-    if (campaign.targetRegions.includes(request.publisherRegion) ||
-      campaign.targetRegions.includes("Global")) {
-      score += 1
-    }
-    factors++
-
-    // Category matching - ID comparison
-    if (campaign.targetCategories.some((categoryId: string) =>
-      this.matchesPublisherCategory(categoryId, request.publisherCategoryId))) {
-      score += 1
-    }
-    factors++
-
-    return factors > 0 ? score / factors : 0
+    return categoryMatches ? 1 : 0
   }
 
   private matchesPublisherCategory(campaignCategoryId: string, publisherCategoryId: string): boolean {
@@ -540,30 +538,20 @@ export class BiddingEngine {
     }
   }
 
-  private getPerformanceScore(campaignId: string): number {
-    // Get from cache or calculate based on historical performance
-    const cached = this.performanceCache.get(campaignId)
-    if (cached !== undefined) {
-      return cached
-    }
-
-    // Mock performance score calculation
-    const score = Math.random() * 0.3 + 0.7 // Score between 0.7-1.0
-    this.performanceCache.set(campaignId, score)
-    return score
-  }
-
   private calculateFinalScore(
     bidAmount: number,
     targetingMatch: number,
-    performanceScore: number,
     budgetAvailable: number,
     geoTargetingBonus: number = 0
   ): number {
-    // Weighted scoring algorithm with geographic bonus
-    const bidWeight = 0.35
-    const targetingWeight = 0.25
-    const performanceWeight = 0.2
+    // Weighted scoring algorithm with geographic bonus.
+    // NOTE: the historical-performance weight (formerly 0.2) was removed because
+    // it was backed by a random, cached mock value rather than real
+    // CTR/conversion data. Its weight has been redistributed to bid + targeting.
+    // Re-add a performanceWeight here once a real score from CampaignAnalytics
+    // is wired in.
+    const bidWeight = 0.45
+    const targetingWeight = 0.35
     const budgetWeight = 0.1
     const geoWeight = 0.1 // Geographic targeting bonus weight
 
@@ -576,31 +564,9 @@ export class BiddingEngine {
     return (
       normalizedBid * bidWeight +
       targetingMatch * targetingWeight +
-      performanceScore * performanceWeight +
       normalizedBudget * budgetWeight +
       geoTargetingBonus * geoWeight
     )
-  }
-
-  private async getAdForCampaign(campaignId: string, request: BidRequest): Promise<any> {
-    try {
-      const { prisma } = await import("@/lib/prisma")
-
-      const ad = await prisma.ad.findFirst({
-        where: {
-          campaignId,
-          isActive: true,
-          format: request.format,
-          width: request.width,
-          height: request.height
-        }
-      })
-
-      return ad
-    } catch (error) {
-      console.error("Error getting ad for campaign:", error)
-      return null
-    }
   }
 
   private generateTrackingUrls(campaignId: string, adId: string, adSpaceId: string) {

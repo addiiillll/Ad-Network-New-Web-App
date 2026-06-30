@@ -19,7 +19,19 @@ export interface CampaignGeoTargeting {
 
 export class GeographicMatcher {
   private static instance: GeographicMatcher
+  private static readonly MAX_LOCATION_CACHE = 1000
   private locationCache: Map<string, any> = new Map()
+
+  // Insert into the location cache with a simple size bound. Entries are
+  // immutable geo lookups (city -> state/pincode), so plain FIFO eviction of the
+  // oldest entry once full keeps this singleton cache from growing unbounded.
+  private cacheLocation(key: string, value: any) {
+    if (this.locationCache.size >= GeographicMatcher.MAX_LOCATION_CACHE) {
+      const oldest = this.locationCache.keys().next().value
+      if (oldest !== undefined) this.locationCache.delete(oldest)
+    }
+    this.locationCache.set(key, value)
+  }
 
   static getInstance(): GeographicMatcher {
     if (!GeographicMatcher.instance) {
@@ -131,9 +143,13 @@ export class GeographicMatcher {
 
   private async resolveLocationFromIP(ipAddress: string): Promise<Partial<GeographicContext> | null> {
     try {
-      // In development, return mock data
-      if (process.env.NODE_ENV === 'development' || ipAddress === '127.0.0.1' || ipAddress === 'localhost') {
-        // Return a default location for development
+      // Optional local-testing aid: when MOCK_GEO=1 is set, resolve every IP to a
+      // default India location (first state -> first city). This is OFF by default
+      // (even in development) because it makes STATE/CITY/PINCODE campaigns appear
+      // to match when they never would in production. Set MOCK_GEO=1 explicitly to
+      // opt in.
+      if (process.env.MOCK_GEO === '1') {
+        // Return a default location for testing
         const defaultCountry = await prisma.country.findFirst({
           where: { code: 'IN' }, // India as default
           include: {
@@ -192,7 +208,7 @@ export class GeographicMatcher {
       })
 
       if (city) {
-        this.locationCache.set(cacheKey, city)
+        this.cacheLocation(cacheKey, city)
       }
 
       return city ? {
