@@ -1,36 +1,33 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { motion } from "framer-motion"
 import { toast } from "sonner"
 import {
-  IconExternalLink,
-  IconEye,
-  IconFileText,
-  IconFilter,
-  IconPhoto,
-  IconPlus,
-  IconRefresh,
-  IconSearch,
-  IconTargetArrow,
-  IconVideo,
-} from "@tabler/icons-react"
+  ExternalLink,
+  Eye,
+  FileText,
+  Image as ImageIcon,
+  MousePointer,
+  Plus,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Target,
+  Video,
+} from "lucide-react"
 
 import {
-  AdvertiserFilterCard,
   AdvertiserMetricCard,
   AdvertiserPageHeader,
   AdvertiserStatePanel,
-  pageTransition,
 } from "@/components/advertiser/advertiser-page-ui"
 import { AdSizeSelector } from "@/components/ui/ad-size-selector"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ImageUpload } from "@/components/ui/image-upload"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Loader } from "@/components/ui/loader"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -71,6 +68,8 @@ const emptyAd: NewAdState = {
   isResponsive: false,
   altText: "",
 }
+
+const dialogInput = "h-12 rounded-xl border-border bg-background px-4"
 
 export default function AdsPage() {
   const [ads, setAds] = useState<Ad[]>([])
@@ -130,10 +129,8 @@ export default function AdsPage() {
   const summary = useMemo(() => {
     const impressions = ads.reduce((sum, ad) => sum + (ad.impressions || 0), 0)
     const clicks = ads.reduce((sum, ad) => sum + (ad.clicks || 0), 0)
-    const conversions = ads.reduce((sum, ad) => sum + (ad.conversions || 0), 0)
     const active = ads.filter((ad) => ad.isActive).length
-
-    return { impressions, clicks, conversions, active }
+    return { impressions, clicks, active }
   }, [ads])
 
   const handleCreateAd = async () => {
@@ -182,36 +179,44 @@ export default function AdsPage() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || "Failed to update ad status")
-
-      setAds(ads.map((ad) => ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad))
+      setAds(ads.map((ad) => (ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad)))
       toast.success(`Creative ${isActive ? "activated" : "paused"}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to update creative")
     }
   }
 
-  if (isLoading) return <AdsSkeleton />
+  if (isLoading) return <Loader label="Loading creatives" fullscreen />
 
   if (error) {
     return (
       <AdvertiserStatePanel
         title="Creative flow interrupted"
         description={error}
-        action={<Button onClick={fetchAds}>Retry</Button>}
+        action={
+          <Button onClick={fetchAds} className="h-10 rounded-full px-5 text-sm font-semibold">
+            Retry
+          </Button>
+        }
       />
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <AdvertiserPageHeader
-        eyebrow="Advertiser Creatives"
+        eyebrow="Advertiser · Creatives"
         title="Ads"
-        description="Review creative assets, activation state, and response signals before they enter delivery."
+        description="Review creative assets, activation state, and response signals before delivery."
         actions={
           <>
-            <Button variant="outline" className="h-11 rounded-md border-border" onClick={fetchAds}>
-              <IconRefresh className="size-4" stroke={1.75} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchAds}
+              className="h-9 rounded-full border-border px-4 text-sm font-medium"
+            >
+              <RefreshCw className="size-4" />
               Refresh
             </Button>
             <CreateAdDialog
@@ -228,55 +233,50 @@ export default function AdsPage() {
         }
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AdvertiserMetricCard label="Creative Volume" value={ads.length} helper="Assets registered for delivery" icon={IconPhoto} />
-        <AdvertiserMetricCard label="Active Creatives" value={summary.active} helper="Assets currently eligible" icon={IconTargetArrow} delay={0.04} />
-        <AdvertiserMetricCard label="Requests Reached" value={formatNumber(summary.impressions)} helper="Creative impressions logged" icon={IconEye} delay={0.08} />
-        <AdvertiserMetricCard label="Verified Clicks" value={formatNumber(summary.clicks)} helper="Creative click signals" icon={IconExternalLink} delay={0.12} />
-      </section>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <AdvertiserMetricCard label="Creatives" value={ads.length} helper="Registered for delivery" icon={ImageIcon} />
+        <AdvertiserMetricCard label="Active" value={summary.active} helper="Currently eligible" icon={Target} />
+        <AdvertiserMetricCard label="Requests" value={formatNumber(summary.impressions)} helper="Impressions logged" icon={Eye} />
+        <AdvertiserMetricCard label="Verified clicks" value={formatNumber(summary.clicks)} helper="Creative click signals" icon={MousePointer} />
+      </div>
 
-      <AdvertiserFilterCard>
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="relative flex-1">
-            <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" stroke={1.75} />
-            <Input
-              placeholder="Search creatives or campaigns"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              className="h-11 rounded-md border-border bg-surface-secondary pl-10"
-            />
-          </div>
-          <Select value={formatFilter} onValueChange={setFormatFilter}>
-            <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary md:w-52">
-              <IconFilter className="mr-2 size-4 text-brand" stroke={1.75} />
-              <SelectValue placeholder="Format" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All formats</SelectItem>
-              <SelectItem value="BANNER">Banner</SelectItem>
-              <SelectItem value="VIDEO">Video</SelectItem>
-              <SelectItem value="NATIVE">Native</SelectItem>
-              <SelectItem value="POPUP">Popup</SelectItem>
-            </SelectContent>
-          </Select>
+      {/* Filters */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-text" />
+          <Input
+            placeholder="Search creatives or campaigns"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            className="h-11 rounded-full border-border bg-surface pl-10"
+          />
         </div>
-      </AdvertiserFilterCard>
+        <Select value={formatFilter} onValueChange={setFormatFilter}>
+          <SelectTrigger className="h-11 rounded-full border-border bg-surface md:w-52">
+            <SlidersHorizontal className="mr-1 size-4 text-muted-text" />
+            <SelectValue placeholder="Format" />
+          </SelectTrigger>
+          <SelectContent className="rounded-xl">
+            <SelectItem value="all">All formats</SelectItem>
+            <SelectItem value="BANNER">Banner</SelectItem>
+            <SelectItem value="VIDEO">Video</SelectItem>
+            <SelectItem value="NATIVE">Native</SelectItem>
+            <SelectItem value="POPUP">Popup</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       {filteredAds.length ? (
         <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {filteredAds.map((ad, index) => (
-            <CreativeCard key={ad.id} ad={ad} delay={index * 0.03} onToggle={toggleAdStatus} />
+          {filteredAds.map((ad) => (
+            <CreativeCard key={ad.id} ad={ad} onToggle={toggleAdStatus} />
           ))}
         </section>
       ) : (
-        <Card className="rounded-xl border-border bg-surface shadow-none">
-          <AdvertiserStatePanel
-            icon={IconPhoto}
-            title="No creatives matched"
-            description="Create a creative or adjust filters to restore the asset list."
-            embedded
-          />
-        </Card>
+        <AdvertiserStatePanel
+          title="No creatives matched"
+          description="Create a creative or adjust filters to restore the asset list."
+        />
       )}
     </div>
   )
@@ -304,25 +304,27 @@ function CreateAdDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
-          <IconPlus className="size-4" stroke={1.75} />
+        <Button size="sm" className="h-9 rounded-full px-4 text-sm font-semibold">
+          <Plus className="size-4" />
           New creative
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-xl border-border bg-surface sm:max-w-[720px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-surface sm:max-w-[720px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-primary-text">Create creative</DialogTitle>
-          <DialogDescription>Attach a creative asset to an approved campaign route.</DialogDescription>
+          <DialogTitle className="font-display text-xl font-medium text-primary-text">Create creative</DialogTitle>
+          <DialogDescription className="text-secondary-text">
+            Attach a creative asset to an approved campaign route.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-5 py-2">
           <div className="grid gap-4 md:grid-cols-2">
             <FormField label="Campaign">
               <Select value={newAd.campaignId} onValueChange={(value) => setNewAd({ ...newAd, campaignId: value })}>
-                <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                   <SelectValue placeholder="Select campaign" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-xl">
                   {campaigns.map((campaign) => (
                     <SelectItem key={campaign.id} value={campaign.id}>{campaign.name}</SelectItem>
                   ))}
@@ -338,10 +340,10 @@ function CreateAdDialog({
                   setSelectedAdSize(undefined)
                 }}
               >
-                <SelectTrigger className="h-11 rounded-md border-border bg-surface-secondary">
+                <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-xl">
                   <SelectItem value="BANNER">Banner</SelectItem>
                   <SelectItem value="VIDEO">Video</SelectItem>
                   <SelectItem value="NATIVE">Native</SelectItem>
@@ -352,11 +354,11 @@ function CreateAdDialog({
           </div>
 
           <FormField label="Creative title">
-            <Input value={newAd.title} onChange={(event) => setNewAd({ ...newAd, title: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+            <Input value={newAd.title} onChange={(event) => setNewAd({ ...newAd, title: event.target.value })} className={dialogInput} />
           </FormField>
 
           <FormField label="Description">
-            <Textarea value={newAd.description} onChange={(event) => setNewAd({ ...newAd, description: event.target.value })} className="min-h-24 rounded-md border-border bg-surface-secondary" />
+            <Textarea value={newAd.description} onChange={(event) => setNewAd({ ...newAd, description: event.target.value })} className="min-h-24 resize-none rounded-xl border-border bg-background px-4 py-3" />
           </FormField>
 
           <FormField label="Ad size">
@@ -378,7 +380,7 @@ function CreateAdDialog({
 
           {newAd.format === "VIDEO" ? (
             <FormField label="Video URL">
-              <Input value={newAd.videoUrl} onChange={(event) => setNewAd({ ...newAd, videoUrl: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+              <Input value={newAd.videoUrl} onChange={(event) => setNewAd({ ...newAd, videoUrl: event.target.value })} className={dialogInput} />
             </FormField>
           ) : selectedAdSize ? (
             <FormField label="Visual asset">
@@ -391,16 +393,16 @@ function CreateAdDialog({
           ) : null}
 
           <FormField label="Click URL">
-            <Input type="url" value={newAd.clickUrl} onChange={(event) => setNewAd({ ...newAd, clickUrl: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+            <Input type="url" value={newAd.clickUrl} onChange={(event) => setNewAd({ ...newAd, clickUrl: event.target.value })} className={dialogInput} />
           </FormField>
 
           <FormField label="Alt text">
-            <Input value={newAd.altText} onChange={(event) => setNewAd({ ...newAd, altText: event.target.value })} className="h-11 rounded-md border-border bg-surface-secondary" />
+            <Input value={newAd.altText} onChange={(event) => setNewAd({ ...newAd, altText: event.target.value })} className={dialogInput} />
           </FormField>
         </div>
 
         <DialogFooter>
-          <Button onClick={onCreate} className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+          <Button onClick={onCreate} className="h-11 rounded-full px-6 text-sm font-semibold">
             Create creative
           </Button>
         </DialogFooter>
@@ -418,111 +420,76 @@ function FormField({ label, children }: { label: string; children: React.ReactNo
   )
 }
 
-function CreativeCard({
-  ad,
-  delay,
-  onToggle,
-}: {
-  ad: Ad
-  delay: number
-  onToggle: (id: string, isActive: boolean) => void
-}) {
+function CreativeCard({ ad, onToggle }: { ad: Ad; onToggle: (id: string, isActive: boolean) => void }) {
   const FormatIcon = getFormatIcon(ad.format)
 
   return (
-    <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ ...pageTransition, delay }}>
-      <Card className="overflow-hidden rounded-xl border-border bg-surface shadow-none transition-colors hover:bg-surface-secondary">
-        <div className="relative aspect-[16/10] border-b border-border bg-surface-secondary">
-          {ad.imageUrl ? (
-            <img src={ad.imageUrl} alt={ad.altText || ad.title} className="h-full w-full object-cover" />
-          ) : ad.videoUrl ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3">
-              <IconVideo className="size-10 text-brand" stroke={1.75} />
-              <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Video creative</span>
-            </div>
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <IconPhoto className="size-12 text-muted-foreground" stroke={1.75} />
-            </div>
-          )}
-          <div className="absolute left-4 top-4">
-            <FormatBadge format={ad.format} icon={FormatIcon} />
+    <article className="overflow-hidden rounded-2xl border border-border bg-surface transition-colors duration-200 hover:border-brand/40">
+      <div className="relative aspect-[16/10] border-b border-border bg-surface-secondary/40">
+        {ad.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={ad.imageUrl} alt={ad.altText || ad.title} className="h-full w-full object-cover" />
+        ) : ad.videoUrl ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2">
+            <Video className="size-9 text-brand" />
+            <span className="eyebrow">Video creative</span>
           </div>
-          <div className="absolute right-4 top-4 rounded-md border border-border bg-surface p-1">
-            <Switch checked={ad.isActive} onCheckedChange={(checked) => onToggle(ad.id, checked)} />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <ImageIcon className="size-10 text-muted-text" />
           </div>
+        )}
+        <div className="absolute left-4 top-4">
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary-text">
+            <FormatIcon className="size-3" />
+            {ad.format.toLowerCase()}
+          </span>
+        </div>
+        <div className="absolute right-4 top-4 rounded-full border border-border bg-surface p-1">
+          <Switch checked={ad.isActive} onCheckedChange={(checked) => onToggle(ad.id, checked)} />
+        </div>
+      </div>
+
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-medium text-primary-text">{ad.title}</h2>
+            <p className="mt-1 truncate text-xs text-muted-text">{ad.campaignName || "Unassigned campaign"}</p>
+          </div>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+              ad.isActive ? "border-brand/30 bg-brand/10 text-brand" : "border-border bg-surface-secondary text-muted-text"
+            )}
+          >
+            {ad.isActive ? "active" : "paused"}
+          </span>
         </div>
 
-        <div className="p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="truncate text-base font-semibold text-primary-text">{ad.title}</h2>
-              <p className="mt-1 truncate text-xs text-muted-foreground">{ad.campaignName || "Unassigned campaign"}</p>
-            </div>
-            <Badge variant="outline" className={cn("rounded-md", ad.isActive ? "border-success/30 bg-success/10 text-success" : "border-border bg-surface-secondary text-muted-foreground")}>
-              {ad.isActive ? "active" : "paused"}
-            </Badge>
-          </div>
-
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            <MiniMetric label="Reach" value={formatNumber(ad.impressions || 0)} />
-            <MiniMetric label="Clicks" value={formatNumber(ad.clicks || 0)} />
-            <MiniMetric label="CTR" value={`${(ad.ctr || 0).toFixed(2)}%`} />
-          </div>
-
-          <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
-            <Button variant="ghost" size="icon" className="size-10 rounded-md" aria-label={`Preview ${ad.title}`}>
-              <IconEye className="size-5" stroke={1.75} />
-            </Button>
-          </div>
+        <div className="mt-5 grid grid-cols-3 gap-3 border-t border-border pt-5">
+          <MiniMetric label="Reach" value={formatNumber(ad.impressions || 0)} />
+          <MiniMetric label="Clicks" value={formatNumber(ad.clicks || 0)} />
+          <MiniMetric label="CTR" value={`${(ad.ctr || 0).toFixed(2)}%`} />
         </div>
-      </Card>
-    </motion.article>
+      </div>
+    </article>
   )
 }
 
 function MiniMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+    <div>
+      <p className="eyebrow">{label}</p>
       <p className="mt-2 text-sm font-semibold text-primary-text">{value}</p>
     </div>
   )
 }
 
-function FormatBadge({ format, icon: Icon }: { format: AdFormat; icon: React.ComponentType<{ className?: string; stroke?: number }> }) {
-  return (
-    <Badge variant="outline" className="rounded-md border-border bg-surface text-primary-text">
-      <Icon className="mr-1 size-3" stroke={1.75} />
-      {format.toLowerCase()}
-    </Badge>
-  )
-}
-
 function getFormatIcon(format: AdFormat) {
-  if (format === "VIDEO") return IconVideo
-  if (format === "NATIVE") return IconFileText
-  if (format === "POPUP") return IconExternalLink
-  return IconPhoto
-}
-
-function AdsSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
-        ))}
-      </div>
-      <div className="h-20 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="h-80 animate-pulse rounded-xl bg-surface-secondary" />
-        ))}
-      </div>
-    </div>
-  )
+  if (format === "VIDEO") return Video
+  if (format === "NATIVE") return FileText
+  if (format === "POPUP") return ExternalLink
+  return ImageIcon
 }
 
 function formatNumber(value: number) {

@@ -336,44 +336,49 @@ async function recordClick(data: ClickData): Promise<string> {
       return destinationUrl
     }
 
-    const cost = campaign.pricingModel === "CPC" ? campaign.bidAmount : 0
+    const isCPC = campaign.pricingModel === "CPC"
+    const cost = isCPC ? campaign.bidAmount : 0
     const publisherRevenue = cost * 0.7
     const platformRevenue = cost * 0.3
 
-    await prisma.clickTracking.create({
-      data: {
-        trackingId: data.trackingId,
-        campaignId: data.campaignId,
-        adId: data.adId,
-        adSpaceId: data.adSpaceId,
-        publisherId: adSpace.publisherId,
-        advertiserId: campaign.advertiserId,
-        ipAddress: data.ipAddress,
-        userAgent: data.userAgent,
-        referrer: data.referrer,
-        destinationUrl,
-        isFraudulent: false,
-        isValidated: true,
-        bidAmount: campaign.bidAmount,
-        publisherRevenue,
-        platformRevenue,
-        deviceType: getDeviceType(data.userAgent),
-      }
-    })
+    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
 
-    // Find or create ad placement record
-    let adPlacement = await prisma.adPlacement.findFirst({
-      where: {
-        campaignId: data.campaignId,
-        adId: data.adId,
-        adSpaceId: data.adSpaceId,
-      },
-    })
-
-    if (!adPlacement) {
-      // Create new ad placement if it doesn't exist
-      adPlacement = await prisma.adPlacement.create({
+    // All financial mutations for this click run atomically so a partial failure
+    // can never credit the publisher without debiting the advertiser (or record a
+    // click without its spend). The unique (campaignId, adId, adSpaceId)
+    // constraint lets the placement upsert collapse the former find→create/update
+    // + revenue/cost update into a single race-safe write. The unique trackingId
+    // on clickTracking (plus the dedup check above) is the idempotency guard.
+    const ops: any[] = [
+      prisma.clickTracking.create({
         data: {
+          trackingId: data.trackingId,
+          campaignId: data.campaignId,
+          adId: data.adId,
+          adSpaceId: data.adSpaceId,
+          publisherId: adSpace.publisherId,
+          advertiserId: campaign.advertiserId,
+          ipAddress: data.ipAddress,
+          userAgent: data.userAgent,
+          referrer: data.referrer,
+          destinationUrl,
+          isFraudulent: false,
+          isValidated: true,
+          bidAmount: campaign.bidAmount,
+          publisherRevenue,
+          platformRevenue,
+          deviceType: getDeviceType(data.userAgent),
+        }
+      }),
+      prisma.adPlacement.upsert({
+        where: {
+          campaignId_adId_adSpaceId: {
+            campaignId: data.campaignId,
+            adId: data.adId,
+            adSpaceId: data.adSpaceId,
+          },
+        },
+        create: {
           campaignId: data.campaignId,
           adId: data.adId,
           adSpaceId: data.adSpaceId,
@@ -381,49 +386,44 @@ async function recordClick(data: ClickData): Promise<string> {
           impressions: 0,
           clicks: 1,
           conversions: 0,
-          revenue: 0,
-          cost: 0,
+          revenue: publisherRevenue,
+          cost,
         },
-      })
-    } else {
-      // Update existing ad placement
-      await prisma.adPlacement.update({
-        where: { id: adPlacement.id },
-        data: {
+        update: {
           clicks: { increment: 1 },
-        },
-      })
-    }
-
-    // Update costs and revenue for CPC campaigns
-    if (campaign && campaign.pricingModel === "CPC") {
-      await prisma.adPlacement.update({
-        where: { id: adPlacement.id },
-        data: {
           revenue: { increment: publisherRevenue },
           cost: { increment: cost },
         },
-      })
+      }),
+      CampaignAnalyticsService.buildClickAnalytics({
+        campaignId: data.campaignId,
+        isFraudulent: false,
+        spend: cost,
+      }),
+    ]
 
-      // Update publisher balance
-      if (adSpace) {
-        await prisma.publisherProfile.update({
+    if (isCPC) {
+      ops.push(
+        prisma.publisherProfile.update({
           where: { id: adSpace.publisherId },
-          data: {
-            balance: { increment: publisherRevenue },
-          },
+          data: { balance: { increment: publisherRevenue } },
         })
-      }
+      )
+      ops.push(
+        prisma.advertiserProfile.update({
+          where: { id: campaign.advertiserId },
+          data: { balance: { decrement: cost } },
+        })
+      )
+    }
 
-      // Update advertiser spending
-      await prisma.advertiserProfile.update({
-        where: { id: campaign.advertiserId },
-        data: {
-          balance: { decrement: cost },
-        },
-      })
+    await prisma.$transaction(ops)
 
-      // Broadcast real-time update
+    // Recompute derived daily metrics (ctr/cpc) after the billing commits, and
+    // broadcast the real-time update. Neither is a financial mutation.
+    await CampaignAnalyticsService.refreshDailyMetrics(data.campaignId)
+
+    if (isCPC) {
       try {
         const { broadcastUpdate } = await import("@/lib/realtime/broadcast")
         broadcastUpdate({
@@ -438,14 +438,6 @@ async function recordClick(data: ClickData): Promise<string> {
         console.error("Error broadcasting click update:", error)
       }
     }
-
-    // Record analytics
-    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
-    await CampaignAnalyticsService.recordClick({
-      campaignId: data.campaignId,
-      isFraudulent: false,
-      spend: campaign?.pricingModel === "CPC" ? campaign.bidAmount : 0
-    })
 
     // Log valid click for analytics
     console.log(`✅ Valid click recorded (Risk: ${fraudCheck.riskScore.toFixed(2)}):`, {

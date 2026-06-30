@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { type LucideIcon } from "lucide-react"
-
 import { motion } from "framer-motion"
+
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -11,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 
 export function NavMain({
   items,
@@ -22,38 +24,53 @@ export function NavMain({
     isActive?: boolean
   }[]
 }) {
+  const pathname = usePathname()
+
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => (
-          <SidebarMenuItem key={item.title}>
-            <SidebarMenuButton
-              asChild
-              tooltip={item.title}
-              isActive={item.isActive}
-              className={`
-                group h-10 rounded-xl px-3 transition-all duration-200
-                hover:bg-brand/5 active:bg-brand/10
-                ${item.isActive ? "bg-brand/10 text-brand font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"}
-              `}
-            >
-              <Link href={item.url} className="flex items-center gap-3">
-                {item.icon && (
-                  <item.icon className={`size-4.5 transition-transform duration-200 group-hover:scale-110 ${item.isActive ? "text-brand" : "text-muted-foreground/70 group-hover:text-foreground"}`} />
+      <SidebarGroupLabel className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-text">
+        Platform
+      </SidebarGroupLabel>
+      <SidebarMenu className="gap-1">
+        {items.map((item) => {
+          const isRoot = item.url.replace(/\/+$/, "").split("/").filter(Boolean).length <= 2
+          const active =
+            pathname === item.url || (!isRoot && pathname.startsWith(item.url + "/"))
+
+          return (
+            <SidebarMenuItem key={item.title}>
+              {active ? (
+                <motion.span
+                  layoutId="nav-active"
+                  className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand"
+                  transition={{ type: "spring", stiffness: 350, damping: 32 }}
+                  aria-hidden="true"
+                />
+              ) : null}
+              <SidebarMenuButton
+                asChild
+                tooltip={item.title}
+                className={cn(
+                  "h-10 rounded-lg px-3 font-medium transition-colors duration-200",
+                  active
+                    ? "bg-brand/10 text-brand hover:bg-brand/10 hover:text-brand"
+                    : "text-secondary-text hover:bg-surface-secondary hover:text-primary-text"
                 )}
-                <span>{item.title}</span>
-                {item.isActive && (
-                  <motion.div
-                    layoutId="active-indicator"
-                    className="absolute left-1 h-5 w-1 rounded-full bg-brand"
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  />
-                )}
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        ))}
+              >
+                <Link
+                  href={item.url}
+                  aria-current={active ? "page" : undefined}
+                  className="hover:no-underline"
+                >
+                  {item.icon ? (
+                    <item.icon className={cn("size-[18px]", active ? "text-brand" : "text-muted-text")} />
+                  ) : null}
+                  <span>{item.title}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )
+        })}
       </SidebarMenu>
     </SidebarGroup>
   )

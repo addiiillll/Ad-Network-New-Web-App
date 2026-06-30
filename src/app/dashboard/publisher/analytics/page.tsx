@@ -1,13 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { Loader } from "@/components/ui/loader"
 import {
   LineChart,
   Line,
@@ -18,11 +17,10 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from "recharts"
 import { CalendarIcon, Download, TrendingUp, Eye, MousePointer, DollarSign } from "lucide-react"
 import { format, subDays } from "date-fns"
-import { cn } from "@/lib/utils"
 
 interface AnalyticsData {
   date: string
@@ -33,29 +31,23 @@ interface AnalyticsData {
 }
 
 const chartConfig = {
-  impressions: {
-    label: "Impressions",
-    color: "hsl(var(--chart-1))",
-  },
-  clicks: {
-    label: "Clicks",
-    color: "hsl(var(--chart-2))",
-  },
-  earnings: {
-    label: "Earnings",
-    color: "hsl(var(--chart-3))",
-  },
-  ctr: {
-    label: "CTR",
-    color: "hsl(var(--chart-4))",
-  },
+  impressions: { label: "Impressions", color: "var(--brand)" },
+  clicks: { label: "Clicks", color: "var(--gold)" },
+  earnings: { label: "Revenue", color: "var(--brand)" },
+  ctr: { label: "CTR", color: "var(--brand)" },
 }
 
+const metricOptions = [
+  { value: "earnings", label: "Revenue" },
+  { value: "impressions", label: "Impressions" },
+  { value: "clicks", label: "Clicks" },
+  { value: "ctr", label: "CTR" },
+]
+
+const axisTick = { fill: "var(--muted-text)", fontSize: 11 }
+
 export default function AnalyticsPage() {
-  const [dateRange, setDateRange] = useState<{
-    from: Date
-    to: Date
-  }>({
+  const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
     from: subDays(new Date(), 30),
     to: new Date(),
   })
@@ -66,35 +58,30 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     fetchAnalyticsData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateRange])
 
   const fetchAnalyticsData = async () => {
     try {
       setIsLoading(true)
-
       const params = new URLSearchParams({
         from: dateRange.from.toISOString(),
-        to: dateRange.to.toISOString()
+        to: dateRange.to.toISOString(),
       })
-
       const response = await fetch(`/api/publisher/analytics?${params}`)
-
       if (response.ok) {
         const data = await response.json()
-
-        // Format data for charts
         const formattedData = data.data.map((item: any) => ({
           date: format(new Date(item.date), "MMM dd"),
           impressions: item.impressions,
           clicks: item.clicks,
           earnings: item.earnings,
-          ctr: item.ctr
+          ctr: item.ctr,
         }))
-
         setAnalyticsData(formattedData)
         setTotalStats(data.totals)
       } else {
-        console.error('Failed to fetch analytics data')
+        console.error("Failed to fetch analytics data")
         setAnalyticsData([])
       }
     } catch (error) {
@@ -105,242 +92,226 @@ export default function AnalyticsPage() {
     }
   }
 
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
 
+  const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
+  const exportCsv = () => {
+    if (!analyticsData.length) return
+    const headers = ["date", "impressions", "clicks", "earnings", "ctr"]
+    const rows = analyticsData.map((d) => [d.date, d.impressions, d.clicks, d.earnings, d.ctr].join(","))
+    const csv = [headers.join(","), ...rows].join("\n")
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `analytics-${format(dateRange.from, "yyyy-MM-dd")}_${format(dateRange.to, "yyyy-MM-dd")}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
-  }
+  const stats = [
+    { label: "Revenue", value: formatCurrency(totalStats.earnings), icon: DollarSign },
+    { label: "Impressions", value: formatNumber(totalStats.impressions), icon: Eye },
+    { label: "Clicks", value: formatNumber(totalStats.clicks), icon: MousePointer },
+    { label: "Avg CTR", value: `${(totalStats.ctr ?? 0).toFixed(2)}%`, icon: TrendingUp },
+  ]
 
   return (
-    <div className="flex-1 space-y-8 p-0">
-      {/* Premium Header Section */}
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-              Analytical <span className="text-brand">Insights</span>
-            </h1>
-            <p className="text-xs md:text-sm text-muted-foreground font-medium max-w-lg">
-              Precision metrics and real-time insights to maximize your inventory yield.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="h-10 px-4 text-xs font-bold rounded-xl border-border/60 hover:bg-brand/5 hover:text-brand transition-all">
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange?.from ? (
-                    dateRange.to ? (
-                      <>
-                        {format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}
-                      </>
-                    ) : (
-                      format(dateRange.from, "LLL dd, y")
-                    )
-                  ) : (
-                    "Select Range"
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 rounded-2xl border-border/40" align="end">
-                <Calendar
-                  initialFocus
-                  mode="range"
-                  defaultMonth={dateRange?.from}
-                  selected={dateRange}
-                  onSelect={(range) => {
-                    if (range?.from && range?.to) {
-                      setDateRange({ from: range.from, to: range.to })
-                    }
-                  }}
-                  numberOfMonths={2}
-                />
-              </PopoverContent>
-            </Popover>
-
-            <Button variant="outline" className="h-10 px-4 text-xs font-bold rounded-xl border-border/60 hover:bg-brand/5 transition-all">
-              <Download className="h-4 w-4 mr-2" />
-              Export Data
-            </Button>
-          </div>
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="eyebrow">Publisher · Analytics</span>
+          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+            Analytics
+          </h1>
+          <p className="mt-1.5 text-sm text-secondary-text">
+            Performance across your inventory for the selected range.
+          </p>
         </div>
 
-        {/* Unified Stats Grid */}
-        <div className="grid gap-4 md:gap-6 grid-cols-2 md:grid-cols-4">
-          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-3 opacity-[0.1] text-brand">
-              <DollarSign className="h-12 w-12" />
-            </div>
-            <div className="flex flex-col gap-1.5 relative z-10">
-              <span className="text-[10px] md:text-[11px] font-bold uppercase text-brand tracking-widest">Revenue</span>
-              <span className="text-xl md:text-2xl font-bold text-foreground">{formatCurrency(totalStats.earnings)}</span>
-              <p className="text-[10px] text-brand/60 font-medium truncate">Total for period</p>
-            </div>
-          </Card>
+        <div className="flex flex-wrap items-center gap-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 rounded-full border-border px-4 text-sm font-medium">
+                <CalendarIcon className="size-4" />
+                {format(dateRange.from, "LLL dd")} – {format(dateRange.to, "LLL dd, y")}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto rounded-2xl p-0" align="end">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={dateRange.from}
+                selected={dateRange}
+                onSelect={(range) => {
+                  if (range?.from && range?.to) setDateRange({ from: range.from, to: range.to })
+                }}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
 
-          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
-              <Eye className="h-12 w-12" />
-            </div>
-            <div className="flex flex-col gap-1.5 relative z-10">
-              <span className="text-[10px] md:text-[11px] font-bold uppercase text-muted-foreground tracking-widest">Reach</span>
-              <span className="text-xl md:text-2xl font-bold text-foreground">{formatNumber(totalStats.impressions)}</span>
-              <p className="text-[10px] text-muted-foreground font-medium truncate">Total impressions</p>
-            </div>
-          </Card>
-
-          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
-              <MousePointer className="h-12 w-12" />
-            </div>
-            <div className="flex flex-col gap-1.5 relative z-10">
-              <span className="text-[10px] md:text-[11px] font-bold uppercase text-muted-foreground tracking-widest">Engagement</span>
-              <span className="text-xl md:text-2xl font-bold text-foreground">{formatNumber(totalStats.clicks)}</span>
-              <p className="text-[10px] text-muted-foreground font-medium truncate">Total clicks</p>
-            </div>
-          </Card>
-
-          <Card className="border-border/40 bg-background/50 backdrop-blur-sm rounded-2xl p-5 hover:border-brand/20 transition-all group overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:opacity-[0.08] transition-opacity">
-              <TrendingUp className="h-12 w-12" />
-            </div>
-            <div className="flex flex-col gap-1.5 relative z-10">
-              <span className="text-[10px] md:text-[11px] font-bold uppercase text-muted-foreground tracking-widest">Efficiency</span>
-              <span className="text-xl md:text-2xl font-bold text-foreground">{totalStats.ctr?.toFixed(2) || '0.00'}%</span>
-              <p className="text-[10px] text-muted-foreground font-medium truncate">Average CTR</p>
-            </div>
-          </Card>
+          <Button
+            variant="outline"
+            onClick={exportCsv}
+            disabled={!analyticsData.length}
+            className="h-10 rounded-full border-border px-4 text-sm font-medium"
+          >
+            <Download className="size-4" />
+            Export
+          </Button>
         </div>
       </div>
 
-      {/* Main Performance Chart */}
-      <Card className="border-border/40 bg-background/40 backdrop-blur-md rounded-3xl overflow-hidden">
-        <CardHeader className="p-6 md:p-8 pb-4">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div>
-              <CardTitle className="text-lg font-bold text-foreground">Trend Analysis</CardTitle>
-              <CardDescription className="text-[11px] font-bold uppercase tracking-tight text-muted-foreground/80">
-                Visualizing scale and growth patterns
-              </CardDescription>
+      {/* KPI grid */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {stats.map((item) => {
+          const Icon = item.icon
+          return (
+            <div
+              key={item.label}
+              className="rounded-2xl border border-border bg-surface p-6 transition-colors duration-200 hover:border-brand/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="eyebrow">{item.label}</span>
+                <Icon className="size-4 text-muted-text" />
+              </div>
+              <p className="mt-5 font-display text-2xl font-semibold tracking-tight text-primary-text md:text-3xl">
+                {item.value}
+              </p>
             </div>
-            <Select value={selectedMetric} onValueChange={setSelectedMetric}>
-              <SelectTrigger className="w-[180px] h-10 rounded-xl border-border/60 bg-background/50 text-xs font-bold uppercase tracking-widest">
-                <SelectValue placeholder="Metric" />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-border/40">
-                <SelectItem value="earnings" className="text-xs font-bold uppercase tracking-widest">Revenue</SelectItem>
-                <SelectItem value="impressions" className="text-xs font-bold uppercase tracking-widest">Reach</SelectItem>
-                <SelectItem value="clicks" className="text-xs font-bold uppercase tracking-widest">Engagement</SelectItem>
-                <SelectItem value="ctr" className="text-xs font-bold uppercase tracking-widest">Efficiency</SelectItem>
-              </SelectContent>
-            </Select>
+          )
+        })}
+      </div>
+
+      {/* Main trend */}
+      <section className="rounded-2xl border border-border bg-surface">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-5">
+          <div>
+            <h2 className="font-display text-lg font-medium text-primary-text">Performance trend</h2>
+            <p className="mt-0.5 text-xs text-muted-text">Daily totals over the selected range</p>
           </div>
-        </CardHeader>
-        <CardContent className="p-6 md:p-8 pt-0">
-          <div className="h-[400px] w-full mt-6">
-            <ChartContainer config={chartConfig} className="h-full w-full">
+          <Select value={selectedMetric} onValueChange={setSelectedMetric}>
+            <SelectTrigger className="h-9 w-[150px] rounded-full border-border text-sm">
+              <SelectValue placeholder="Metric" />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl">
+              {metricOptions.map((m) => (
+                <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </header>
+        <div className="p-4 md:p-6">
+          {analyticsData.length === 0 ? (
+            <EmptyChart isLoading={isLoading} />
+          ) : (
+            <ChartContainer config={chartConfig} className="h-[360px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={analyticsData}>
+                <AreaChart data={analyticsData} margin={{ left: -8, right: 8, top: 8 }}>
                   <defs>
                     <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.3} />
+                      <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.25} />
                       <stop offset="95%" stopColor="var(--brand)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 700 }}
-                    dy={10}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10, fontWeight: 700 }}
-                  />
-                  <ChartTooltip
-                    content={<ChartTooltipContent className="rounded-2xl border-border/40 bg-background/90 backdrop-blur-xl shadow-2xl" />}
-                  />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} dy={8} />
+                  <YAxis axisLine={false} tickLine={false} tick={axisTick} width={56} />
+                  <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
                   <Area
                     type="monotone"
                     dataKey={selectedMetric}
                     stroke="var(--brand)"
-                    strokeWidth={3}
-                    fillOpacity={1}
+                    strokeWidth={2.5}
                     fill="url(#colorMetric)"
-                    animationDuration={1500}
+                    fillOpacity={1}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartContainer>
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </div>
+      </section>
 
-      {/* Side-by-Side In-depth Charts */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border-border/40 bg-background/40 backdrop-blur-md rounded-3xl overflow-hidden group">
-          <CardHeader className="p-6 pb-2">
-            <CardTitle className="text-sm font-black text-foreground">Reach vs Conversion</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase text-muted-foreground/60">Impressions & Clicks Overlay</CardDescription>
-          </CardHeader>
-          <CardContent className="p-6 pt-0">
-            <div className="h-[280px] w-full mt-4">
-              <ChartContainer config={chartConfig} className="h-full w-full">
+      {/* Dual charts */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-border bg-surface">
+          <header className="border-b border-border px-6 py-5">
+            <h2 className="font-display text-base font-medium text-primary-text">Impressions vs clicks</h2>
+            <p className="mt-0.5 text-xs text-muted-text">Reach and engagement by day</p>
+          </header>
+          <div className="p-4 md:p-6">
+            {analyticsData.length === 0 ? (
+              <EmptyChart isLoading={isLoading} height="h-[260px]" />
+            ) : (
+              <ChartContainer config={chartConfig} className="h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={analyticsData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
-                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700 }} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar dataKey="impressions" fill="var(--brand)" opacity={0.7} radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="clicks" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                  <BarChart data={analyticsData} margin={{ left: -12, right: 8, top: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} />
+                    <YAxis axisLine={false} tickLine={false} tick={axisTick} width={48} />
+                    <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
+                    <Bar dataKey="impressions" fill="var(--brand)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="clicks" fill="var(--gold)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
-            </div>
-          </CardContent>
-        </Card>
+            )}
+          </div>
+        </section>
 
-        <Card className="border-border/40 bg-background/40 backdrop-blur-md rounded-3xl overflow-hidden">
-          <CardHeader className="p-6 pb-2">
-            <CardTitle className="text-sm font-black text-foreground">Engagement Quality</CardTitle>
-            <CardDescription className="text-[10px] font-bold uppercase text-muted-foreground/60">Average CTR Timeline</CardDescription>
-          </CardHeader>
-          <CardContent className="p-6 pt-0">
-            <div className="h-[280px] w-full mt-4">
-              <ChartContainer config={chartConfig} className="h-full w-full">
+        <section className="rounded-2xl border border-border bg-surface">
+          <header className="border-b border-border px-6 py-5">
+            <h2 className="font-display text-base font-medium text-primary-text">CTR over time</h2>
+            <p className="mt-0.5 text-xs text-muted-text">Average click-through rate</p>
+          </header>
+          <div className="p-4 md:p-6">
+            {analyticsData.length === 0 ? (
+              <EmptyChart isLoading={isLoading} height="h-[260px]" />
+            ) : (
+              <ChartContainer config={chartConfig} className="h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={analyticsData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.2} />
-                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700 }} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
+                  <LineChart data={analyticsData} margin={{ left: -12, right: 8, top: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} />
+                    <YAxis axisLine={false} tickLine={false} tick={axisTick} width={48} />
+                    <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
                     <Line
                       type="monotone"
                       dataKey="ctr"
                       stroke="var(--brand)"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "var(--brand)", strokeWidth: 2, stroke: "#fff" }}
-                      activeDot={{ r: 6, strokeWidth: 0 }}
+                      strokeWidth={2.5}
+                      dot={false}
+                      activeDot={{ r: 5, strokeWidth: 0, fill: "var(--brand)" }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </ChartContainer>
-            </div>
-          </CardContent>
-        </Card>
+            )}
+          </div>
+        </section>
       </div>
+    </div>
+  )
+}
+
+function EmptyChart({ isLoading, height = "h-[360px]" }: { isLoading: boolean; height?: string }) {
+  if (isLoading) {
+    return (
+      <div className={`flex ${height} items-center justify-center`}>
+        <Loader label="Loading analytics" className="h-auto" />
+      </div>
+    )
+  }
+  return (
+    <div className={`flex ${height} flex-col items-center justify-center gap-2 text-center`}>
+      <span className="eyebrow">No data yet</span>
+      <p className="max-w-xs text-sm text-secondary-text">
+        There&apos;s no activity in this date range yet. Data appears as traffic flows.
+      </p>
     </div>
   )
 }

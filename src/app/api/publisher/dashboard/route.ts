@@ -43,21 +43,39 @@ export async function GET(request: NextRequest) {
 
     // Calculate stats from ad placements
     const allPlacements = publisherProfile.adSpaces.flatMap(space => space.adPlacements)
-    
+    const adSpaceIds = publisherProfile.adSpaces.map(space => space.id)
+
     const totalImpressions = allPlacements.reduce((sum, placement) => sum + placement.impressions, 0)
     const totalClicks = allPlacements.reduce((sum, placement) => sum + placement.clicks, 0)
     const totalEarnings = allPlacements.reduce((sum, placement) => sum + placement.revenue, 0)
-    
-    // Calculate today's stats (mock for now since we don't have date filtering)
-    const todayImpressions = Math.floor(totalImpressions * 0.05) // Assume 5% of total is today
-    const todayClicks = Math.floor(totalClicks * 0.05)
-    const todayEarnings = totalEarnings * 0.05
-    
+
+    // Real "today" metrics from timestamped tracking data
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+
+    const [todayClickAgg, todayImpressionAgg] = await Promise.all([
+      prisma.clickTracking.aggregate({
+        where: { publisherId: publisherProfile.id, clickedAt: { gte: startOfToday } },
+        _count: { _all: true },
+        _sum: { publisherRevenue: true },
+      }),
+      adSpaceIds.length
+        ? prisma.frequencyTracking.aggregate({
+            where: { adSpaceId: { in: adSpaceIds }, createdAt: { gte: startOfToday } },
+            _sum: { impressions: true },
+          })
+        : Promise.resolve({ _sum: { impressions: 0 } } as { _sum: { impressions: number | null } }),
+    ])
+
+    const todayClicks = todayClickAgg._count._all
+    const todayEarnings = todayClickAgg._sum.publisherRevenue ?? 0
+    const todayImpressions = todayImpressionAgg._sum.impressions ?? 0
+
     const ctr = totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0
 
     const stats = {
       totalEarnings: parseFloat(totalEarnings.toFixed(2)),
-      todayEarnings: parseFloat(todayEarnings.toFixed(2)),
+      todayEarnings: parseFloat(Number(todayEarnings).toFixed(2)),
       totalImpressions,
       todayImpressions,
       totalClicks,
@@ -70,28 +88,21 @@ export async function GET(request: NextRequest) {
       adminNotes: publisherProfile.adminNotes,
     }
 
-    // Generate recent activity (mock for now)
-    const recentActivity = [
-      {
-        id: "1",
-        type: "earning",
-        amount: 0.75,
-        timestamp: new Date(Date.now() - 1000 * 60 * 15),
-        adSpaceName: publisherProfile.adSpaces[0]?.name || "Header Banner"
-      },
-      {
-        id: "2",
-        type: "click",
-        timestamp: new Date(Date.now() - 1000 * 60 * 30),
-        adSpaceName: publisherProfile.adSpaces[1]?.name || "Sidebar Ad"
-      },
-      {
-        id: "3",
-        type: "impression",
-        timestamp: new Date(Date.now() - 1000 * 60 * 45),
-        adSpaceName: publisherProfile.adSpaces[2]?.name || "Footer Banner"
-      }
-    ]
+    // Real recent activity from the latest tracked clicks
+    const recentClicks = await prisma.clickTracking.findMany({
+      where: { publisherId: publisherProfile.id },
+      orderBy: { clickedAt: "desc" },
+      take: 6,
+      include: { adSpace: { select: { name: true } } },
+    })
+
+    const recentActivity = recentClicks.map((click) => ({
+      id: click.id,
+      type: click.publisherRevenue > 0 ? "earning" : "click",
+      amount: click.publisherRevenue > 0 ? parseFloat(click.publisherRevenue.toFixed(2)) : undefined,
+      timestamp: click.clickedAt,
+      adSpaceName: click.adSpace?.name || "Ad space",
+    }))
 
     return NextResponse.json({
       stats,

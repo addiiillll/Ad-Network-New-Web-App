@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { MapPin } from 'lucide-react'
 
 interface LocationData {
   countries: Array<{ id: string; name: string; code: string }>
@@ -115,15 +114,15 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <div className="space-y-2">
-        <Label htmlFor="country" className="text-sm font-medium text-foreground">Country *</Label>
+        <Label htmlFor="country" className="text-sm font-medium text-primary-text">Country *</Label>
         <Select
           value={value.countryId || ''}
           onValueChange={handleCountryChange}
           disabled={disabled || loading.countries}
         >
-          <SelectTrigger className="h-12 text-base">
+          <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
             <SelectValue placeholder={loading.countries ? "Loading..." : "Select country"} />
           </SelectTrigger>
           <SelectContent>
@@ -137,13 +136,13 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="state" className="text-sm font-medium text-foreground">State/Province *</Label>
+        <Label htmlFor="state" className="text-sm font-medium text-primary-text">State/Province *</Label>
         <Select
           value={value.stateId || ''}
           onValueChange={handleStateChange}
           disabled={disabled || loading.states || !value.countryId}
         >
-          <SelectTrigger className="h-12 text-base">
+          <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
             <SelectValue placeholder={loading.states ? "Loading..." : "Select state"} />
           </SelectTrigger>
           <SelectContent>
@@ -157,13 +156,13 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="city" className="text-sm font-medium text-foreground">City *</Label>
+        <Label htmlFor="city" className="text-sm font-medium text-primary-text">City *</Label>
         <Select
           value={value.cityId || ''}
           onValueChange={handleCityChange}
           disabled={disabled || loading.cities || !value.stateId}
         >
-          <SelectTrigger className="h-12 text-base">
+          <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
             <SelectValue placeholder={loading.cities ? "Loading..." : "Select city"} />
           </SelectTrigger>
           <SelectContent>
@@ -177,14 +176,14 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="pincode" className="text-sm font-medium text-foreground">Pincode/ZIP</Label>
+        <Label htmlFor="pincode" className="text-sm font-medium text-primary-text">Pincode/ZIP</Label>
         <Input
           id="pincode"
           placeholder="Enter pincode"
           value={value.pincode || ''}
           onChange={(e) => handlePincodeChange(e.target.value)}
           disabled={disabled}
-          className="h-12 text-base"
+          className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur"
         />
       </div>
     </div>

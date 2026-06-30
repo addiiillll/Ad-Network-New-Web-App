@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Loader, Spinner } from "@/components/ui/loader"
 import { toast } from "sonner"
 import { 
   Eye, 
@@ -123,9 +124,9 @@ export default function FrequencyDashboard() {
 
   const getFrequencyColor = (frequency: number, cap: number) => {
     const ratio = frequency / cap
-    if (ratio >= 1) return "text-red-600"
-    if (ratio >= 0.8) return "text-yellow-600"
-    return "text-green-600"
+    if (ratio >= 1) return "text-danger"
+    if (ratio >= 0.8) return "text-warning"
+    return "text-brand"
   }
 
   const getDeviceIcon = (deviceType: string) => {
@@ -137,78 +138,75 @@ export default function FrequencyDashboard() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
-    )
+    return <Loader label="Loading frequency" fullscreen />
   }
 
   const selectedCampaignData = analytics?.campaigns.find(c => c.campaign.id === selectedCampaign)
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-            Frequency <span className="text-balance">Management</span>
+          <span className="eyebrow">Advertiser · Frequency</span>
+          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+            Frequency
           </h1>
-          <p className="text-xl text-muted-foreground leading-relaxed">
+          <p className="mt-1.5 text-sm text-secondary-text">
             Control how often your ads are shown to the same users.
           </p>
         </div>
-        <Button onClick={fetchFrequencyAnalytics} variant="outline" size="lg" className="px-8 py-4 text-lg font-medium">
-          <BarChart3 className="h-5 w-5 mr-2" />
-          Refresh Data
+        <Button onClick={fetchFrequencyAnalytics} variant="outline" className="h-10 rounded-full border-border px-5 text-sm font-medium">
+          <BarChart3 className="size-4" />
+          Refresh
         </Button>
       </div>
 
       {/* Summary Cards */}
       {analytics?.summary && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          <Card className="border-border/50 hover:border-border transition-colors">
+          <Card className="rounded-2xl border-border bg-surface shadow-none transition-colors hover:border-brand/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Total Campaigns</CardTitle>
-              <BarChart3 className="h-6 w-6 text-muted-foreground" />
+              <CardTitle className="text-base font-medium text-primary-text">Total Campaigns</CardTitle>
+              <BarChart3 className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{analytics.summary.totalCampaigns}</div>
-              <p className="text-muted-foreground">
+              <div className="text-3xl font-display font-medium text-primary-text mb-2">{analytics.summary.totalCampaigns}</div>
+              <p className="text-muted-text">
                 {analytics.summary.activeCampaigns} active
               </p>
             </CardContent>
           </Card>
 
-          <Card className="border-border/50 hover:border-border transition-colors">
+          <Card className="rounded-2xl border-border bg-surface shadow-none transition-colors hover:border-brand/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Total Users</CardTitle>
-              <Users className="h-6 w-6 text-muted-foreground" />
+              <CardTitle className="text-base font-medium text-primary-text">Total Users</CardTitle>
+              <Users className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{analytics.summary.totalUsers.toLocaleString()}</div>
+              <div className="text-3xl font-display font-medium text-primary-text mb-2">{analytics.summary.totalUsers.toLocaleString()}</div>
             </CardContent>
           </Card>
 
-          <Card className="border-border/50 hover:border-border transition-colors">
+          <Card className="rounded-2xl border-border bg-surface shadow-none transition-colors hover:border-brand/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Avg Frequency</CardTitle>
-              <Eye className="h-6 w-6 text-muted-foreground" />
+              <CardTitle className="text-base font-medium text-primary-text">Avg Frequency</CardTitle>
+              <Eye className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">{analytics.summary.averageFrequency.toFixed(1)}</div>
+              <div className="text-3xl font-display font-medium text-primary-text mb-2">{analytics.summary.averageFrequency.toFixed(1)}</div>
             </CardContent>
           </Card>
 
-          <Card className="border-border/50 hover:border-border transition-colors">
+          <Card className="rounded-2xl border-border bg-surface shadow-none transition-colors hover:border-brand/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <CardTitle className="text-base font-medium text-foreground">Frequency Health</CardTitle>
-              <CheckCircle className="h-6 w-6 text-muted-foreground" />
+              <CardTitle className="text-base font-medium text-primary-text">Frequency Health</CardTitle>
+              <CheckCircle className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-light text-foreground mb-2">
+              <div className="text-3xl font-display font-medium text-primary-text mb-2">
                 {analytics.summary.averageFrequency <= 5 ? "Good" : "High"}
               </div>
-              <p className="text-muted-foreground">
+              <p className="text-muted-text">
                 {analytics.summary.averageFrequency <= 3 ? "Optimal range" : 
                  analytics.summary.averageFrequency <= 5 ? "Acceptable" : "Consider reducing"}
               </p>
@@ -226,12 +224,12 @@ export default function FrequencyDashboard() {
 
         <TabsContent value="overview" className="space-y-8">
           {analytics?.campaigns.map(({ campaign, analytics: campAnalytics }) => (
-            <Card key={campaign.id} className="border-border/50">
+            <Card key={campaign.id} className="rounded-2xl border-border bg-surface shadow-none">
               <CardHeader className="pb-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-2xl font-light text-foreground">{campaign.name}</CardTitle>
-                    <CardDescription className="text-lg text-muted-foreground leading-relaxed">
+                    <CardTitle className="text-2xl font-display font-medium text-primary-text">{campaign.name}</CardTitle>
+                    <CardDescription className="text-lg text-muted-text leading-relaxed">
                       Frequency Cap: {campaign.frequencyCap} per {campaign.frequencyPeriod.toLowerCase()}
                     </CardDescription>
                   </div>
@@ -251,35 +249,35 @@ export default function FrequencyDashboard() {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
-                    <Label className="text-sm text-muted-foreground">Total Users</Label>
+                    <Label className="text-sm text-muted-text">Total Users</Label>
                     <div className="text-xl font-semibold">{campAnalytics.totalUsers.toLocaleString()}</div>
                   </div>
                   <div>
-                    <Label className="text-sm text-muted-foreground">Avg Frequency</Label>
+                    <Label className="text-sm text-muted-text">Avg Frequency</Label>
                     <div className={`text-xl font-semibold ${getFrequencyColor(campAnalytics.averageFrequency, campaign.frequencyCap)}`}>
                       {campAnalytics.averageFrequency.toFixed(1)}
                     </div>
                   </div>
                   <div>
-                    <Label className="text-sm text-muted-foreground">Capped Users</Label>
+                    <Label className="text-sm text-muted-text">Capped Users</Label>
                     <div className="text-xl font-semibold">
                       {campAnalytics.cappedUsers}
                       {campAnalytics.totalUsers > 0 && (
-                        <span className="text-sm text-muted-foreground ml-1">
+                        <span className="text-sm text-muted-text ml-1">
                           ({((campAnalytics.cappedUsers / campAnalytics.totalUsers) * 100).toFixed(1)}%)
                         </span>
                       )}
                     </div>
                   </div>
                   <div>
-                    <Label className="text-sm text-muted-foreground">Frequency Health</Label>
+                    <Label className="text-sm text-muted-text">Frequency Health</Label>
                     <div className="flex items-center space-x-1">
                       {campAnalytics.averageFrequency <= 3 ? (
-                        <CheckCircle className="h-4 w-4 text-green-500" />
+                        <CheckCircle className="h-4 w-4 text-brand" />
                       ) : campAnalytics.averageFrequency <= 5 ? (
-                        <Clock className="h-4 w-4 text-yellow-500" />
+                        <Clock className="h-4 w-4 text-warning" />
                       ) : (
-                        <AlertTriangle className="h-4 w-4 text-red-500" />
+                        <AlertTriangle className="h-4 w-4 text-danger" />
                       )}
                       <span className="text-sm">
                         {campAnalytics.averageFrequency <= 3 ? "Optimal" : 
@@ -292,7 +290,7 @@ export default function FrequencyDashboard() {
                 {/* Frequency Distribution */}
                 {campAnalytics.frequencyDistribution.length > 0 && (
                   <div className="mt-4">
-                    <Label className="text-sm text-muted-foreground mb-2 block">Frequency Distribution</Label>
+                    <Label className="text-sm text-muted-text mb-2 block">Frequency Distribution</Label>
                     <div className="space-y-2">
                       {campAnalytics.frequencyDistribution.slice(0, 5).map(({ frequency, users }) => (
                         <div key={frequency} className="flex items-center space-x-2">
@@ -301,7 +299,7 @@ export default function FrequencyDashboard() {
                             value={(users / campAnalytics.totalUsers) * 100} 
                             className="flex-1"
                           />
-                          <span className="text-sm text-muted-foreground w-16">
+                          <span className="text-sm text-muted-text w-16">
                             {users} users
                           </span>
                         </div>
@@ -315,13 +313,13 @@ export default function FrequencyDashboard() {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-8">
-          <Card className="border-border/50">
+          <Card className="rounded-2xl border-border bg-surface shadow-none">
             <CardHeader className="pb-8">
-              <CardTitle className="flex items-center text-2xl font-light text-foreground">
+              <CardTitle className="flex items-center text-2xl font-display font-medium text-primary-text">
                 <Settings className="h-7 w-7 mr-3" />
                 Frequency Configuration
               </CardTitle>
-              <CardDescription className="text-lg text-muted-foreground leading-relaxed">
+              <CardDescription className="text-lg text-muted-text leading-relaxed">
                 Set frequency caps to control how often users see your ads
               </CardDescription>
             </CardHeader>
@@ -368,7 +366,7 @@ export default function FrequencyDashboard() {
                       frequencyCap: parseInt(e.target.value) || 1
                     })}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-text mt-1">
                     Maximum impressions per user (1-50)
                   </p>
                 </div>
@@ -391,16 +389,16 @@ export default function FrequencyDashboard() {
                       <SelectItem value="CAMPAIGN">Campaign Duration</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-text mt-1">
                     Time period for frequency cap
                   </p>
                 </div>
               </div>
 
               {/* Frequency Recommendations */}
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <h4 className="font-medium text-sm mb-2">💡 Frequency Recommendations</h4>
-                <ul className="text-sm text-muted-foreground space-y-1">
+              <div className="rounded-xl border border-brand/20 bg-brand/[0.06] p-4">
+                <h4 className="mb-2 text-sm font-medium text-primary-text">Frequency recommendations</h4>
+                <ul className="text-sm text-muted-text space-y-1">
                   <li>• <strong>Brand Awareness:</strong> 3-5 impressions per day</li>
                   <li>• <strong>Performance Campaigns:</strong> 2-3 impressions per day</li>
                   <li>• <strong>Retargeting:</strong> 5-8 impressions per week</li>
@@ -408,12 +406,13 @@ export default function FrequencyDashboard() {
                 </ul>
               </div>
 
-              <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={fetchFrequencyAnalytics}>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={fetchFrequencyAnalytics} className="h-10 rounded-full border-border px-5 text-sm font-medium">
                   Reset
                 </Button>
-                <Button onClick={updateFrequencySettings} disabled={updating || !selectedCampaign}>
-                  {updating ? "Updating..." : "Save Settings"}
+                <Button onClick={updateFrequencySettings} disabled={updating || !selectedCampaign} className="h-10 rounded-full px-6 text-sm font-semibold">
+                  {updating ? <Spinner size="sm" /> : null}
+                  {updating ? "Saving" : "Save settings"}
                 </Button>
               </div>
             </CardContent>
@@ -422,10 +421,10 @@ export default function FrequencyDashboard() {
 
         <TabsContent value="analytics" className="space-y-8">
           {selectedCampaignData && (
-            <Card className="border-border/50">
+            <Card className="rounded-2xl border-border bg-surface shadow-none">
               <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-light text-foreground">Detailed Analytics: {selectedCampaignData.campaign.name}</CardTitle>
-                <CardDescription className="text-lg text-muted-foreground leading-relaxed">
+                <CardTitle className="text-2xl font-display font-medium text-primary-text">Detailed Analytics: {selectedCampaignData.campaign.name}</CardTitle>
+                <CardDescription className="text-lg text-muted-text leading-relaxed">
                   In-depth frequency analysis and user behavior
                 </CardDescription>
               </CardHeader>
@@ -436,7 +435,7 @@ export default function FrequencyDashboard() {
                     <h4 className="font-medium mb-3">Top Frequency Users</h4>
                     <div className="space-y-2">
                       {selectedCampaignData.analytics.topFrequencyUsers.map((user, index) => (
-                        <div key={user.fingerprint} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                        <div key={user.fingerprint} className="flex items-center justify-between rounded-xl border border-border bg-surface-secondary/40 p-3">
                           <div className="flex items-center space-x-2">
                             <span className="text-sm font-mono">{user.fingerprint}</span>
                           </div>

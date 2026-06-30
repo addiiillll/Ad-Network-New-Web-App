@@ -5,10 +5,11 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { IconCreditCard, IconLock, IconUserCheck } from "@tabler/icons-react"
+import { CreditCard, Lock, UserCheck } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { Loader } from "@/components/ui/loader"
+import { cn } from "@/lib/utils"
 
 type ApprovalState = {
   loading: boolean
@@ -46,9 +47,7 @@ export default function AdvertiserDashboardLayout({
       try {
         const response = await fetch("/api/advertiser/dashboard")
         const data = await response.json()
-
         if (!mounted) return
-
         setApproval({
           loading: false,
           approved: Boolean(data?.stats?.adminVerified),
@@ -71,72 +70,70 @@ export default function AdvertiserDashboardLayout({
   }
 
   if (approval.loading || status === "loading") {
-    return <ApprovalGateSkeleton />
+    return <Loader label="Checking access" fullscreen />
   }
 
   return <ApprovalGate />
 }
 
 function ApprovalGate() {
+  const steps = ["Verification", "Billing readiness", "Operations approval"]
+
   return (
     <div className="space-y-6">
-      <Card className="rounded-xl border-warning/30 bg-surface p-6 shadow-none md:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <section className="rounded-2xl border border-warning/30 bg-warning/[0.05] p-6 md:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex gap-4">
-            <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-warning/40 bg-warning/10">
-              <IconLock className="size-6 text-warning" stroke={1.75} />
-            </div>
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-warning/30 bg-warning/10 text-warning">
+              <Lock className="size-5" />
+            </span>
             <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                Approval required
-              </p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-primary-text">
-                This exchange module is locked
+              <span className="eyebrow text-warning">Approval required</span>
+              <h1 className="mt-2 font-display text-2xl font-medium tracking-tight text-primary-text md:text-3xl">
+                This module is locked
               </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-                Campaigns, ads, analytics, pacing, and frequency controls become available after operations approves your advertiser account.
+              <p className="mt-2.5 max-w-2xl text-sm leading-6 text-secondary-text">
+                Campaigns, ads, analytics, pacing, and frequency controls become available after operations approves
+                your advertiser account.
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
-            <Button asChild className="h-11 rounded-md bg-brand text-primary-foreground hover:bg-brand-hover">
+            <Button asChild className="h-11 rounded-full px-6 text-sm font-semibold">
               <Link href="/dashboard/advertiser">
-                <IconUserCheck className="size-4" stroke={1.75} />
+                <UserCheck className="size-4" />
                 Open verification
               </Link>
             </Button>
-            <Button asChild variant="outline" className="h-11 rounded-md border-border">
+            <Button asChild variant="outline" className="h-11 rounded-full border-border px-6 text-sm font-medium">
               <Link href="/dashboard/advertiser/billing">
-                <IconCreditCard className="size-4" stroke={1.75} />
+                <CreditCard className="size-4" />
                 Review billing
               </Link>
             </Button>
           </div>
         </div>
-      </Card>
+      </section>
 
-      <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
-        <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
-          {["Verification", "Billing readiness", "Operations approval"].map((item, index) => (
-            <div key={item} className="bg-surface p-5">
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                Step {index + 1}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-primary-text">{item}</p>
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="grid md:grid-cols-3">
+          {steps.map((item, index) => (
+            <div
+              key={item}
+              className={cn(
+                "p-6",
+                index !== steps.length - 1 && "border-b border-border md:border-b-0 md:border-r"
+              )}
+            >
+              <span className="font-mono text-sm tabular-nums text-muted-text">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <p className="mt-3 text-sm font-medium text-primary-text">{item}</p>
             </div>
           ))}
         </div>
-      </Card>
-    </div>
-  )
-}
-
-function ApprovalGateSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="h-[420px] animate-pulse rounded-xl bg-surface-secondary" />
+      </section>
     </div>
   )
 }

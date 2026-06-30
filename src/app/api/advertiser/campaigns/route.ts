@@ -73,19 +73,33 @@ export async function GET(request: NextRequest) {
             impressions: true,
             clicks: true,
             conversions: true,
-            cost: true,
           },
         },
       },
       orderBy: { createdAt: "desc" },
     })
 
+    // Source of truth for "spent": campaignAnalytics.spend. This is the same
+    // store the bidding engine uses for budget gating, so the spend shown here
+    // always matches what the engine charges against the budget. (Impressions/
+    // clicks/conversions still come from adPlacements, which carry the per-
+    // placement breakdown.)
+    const campaignIds = campaigns.map((c) => c.id)
+    const spendRows = campaignIds.length
+      ? await prisma.campaignAnalytics.groupBy({
+          by: ["campaignId"],
+          where: { campaignId: { in: campaignIds } },
+          _sum: { spend: true },
+        })
+      : []
+    const spentByCampaign = new Map(spendRows.map((r) => [r.campaignId, r._sum.spend || 0]))
+
     // Calculate metrics for each campaign
     const campaignsWithMetrics = campaigns.map((campaign) => {
       const totalImpressions = campaign.adPlacements.reduce((sum, p) => sum + p.impressions, 0)
       const totalClicks = campaign.adPlacements.reduce((sum, p) => sum + p.clicks, 0)
       const totalConversions = campaign.adPlacements.reduce((sum, p) => sum + p.conversions, 0)
-      const totalSpent = campaign.adPlacements.reduce((sum, p) => sum + p.cost, 0)
+      const totalSpent = spentByCampaign.get(campaign.id) || 0
       const ctr = totalImpressions > 0 ? (totalClicks / totalImpressions) * 100 : 0
       const costPerClick = totalClicks > 0 ? totalSpent / totalClicks : 0
       const costPerConversion = totalConversions > 0 ? totalSpent / totalConversions : 0

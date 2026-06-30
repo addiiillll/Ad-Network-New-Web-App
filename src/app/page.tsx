@@ -1,546 +1,551 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import {
-  IconArrowRight,
-  IconChartBar,
-  IconCircleCheck,
-  IconClock,
-  IconCreditCard,
-  IconDatabase,
-  IconFilter,
-  IconNetwork,
-  IconReportAnalytics,
-  IconRoute,
-  IconTrendingUp,
-} from "@tabler/icons-react";
+import { IconArrowRight, IconArrowUpRight } from "@tabler/icons-react";
 
 import { Footer } from "@/components/footer";
-import { Reveal } from "@/components/reveal";
+import { Reveal, Stagger, StaggerItem } from "@/components/reveal";
+import { Marquee } from "@/components/magicui/marquee";
 import { Button } from "@/components/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
-const trustMetrics = [
-  { value: "99.9%", label: "Exchange uptime" },
-  { value: "<120ms", label: "Median route decision" },
-  { value: "24/7", label: "Traffic monitoring" },
-  { value: "$42.6k", label: "Revenue routed preview" },
+const IMG = {
+  hero: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=2400&q=80",
+  publishers: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1600&q=80",
+  advertisers: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1600&q=80",
+  cta: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2070&q=80",
+};
+
+const heroIndex = [
+  { num: "01", label: "Publishers", note: "Monetize every placement", href: "#publishers" },
+  { num: "02", label: "Advertisers", note: "Reach verified audiences", href: "#advertisers" },
+  { num: "03", label: "How it works", note: "Traffic to settled revenue", href: "#how-it-works" },
 ];
 
-const exchangeSteps = [
+const marqueeWords = [
+  "Transparent routing",
+  "Verified supply",
+  "Brand-safe demand",
+  "Real-time revenue",
+  "Global reach",
+  "Honest pricing",
+];
+
+const statsBand = [
+  ["$42M+", "Revenue routed to date"],
+  ["8.4B", "Monthly ad requests"],
+  ["1,200+", "Active publishers"],
+  ["<120ms", "Median route decision"],
+];
+
+const publisherFeatures = [
+  "Monetize every placement with competing demand",
+  "Track revenue by site, unit, day, and source",
+  "Get paid on time, with fully itemized reporting",
+];
+
+const advertiserFeatures = [
+  "Reach verified audiences across premium supply",
+  "Control spend, pacing, and frequency with precision",
+  "See conversions and ROAS beside every dollar",
+];
+
+const steps = [
   {
-    title: "Supply enters",
-    description: "Publisher sites and ad units send verified requests into the exchange.",
-    icon: IconDatabase,
+    index: "01",
+    title: "Connect your supply",
+    description:
+      "Publishers add sites and ad units. We verify quality and open them to competing demand within minutes — no lengthy integration.",
   },
   {
-    title: "Demand responds",
-    description: "Campaigns compete through quality, budget, audience, and performance signals.",
-    icon: IconRoute,
+    index: "02",
+    title: "Let demand compete",
+    description:
+      "Advertisers bid on audiences using budget, targeting, and performance signals. Every auction is settled in real time.",
   },
   {
-    title: "Value is routed",
-    description: "Revenue, spend, fill rate, and conversion outcomes return to the right operators.",
-    icon: IconTrendingUp,
+    index: "03",
+    title: "Route the value back",
+    description:
+      "Revenue, spend, fill, and conversions return to the right operators — itemized down to the individual placement.",
   },
 ];
 
-const publisherBenefits = [
-  "Site and ad unit health in one operational view",
-  "Revenue routed by property, placement, day, and demand source",
-  "Payments, reports, and support connected to the same traffic flow",
-];
-
-const advertiserBenefits = [
-  "Campaign spend, CTR, conversions, and reach in one view",
-  "Creative, audience, and billing state tied to campaign health",
-  "Consistent filters and exports across performance workflows",
-];
-
-const previewRows = [
-  { source: "News site", destination: "Retail campaign", status: "Flowing", value: "$12,840" },
-  { source: "Finance blog", destination: "SaaS demand", status: "Delayed", value: "$8,410" },
-  { source: "Sports app", destination: "Travel campaign", status: "Flowing", value: "$6,970" },
+const principles = [
+  {
+    title: "Transparent by default",
+    description:
+      "Every fee, every route, every settlement is visible. No mystery margins and no hidden intermediaries between supply and demand.",
+  },
+  {
+    title: "Fast where it counts",
+    description:
+      "Sub-120ms auctions keep pages quick and demand competitive, so attention is never left waiting on the table.",
+  },
+  {
+    title: "Revenue you can act on",
+    description:
+      "Financial signals sit beside traffic signals — the same view that surfaces a dip is the one you use to correct it.",
+  },
 ];
 
 const faqs = [
   {
-    question: "Is this an ad network?",
+    question: "How is AdNet different from an ad network?",
     answer:
-      "No. The interface is designed around an exchange model: publisher supply, marketplace routing, advertiser demand, and transparent outcomes.",
+      "A network resells inventory behind a curtain. AdNet is an exchange: publisher supply and advertiser demand meet directly, and every route, fee, and settlement stays visible to both sides.",
   },
   {
-    question: "Why does the product use Flow Grid visuals?",
+    question: "How fast can I start earning?",
     answer:
-      "Flow Grid makes the core product legible. Traffic enters, demand responds, value routes back, and operators can see where attention is needed.",
+      "Most publishers verify a property and go live the same day. Add your site, place an ad unit, and competing demand begins routing immediately.",
   },
   {
-    question: "Will previews use fake analytics?",
+    question: "Is the supply brand-safe and verified?",
     answer:
-      "No. Production product pages must show real data, loading states, empty states, or errors. The landing page uses structural preview data only.",
+      "Yes. Every property is reviewed and continuously monitored for quality and fraud, so advertisers bid with confidence and publishers keep premium demand.",
   },
   {
-    question: "Is the dashboard dark-first?",
+    question: "What does it cost?",
     answer:
-      "Yes. Dashboard surfaces are designed dark-first for long operational sessions, then adapted carefully for light mode.",
+      "A single, transparent revenue share — no setup fees and no hidden margins. You always see the gross, the share, and the net on the same line.",
   },
 ];
 
-function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex rounded-md border border-border bg-surface-secondary px-3 py-1 text-xs font-medium text-secondary-text">
-      {children}
-    </span>
-  );
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <span className="eyebrow">{children}</span>;
 }
 
-function SectionHeading({
-  label,
-  title,
-  description,
-}: {
-  label: string;
-  title: string;
-  description: string;
-}) {
+function SectionHead({ index, label }: { index: string; label: string }) {
   return (
-    <Reveal className="mx-auto max-w-3xl text-center">
-      <SectionLabel>{label}</SectionLabel>
-      <h2 className="mt-4 text-3xl font-bold leading-tight text-primary-text sm:text-4xl lg:text-5xl">{title}</h2>
-      <p className="mt-4 text-base leading-7 text-secondary-text sm:text-lg">{description}</p>
-    </Reveal>
-  );
-}
-
-function LiveExchangeView() {
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-border bg-primary-text p-2 text-background shadow-md dark:bg-surface dark:text-primary-text dark:shadow-none sm:p-3">
-      <div className="rounded-lg border border-background/15 bg-primary-text p-3 dark:border-border dark:bg-surface sm:p-4">
-        <div className="flex flex-col gap-4 border-b border-background/15 pb-4 dark:border-border sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase text-background/60 dark:text-muted-text">Live Exchange View</p>
-            <h2 className="mt-1 text-lg font-semibold text-background dark:text-primary-text">Traffic Routing</h2>
-          </div>
-          <div className="flex w-fit items-center gap-2 rounded-md border border-background/15 px-3 py-2 text-xs text-background/70 dark:border-border dark:text-secondary-text">
-            <span className="size-2 rounded-sm bg-success" />
-            Flowing
-          </div>
-        </div>
-
-        <div className="grid gap-3 py-3 sm:gap-4 sm:py-4 lg:grid-cols-[0.7fr_1.6fr_0.7fr]">
-          <div className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-3">
-            {["Publisher A", "Publisher B", "Publisher C"].map((label, index) => (
-              <div key={label} className="min-w-0 rounded-lg border border-background/15 bg-background/5 p-3 dark:border-border dark:bg-surface-secondary">
-                <p className="text-xs text-background/55 dark:text-muted-text">Supply node</p>
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-background dark:text-primary-text">{label.replace("Publisher ", "P")}</span>
-                  <span className="hidden text-xs text-background/55 dark:text-muted-text sm:inline">{index + 2}.4M</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="relative min-h-72 overflow-hidden rounded-lg border border-background/15 bg-background/5 dark:border-border dark:bg-surface-secondary sm:min-h-80">
-            <div className="absolute inset-0 flow-grid opacity-35" aria-hidden="true" />
-            <div className="absolute left-1/2 top-0 h-full w-px exchange-rail" aria-hidden="true" />
-            <svg
-              className="absolute inset-0 size-full"
-              viewBox="0 0 520 360"
-              role="img"
-              aria-labelledby="live-exchange-title live-exchange-description"
-            >
-              <title id="live-exchange-title">Animated exchange routing visualization</title>
-              <desc id="live-exchange-description">
-                Publisher traffic moves through an exchange node and routes to advertiser demand while counters update.
-              </desc>
-              <g fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5">
-                <path id="route-one" className="flow-path" d="M40 80 C160 80 160 180 260 180 C365 180 370 70 480 70" />
-                <path id="route-two" className="flow-path" d="M40 180 C150 180 170 132 260 132 C350 132 365 180 480 180" />
-                <path id="route-three" className="flow-path" d="M40 280 C160 280 172 230 260 230 C358 230 374 292 480 292" />
-              </g>
-              <g>
-                {[
-                  [40, 80],
-                  [40, 180],
-                  [40, 280],
-                  [260, 180],
-                  [480, 70],
-                  [480, 180],
-                  [480, 292],
-                ].map(([x, y]) => (
-                  <g key={`${x}-${y}`}>
-                    <rect x={x - 15} y={y - 15} width="30" height="30" rx="8" fill="var(--surface)" stroke="var(--border)" />
-                    <circle cx={x} cy={y} r="5" fill="var(--brand)" />
-                  </g>
-                ))}
-              </g>
-            </svg>
-
-            <span className="packet-route-one absolute left-0 top-0 size-2.5 rounded-sm bg-success" aria-hidden="true" />
-            <span className="packet-route-two absolute left-0 top-0 size-2.5 rounded-sm bg-brand" aria-hidden="true" />
-            <span className="packet-route-three absolute left-0 top-0 size-2.5 rounded-sm bg-warning" aria-hidden="true" />
-
-            <div className="absolute left-1/2 top-1/2 w-40 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface p-4 text-primary-text shadow-sm dark:shadow-none sm:w-44">
-              <p className="text-xs font-medium text-secondary-text">Exchange Core</p>
-              <p className="mt-1 text-2xl font-semibold">$42,680</p>
-              <p className="mt-1 text-xs text-muted-text">Revenue routed today</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-3">
-            {["Retail", "SaaS", "Travel"].map((label, index) => (
-              <div key={label} className="min-w-0 rounded-lg border border-background/15 bg-background/5 p-3 dark:border-border dark:bg-surface-secondary">
-                <p className="text-xs text-background/55 dark:text-muted-text">Demand node</p>
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-background dark:text-primary-text">{label}</span>
-                  <span className="hidden text-xs text-background/55 dark:text-muted-text sm:inline">{94 - index * 3}%</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid gap-3 border-t border-background/15 pt-4 dark:border-border sm:grid-cols-3">
-          {[
-            ["Fill rate", "94.2%"],
-            ["Requests", "8.4M"],
-            ["eCPM", "$4.84"],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-background/15 bg-background/5 p-4 dark:border-border dark:bg-surface-secondary">
-              <p className="text-xs text-background/55 dark:text-muted-text">{label}</p>
-              <p className="mt-2 text-xl font-semibold text-background dark:text-primary-text">{value}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="flex items-center gap-5">
+      <span className="font-mono text-xs text-brand">{index}</span>
+      <Eyebrow>{label}</Eyebrow>
+      <span className="rule-flex flex-1" />
     </div>
   );
 }
 
-function SparklinePanel() {
+/* Forest-tinted, contained editorial image */
+function PhotoPanel({ src, className }: { src: string; className?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-6 shadow-sm dark:shadow-none">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-secondary-text">Revenue Routed</p>
-          <p className="mt-2 text-4xl font-semibold text-primary-text">$18,420</p>
-        </div>
-        <IconReportAnalytics className="size-7 text-brand" stroke={1.75} />
-      </div>
-      <svg className="mt-8 h-32 w-full text-brand" viewBox="0 0 520 140" role="img" aria-label="Revenue routed trending upward">
-        <path
-          className="metric-sparkline"
-          d="M8 112 C70 106 82 72 138 78 C198 85 196 44 258 54 C315 63 330 22 386 32 C438 41 452 18 512 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-      </svg>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {[
-          ["Requests", "3.8M"],
-          ["Fill", "94.2%"],
-          ["eCPM", "$4.84"],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-border bg-surface-secondary p-4">
-            <p className="text-xs text-muted-text">{label}</p>
-            <p className="mt-2 text-lg font-semibold text-primary-text">{value}</p>
-          </div>
-        ))}
-      </div>
+    <div className={className}>
+      <img src={src} alt="" aria-hidden="true" className="img-rich absolute inset-0 size-full" />
+      <div className="forest-tint absolute inset-0" aria-hidden="true" />
+      <div className="forest-veil absolute inset-0" aria-hidden="true" />
+      <div className="grain pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-soft-light" aria-hidden="true" />
     </div>
   );
 }
 
 export default function Home() {
   return (
-    <main className="bg-background text-primary-text">
-      <section className="relative overflow-hidden pb-16 pt-28 sm:pt-32 lg:min-h-[90vh] lg:pb-24">
-        <div className="absolute inset-0 flow-grid-soft opacity-70" aria-hidden="true" />
-        <div className="page-container relative grid items-center gap-8 sm:gap-12 lg:grid-cols-12">
-          <Reveal className="lg:col-span-5">
-            <SectionLabel>Advertising Exchange Platform</SectionLabel>
-            <h1 className="mt-6 max-w-3xl text-4xl font-bold leading-none text-primary-text sm:text-6xl lg:text-7xl">
-              Monetize Every Impression. Reach Every Audience.
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-secondary-text sm:mt-6 sm:text-lg sm:leading-8">
-              AdNet connects publisher traffic with advertiser demand through a transparent exchange built around revenue, performance, and operational control.
+    <main className="overflow-x-clip bg-background text-primary-text">
+      {/* ───────────────── HERO ───────────────── */}
+      <section className="relative flex min-h-screen flex-col overflow-hidden">
+        {/* Editorial photographic ground */}
+        <img src={IMG.hero} alt="" aria-hidden="true" className="img-rich absolute inset-0 size-full" />
+        <div className="forest-tint absolute inset-0" aria-hidden="true" />
+        <div
+          className="absolute inset-0"
+          aria-hidden="true"
+          style={{
+            background:
+              "linear-gradient(102deg, var(--background) 6%, color-mix(in srgb, var(--background) 74%, transparent) 44%, color-mix(in srgb, var(--background) 36%, transparent) 74%, transparent 100%)",
+          }}
+        />
+        <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-background to-transparent" aria-hidden="true" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-background to-transparent" aria-hidden="true" />
+        <div className="grain pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-soft-light" aria-hidden="true" />
+
+        <div className="page-container relative flex flex-1 flex-col pt-28 sm:pt-32">
+          {/* Masthead */}
+          <Reveal>
+            <div className="flex items-center justify-between gap-4 border-b border-border/45 pb-5">
+              <Eyebrow>The transparent advertising exchange</Eyebrow>
+              <Eyebrow>Edition 2026</Eyebrow>
+            </div>
+          </Reveal>
+
+          {/* Statement */}
+          <div className="flex flex-1 flex-col justify-center py-14 lg:py-20">
+            <Reveal>
+              <h1 className="max-w-5xl font-display text-[3.25rem] font-medium leading-[0.9] tracking-[-0.03em] text-balance sm:text-7xl lg:text-[7.25rem]">
+                Every impression,
+                <br />
+                <span className="italic font-light text-brand">in plain sight.</span>
+              </h1>
+            </Reveal>
+
+            <Reveal delay={0.12}>
+              <p className="mt-9 max-w-xl text-lg leading-8 text-secondary-text">
+                AdNet routes publisher traffic to advertiser demand through one
+                transparent exchange — revenue, performance, and control kept in
+                full view.
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.2}>
+              <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+                <Button asChild className="h-13 rounded-full px-7 text-base font-semibold transition-transform duration-200 hover:-translate-y-0.5">
+                  <Link href="/auth/signup">
+                    Start for free
+                    <IconArrowRight className="size-5" stroke={2} />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-13 rounded-full border-border/70 bg-surface/20 px-7 text-base font-semibold backdrop-blur">
+                  <Link href="/contact">Talk to sales</Link>
+                </Button>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Editorial index */}
+          <Reveal delay={0.26}>
+            <div className="grid border-t border-border/45 sm:grid-cols-3">
+              {heroIndex.map((item, i) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className={`group flex items-center justify-between gap-4 py-6 transition-colors duration-200 hover:no-underline sm:py-7 ${
+                    i > 0 ? "border-t border-border/45 sm:border-l sm:border-t-0 sm:pl-8" : ""
+                  } ${i < 2 ? "sm:pr-8" : ""}`}
+                >
+                  <span className="flex items-baseline gap-4">
+                    <span className="font-mono text-xs text-brand">{item.num}</span>
+                    <span>
+                      <span className="block font-display text-xl font-medium text-primary-text">
+                        {item.label}
+                      </span>
+                      <span className="mt-1 block text-sm text-muted-text">{item.note}</span>
+                    </span>
+                  </span>
+                  <IconArrowUpRight
+                    className="size-5 shrink-0 text-muted-text transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand"
+                    stroke={1.5}
+                  />
+                </Link>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ───────────────── MARQUEE ───────────────── */}
+      <section className="border-y border-border bg-surface py-6">
+        <Marquee pauseOnHover className="marquee-band [--duration:26s] [--gap:0rem]">
+          {marqueeWords.map((word) => (
+            <span key={word} className="flex items-center">
+              <span className="px-9 font-display text-2xl font-light italic text-secondary-text sm:text-3xl">
+                {word}
+              </span>
+              <span className="text-brand" aria-hidden="true">/</span>
+            </span>
+          ))}
+        </Marquee>
+      </section>
+
+      {/* ───────────────── MANIFESTO ───────────────── */}
+      <section className="py-24 lg:py-36">
+        <div className="page-container">
+          <SectionHead index="00" label="The premise" />
+          <Reveal>
+            <p className="mt-12 max-w-5xl font-display text-3xl font-light leading-[1.28] tracking-tight text-balance sm:text-4xl lg:text-[3.4rem] lg:leading-[1.16]">
+              No black boxes. No mystery fees. A clean marketplace where traffic
+              enters, demand answers, and{" "}
+              <span className="italic text-brand">value routes back</span> —
+              every signal visible from source to settlement.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild className="h-12 rounded-md px-6 text-base font-semibold">
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ───────────────── STATS BAND ───────────────── */}
+      <section className="border-y border-border bg-surface py-16 lg:py-20">
+        <div className="page-container">
+          <Stagger className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
+            {statsBand.map(([value, label]) => (
+              <StaggerItem key={label}>
+                <p className="font-display text-5xl font-semibold tracking-tight text-primary-text sm:text-6xl lg:text-[4.5rem]">
+                  {value}
+                </p>
+                <p className="mt-3 max-w-[12rem] text-sm leading-6 text-secondary-text">{label}</p>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+      </section>
+
+      {/* ───────────────── PUBLISHERS ───────────────── */}
+      <section id="publishers" className="py-24 lg:py-32">
+        <div className="page-container">
+          <SectionHead index="01" label="For Publishers" />
+          <div className="mt-12 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            <Reveal>
+              <h2 className="font-display text-4xl font-medium leading-[1.0] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                Turn your audience into dependable revenue.
+              </h2>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-secondary-text">
+                A focused surface for sites, ad units, revenue, payments, and
+                support — so you always know what&apos;s earning, and why.
+              </p>
+              <ul className="mt-10 border-t border-border">
+                {publisherFeatures.map((feature, i) => (
+                  <li key={feature} className="flex items-baseline gap-5 border-b border-border py-5">
+                    <span className="font-mono text-xs text-brand">0{i + 1}</span>
+                    <span className="text-base leading-7 text-secondary-text">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/auth/signup"
+                className="group mt-9 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary-text hover:no-underline"
+              >
+                Become a publisher
+                <IconArrowRight className="size-4 text-brand transition-transform duration-200 group-hover:translate-x-1" stroke={2} />
+              </Link>
+            </Reveal>
+
+            <Reveal delay={0.12}>
+              <PhotoPanel
+                src={IMG.publishers}
+                className="relative aspect-[5/4] overflow-hidden rounded-[26px] border border-border"
+              />
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────── ADVERTISERS ───────────────── */}
+      <section id="advertisers" className="border-y border-border bg-surface py-24 lg:py-32">
+        <div className="page-container">
+          <SectionHead index="02" label="For Advertisers" />
+          <div className="mt-12 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            <Reveal className="order-2 lg:order-1" delay={0.12}>
+              <PhotoPanel
+                src={IMG.advertisers}
+                className="relative aspect-[5/4] overflow-hidden rounded-[26px] border border-border"
+              />
+            </Reveal>
+
+            <Reveal className="order-1 lg:order-2">
+              <h2 className="font-display text-4xl font-medium leading-[1.0] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                Reach the right people, prove every dollar.
+              </h2>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-secondary-text">
+                Campaign health, creative, audience, and billing in one model —
+                performance attached to spend at every step.
+              </p>
+              <ul className="mt-10 border-t border-border">
+                {advertiserFeatures.map((feature, i) => (
+                  <li key={feature} className="flex items-baseline gap-5 border-b border-border py-5">
+                    <span className="font-mono text-xs text-brand">0{i + 1}</span>
+                    <span className="text-base leading-7 text-secondary-text">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/auth/signup"
+                className="group mt-9 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary-text hover:no-underline"
+              >
+                Launch a campaign
+                <IconArrowRight className="size-4 text-brand transition-transform duration-200 group-hover:translate-x-1" stroke={2} />
+              </Link>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────── HOW IT WORKS ───────────────── */}
+      <section id="how-it-works" className="py-24 lg:py-32">
+        <div className="page-container">
+          <SectionHead index="03" label="How it works" />
+          <Reveal>
+            <h2 className="mt-10 max-w-3xl font-display text-4xl font-medium leading-[1.0] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              Three steps from traffic to settled revenue.
+            </h2>
+          </Reveal>
+
+          <Stagger className="mt-16 border-t border-border">
+            {steps.map((step) => (
+              <StaggerItem key={step.index}>
+                <article className="group grid grid-cols-[auto_1fr] items-baseline gap-6 border-b border-border py-9 transition-colors duration-300 sm:grid-cols-[11rem_1fr] sm:gap-12 sm:py-12">
+                  <span className="font-display text-6xl font-light tabular-nums text-muted-text/30 transition-colors duration-300 group-hover:text-brand sm:text-8xl">
+                    {step.index}
+                  </span>
+                  <div className="max-w-2xl">
+                    <h3 className="font-display text-2xl font-medium text-primary-text sm:text-4xl">
+                      {step.title}
+                    </h3>
+                    <p className="mt-4 text-base leading-7 text-secondary-text sm:text-lg sm:leading-8">
+                      {step.description}
+                    </p>
+                  </div>
+                </article>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+      </section>
+
+      {/* ───────────────── PLATFORM PREVIEW ───────────────── */}
+      <section id="platform" className="border-y border-border bg-surface py-24 lg:py-32">
+        <div className="page-container">
+          <SectionHead index="04" label="Platform preview" />
+          <div className="mt-12 grid gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-16">
+            <Reveal>
+              <h2 className="font-display text-4xl font-medium leading-[1.0] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                Mission control for the exchange.
+              </h2>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-secondary-text">
+                Dense but readable surfaces — consistent filters, stable tables,
+                and clear metrics. The data stays calm so you can move quickly.
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.12}>
+              <figure className="overflow-hidden rounded-[22px] border border-border bg-background">
+                <div className="flex items-center justify-between border-b border-border px-6 py-4">
+                  <Eyebrow>Revenue overview</Eyebrow>
+                  <span className="font-mono text-[11px] text-muted-text">Last 30 days</span>
+                </div>
+
+                <div className="p-6">
+                  <div className="flex items-end justify-between gap-4">
+                    <p className="font-display text-[2.75rem] font-semibold leading-none tracking-tight text-primary-text">
+                      $386,204
+                    </p>
+                    <span className="pb-1 font-mono text-xs text-brand">+17.4%</span>
+                  </div>
+
+                  <svg className="mt-7 h-40 w-full text-brand" viewBox="0 0 560 160" preserveAspectRatio="none" role="img" aria-label="Revenue trending upward over thirty days">
+                    <defs>
+                      <linearGradient id="prev-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+                        <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M0 132 C70 124 92 92 152 98 C216 104 214 60 284 66 C348 72 366 32 426 38 C482 44 506 24 560 20 L560 160 L0 160 Z" fill="url(#prev-fill)" />
+                    <path d="M0 132 C70 124 92 92 152 98 C216 104 214 60 284 66 C348 72 366 32 426 38 C482 44 506 24 560 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                  </svg>
+
+                  <div className="mt-6 grid grid-cols-3 border-t border-border">
+                    {[["Fill rate", "94.2%"], ["Requests", "8.4M"], ["eCPM", "$4.84"]].map(([label, value], i) => (
+                      <div key={label} className={`py-5 ${i > 0 ? "border-l border-border pl-5" : ""}`}>
+                        <Eyebrow>{label}</Eyebrow>
+                        <p className="mt-2 font-display text-2xl font-semibold text-primary-text">{value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </figure>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────── PRINCIPLES ───────────────── */}
+      <section className="py-24 lg:py-32">
+        <div className="page-container">
+          <SectionHead index="05" label="Why operators choose AdNet" />
+          <Stagger className="mt-14 grid gap-x-12 gap-y-12 border-t border-border pt-12 sm:grid-cols-3">
+            {principles.map((p, i) => (
+              <StaggerItem key={p.title}>
+                <span className="font-mono text-xs text-brand">0{i + 1}</span>
+                <h3 className="mt-6 font-display text-2xl font-medium text-primary-text sm:text-[1.75rem]">
+                  {p.title}
+                </h3>
+                <p className="mt-4 text-base leading-7 text-secondary-text">{p.description}</p>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+      </section>
+
+      {/* ───────────────── TESTIMONIAL ───────────────── */}
+      <section className="border-y border-border bg-surface py-24 lg:py-32">
+        <div className="page-container">
+          <Reveal>
+            <Eyebrow>From the field</Eyebrow>
+            <blockquote className="mt-10 max-w-5xl font-display text-3xl font-light leading-[1.28] tracking-tight text-balance sm:text-4xl lg:text-[3rem] lg:leading-[1.2]">
+              AdNet gave us a revenue picture we&apos;d never had before. We can
+              finally see exactly where every dollar comes from —{" "}
+              <span className="italic text-brand">and act on it the same day.</span>
+            </blockquote>
+            <figcaption className="mt-10 flex items-center gap-4 text-sm">
+              <span className="h-px w-10 bg-brand" aria-hidden="true" />
+              <span className="font-medium text-primary-text">Maya Okonkwo</span>
+              <span className="text-muted-text">Head of Revenue, Meridian Media</span>
+            </figcaption>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ───────────────── FAQ ───────────────── */}
+      <section id="faq" className="py-24 lg:py-32">
+        <div className="page-container">
+          <SectionHead index="06" label="Questions" />
+          <div className="mt-12 grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+            <Reveal>
+              <h2 className="font-display text-4xl font-medium leading-[1.0] tracking-tight text-balance sm:text-5xl">
+                Straight answers for a serious exchange.
+              </h2>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <Accordion type="single" collapsible className="w-full border-t border-border">
+                {faqs.map((faq, index) => (
+                  <AccordionItem key={faq.question} value={faq.question} className="border-border">
+                    <AccordionTrigger className="gap-6 py-6 text-left font-display text-lg font-medium text-primary-text hover:no-underline sm:text-xl">
+                      <span className="flex items-baseline gap-4">
+                        <span className="font-mono text-xs text-brand">0{index + 1}</span>
+                        {faq.question}
+                      </span>
+                    </AccordionTrigger>
+                    <AccordionContent className="pl-9 text-base leading-7 text-secondary-text">
+                      {faq.answer}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────────── CTA ───────────────── */}
+      <section className="relative overflow-hidden">
+        <img src={IMG.cta} alt="" aria-hidden="true" className="img-rich absolute inset-0 size-full" />
+        <div className="forest-tint absolute inset-0" aria-hidden="true" />
+        <div className="absolute inset-0" aria-hidden="true" style={{ backgroundColor: "color-mix(in srgb, var(--background) 86%, transparent)" }} />
+        <div className="grain pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-soft-light" aria-hidden="true" />
+
+        <div className="page-container relative py-28 text-center lg:py-44">
+          <Reveal>
+            <Eyebrow>Start today</Eyebrow>
+            <h2 className="mx-auto mt-8 max-w-4xl font-display text-5xl font-medium leading-[0.96] tracking-tight text-balance sm:text-7xl lg:text-[6.5rem]">
+              Bring your traffic{" "}
+              <span className="italic font-light text-brand">into the open</span>.
+            </h2>
+            <p className="mx-auto mt-7 max-w-xl text-lg leading-8 text-secondary-text">
+              Connect supply, demand, and revenue in one exchange built for
+              clarity over spectacle.
+            </p>
+            <div className="mt-11 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button asChild className="h-14 rounded-full px-8 text-base font-semibold transition-transform duration-200 hover:-translate-y-0.5">
                 <Link href="/auth/signup">
-                  Get Started
-                  <IconArrowRight className="size-5" stroke={1.75} />
+                  Start for free
+                  <IconArrowRight className="size-5" stroke={2} />
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="h-12 rounded-md px-6 text-base font-semibold">
-                <Link href="/contact">Contact Sales</Link>
+              <Button asChild variant="outline" className="h-14 rounded-full border-border/70 bg-surface/20 px-8 text-base font-semibold backdrop-blur">
+                <Link href="/contact">Talk to sales</Link>
               </Button>
             </div>
           </Reveal>
-
-          <Reveal className="lg:col-span-7">
-            <LiveExchangeView />
-          </Reveal>
         </div>
-      </section>
-
-      <section className="border-y border-border bg-surface">
-        <Reveal className="page-container grid grid-cols-2 gap-3 py-6 sm:gap-4 sm:py-8 lg:grid-cols-4">
-          {trustMetrics.map((metric) => (
-            <div key={metric.label} className="rounded-lg border border-border bg-surface-secondary p-4 sm:p-6">
-              <p className="text-2xl font-semibold text-primary-text sm:text-3xl">{metric.value}</p>
-              <p className="mt-2 text-sm text-secondary-text">{metric.label}</p>
-            </div>
-          ))}
-        </Reveal>
-      </section>
-
-      <section id="how-it-works" className="py-20 lg:py-24">
-        <div className="page-container">
-          <SectionHeading
-            label="How Exchange Works"
-            title="Traffic moves through a controlled marketplace."
-            description="The interface makes the exchange visible from source to destination, so teams can see what moved, what earned, and what needs attention."
-          />
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {exchangeSteps.map((step, index) => {
-              const Icon = step.icon;
-
-              return (
-                <Reveal key={step.title}>
-                  <article className="h-full rounded-lg border border-border bg-surface p-6 shadow-sm transition-colors duration-150 hover:bg-surface-secondary dark:shadow-none">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="flex size-11 items-center justify-center rounded-md border border-border bg-surface-secondary text-brand">
-                        <Icon className="size-5" stroke={1.75} />
-                      </span>
-                      <span className="text-sm font-medium text-muted-text">0{index + 1}</span>
-                    </div>
-                    <h3 className="mt-6 text-xl font-semibold text-primary-text">{step.title}</h3>
-                    <p className="mt-3 text-sm leading-6 text-secondary-text">{step.description}</p>
-                  </article>
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id="publishers" className="border-y border-border bg-surface-secondary py-20 lg:py-24">
-        <div className="page-container grid items-center gap-12 lg:grid-cols-2">
-          <Reveal>
-            <SectionLabel>Publisher Journey</SectionLabel>
-            <h2 className="mt-4 text-3xl font-bold leading-tight text-primary-text sm:text-4xl lg:text-5xl">
-              See where supply flows and how revenue is routed.
-            </h2>
-            <p className="mt-5 text-base leading-7 text-secondary-text">
-              Publisher teams get a focused operational surface for sites, ad units, revenue, payments, reports, and support.
-            </p>
-            <ul className="mt-8 grid gap-4">
-              {publisherBenefits.map((benefit) => (
-                <li key={benefit} className="flex gap-3 text-sm leading-6 text-secondary-text">
-                  <IconCircleCheck className="mt-0.5 size-5 shrink-0 text-success" stroke={1.75} />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-
-          <Reveal>
-            <SparklinePanel />
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="advertisers" className="py-20 lg:py-24">
-        <div className="page-container grid items-center gap-12 lg:grid-cols-2">
-          <Reveal className="order-2 lg:order-1">
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm dark:shadow-none">
-              <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-                <div>
-                  <p className="text-sm font-medium text-secondary-text">Advertiser Overview</p>
-                  <h3 className="mt-1 text-2xl font-semibold text-primary-text">Active Demand</h3>
-                </div>
-                <IconChartBar className="size-7 text-brand" stroke={1.75} />
-              </div>
-              <div className="mt-6 space-y-4">
-                {[
-                  ["Campaign Health", "Flowing"],
-                  ["Spend Today", "$9,840"],
-                  ["Conversions", "1,284"],
-                  ["Audience Reach", "2.6M"],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface-secondary p-4">
-                    <span className="text-sm text-secondary-text">{label}</span>
-                    <span className="text-base font-semibold text-primary-text">{value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal className="order-1 lg:order-2">
-            <SectionLabel>Advertiser Journey</SectionLabel>
-            <h2 className="mt-4 text-3xl font-bold leading-tight text-primary-text sm:text-4xl lg:text-5xl">
-              Reach audiences without losing sight of performance.
-            </h2>
-            <p className="mt-5 text-base leading-7 text-secondary-text">
-              Advertisers see campaign health, creative status, audience reach, analytics, billing, and support through the same operating model.
-            </p>
-            <ul className="mt-8 grid gap-4">
-              {advertiserBenefits.map((benefit) => (
-                <li key={benefit} className="flex gap-3 text-sm leading-6 text-secondary-text">
-                  <IconCircleCheck className="mt-0.5 size-5 shrink-0 text-success" stroke={1.75} />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="revenue" className="border-y border-border bg-surface py-20 lg:py-24">
-        <div className="page-container">
-          <SectionHeading
-            label="Revenue Transparency"
-            title="Financial signals stay close to traffic signals."
-            description="Revenue, spend, fill rate, CTR, conversions, and payment state are designed as operational facts, not decorative analytics."
-          />
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {[
-              { title: "Revenue", value: "$42,680", icon: IconCreditCard, detail: "Routed across verified publisher supply." },
-              { title: "Traffic", value: "8.4M", icon: IconNetwork, detail: "Requests processed through exchange paths." },
-              { title: "Optimization", value: "17%", icon: IconFilter, detail: "Lift from healthier demand matching." },
-            ].map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <Reveal key={item.title}>
-                  <article className="h-full rounded-lg border border-border bg-surface-secondary p-6 transition-colors duration-150 hover:bg-surface">
-                    <Icon className="size-6 text-brand" stroke={1.75} />
-                    <p className="mt-6 text-sm font-medium text-secondary-text">{item.title}</p>
-                    <p className="mt-2 text-4xl font-semibold text-primary-text">{item.value}</p>
-                    <p className="mt-4 text-sm leading-6 text-secondary-text">{item.detail}</p>
-                  </article>
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id="platform" className="py-20 lg:py-24">
-        <div className="page-container grid gap-12 lg:grid-cols-2">
-          <Reveal>
-            <SectionLabel>Platform Preview</SectionLabel>
-            <h2 className="mt-4 text-3xl font-bold leading-tight text-primary-text sm:text-4xl lg:text-5xl">
-              Built like mission control for the exchange.
-            </h2>
-            <p className="mt-5 text-base leading-7 text-secondary-text">
-              The dashboard favors dense but readable operational surfaces: consistent filters, stable tables, clear metrics, and no ornamental panels.
-            </p>
-          </Reveal>
-
-          <Reveal>
-            <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm dark:shadow-none">
-              <div className="flex h-[72px] items-center justify-between border-b border-border px-6">
-                <div>
-                  <p className="text-sm text-secondary-text">Exchange Activity</p>
-                  <h3 className="text-lg font-semibold text-primary-text">Traffic Routing</h3>
-                </div>
-                <IconClock className="size-6 text-brand" stroke={1.75} />
-              </div>
-              <div className="grid gap-3 p-4 sm:hidden">
-                {previewRows.map((row) => (
-                  <article key={row.source} className="rounded-lg border border-border bg-surface-secondary p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-semibold text-primary-text">{row.source}</p>
-                        <p className="mt-1 text-xs text-secondary-text">{row.destination}</p>
-                      </div>
-                      <span className="rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-secondary-text">
-                        {row.status}
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-                      <span className="text-xs text-muted-text">Routed value</span>
-                      <span className="text-sm font-semibold text-primary-text">{row.value}</span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              <div className="hidden overflow-x-auto sm:block">
-                <table className="w-full min-w-[560px] text-left">
-                  <thead className="h-12 border-b border-border bg-surface-secondary text-sm text-secondary-text">
-                    <tr>
-                      <th className="px-6 font-medium">Source</th>
-                      <th className="px-6 font-medium">Destination</th>
-                      <th className="px-6 font-medium">Status</th>
-                      <th className="px-6 text-right font-medium">Value</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previewRows.map((row) => (
-                      <tr key={row.source} className="h-[52px] border-b border-border last:border-0 hover:bg-surface-secondary">
-                        <td className="px-6 text-sm text-primary-text">{row.source}</td>
-                        <td className="px-6 text-sm text-secondary-text">{row.destination}</td>
-                        <td className="px-6">
-                          <span className="rounded-md border border-border bg-surface-secondary px-2 py-1 text-xs font-medium text-secondary-text">
-                            {row.status}
-                          </span>
-                        </td>
-                        <td className="px-6 text-right text-sm font-semibold text-primary-text">{row.value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="faq" className="border-y border-border bg-surface-secondary py-20 lg:py-24">
-        <div className="page-container">
-          <SectionHeading
-            label="FAQ"
-            title="Practical answers for a serious exchange."
-            description="The redesign keeps the product focused on trust, transparent operations, and repeatable workflows."
-          />
-          <div className="mx-auto mt-12 grid max-w-4xl gap-4">
-            {faqs.map((faq) => (
-              <Reveal key={faq.question}>
-                <article className="rounded-lg border border-border bg-surface p-6">
-                  <h3 className="text-lg font-semibold text-primary-text">{faq.question}</h3>
-                  <p className="mt-3 text-sm leading-6 text-secondary-text">{faq.answer}</p>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-background py-20 lg:py-24">
-        <Reveal className="page-container rounded-xl border border-border bg-surface p-8 shadow-sm dark:shadow-none lg:p-12">
-          <div className="grid items-center gap-8 lg:grid-cols-[1.4fr_0.6fr]">
-            <div>
-              <SectionLabel>Get Started</SectionLabel>
-              <h2 className="mt-4 text-3xl font-bold leading-tight text-primary-text sm:text-4xl">
-                Connect supply, demand, and revenue in one exchange.
-              </h2>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-secondary-text">
-                Start with a focused marketplace surface built for publishers, advertisers, and operators who need clarity over spectacle.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <Button asChild className="h-12 rounded-md px-6 text-base font-semibold">
-                <Link href="/auth/signup">Get Started</Link>
-              </Button>
-              <Button asChild variant="outline" className="h-12 rounded-md px-6 text-base font-semibold">
-                <Link href="/contact">Contact Sales</Link>
-              </Button>
-            </div>
-          </div>
-        </Reveal>
       </section>
 
       <Footer />

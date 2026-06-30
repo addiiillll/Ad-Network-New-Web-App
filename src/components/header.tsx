@@ -4,11 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import {
   IconArrowRight,
-  IconChartBar,
+  IconArrowUpRight,
   IconLogin2,
   IconMenu2,
-  IconNetwork,
-  IconRoute,
   IconX,
 } from "@tabler/icons-react";
 
@@ -17,7 +15,6 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
-  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
@@ -27,11 +24,48 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const navigationItems = [
-  { title: "Publishers", href: "/#publishers", description: "Supply, sites, revenue, and payments." },
-  { title: "Advertisers", href: "/#advertisers", description: "Demand, campaigns, reach, and conversions." },
-  { title: "Pricing", href: "/pricing", description: "Transparent marketplace pricing." },
-  { title: "Resources", href: "/resources", description: "Exchange guides and product updates." },
+  { title: "How it works", href: "/#how-it-works" },
+  { title: "Publishers", href: "/#publishers" },
+  { title: "Advertisers", href: "/#advertisers" },
+  { title: "Pricing", href: "/pricing" },
+  { title: "Resources", href: "/resources" },
 ];
+
+function BrandMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "relative flex size-9 items-center justify-center rounded-[11px] bg-brand text-[#08140C] shadow-[0_8px_24px_-10px_var(--brand-glow)]",
+        className
+      )}
+    >
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
+        <circle cx="5" cy="6" r="2" fill="currentColor" />
+        <circle cx="5" cy="18" r="2" fill="currentColor" />
+        <circle cx="19" cy="12" r="2.4" fill="currentColor" />
+        <path
+          d="M7 6.6c5 1.2 5 4.2 9.4 5.1M7 17.4c5-1.2 5-4.2 9.4-5.1"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function Wordmark() {
+  return (
+    <span className="flex items-baseline gap-2">
+      <span className="font-display text-[1.35rem] font-semibold leading-none tracking-[-0.01em] text-primary-text">
+        AdNet
+      </span>
+      <span className="hidden text-[9.5px] uppercase tracking-[0.28em] text-muted-text sm:inline">
+        Exchange
+      </span>
+    </span>
+  );
+}
 
 export function Header() {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -49,125 +83,137 @@ export function Header() {
   return (
     <header
       className={cn(
-        "fixed top-0 z-50 w-full transition-colors duration-150",
+        "fixed top-0 z-50 w-full transition-all duration-500",
         scrolled
-          ? "border-b border-border bg-surface/95 shadow-sm backdrop-blur dark:shadow-none"
-          : "bg-transparent"
+          ? "border-b border-border/80 bg-background/72 backdrop-blur-xl"
+          : "border-b border-transparent bg-transparent"
       )}
     >
       <div className="page-container">
         <div className="flex h-[72px] items-center justify-between gap-4">
           <Link
             href="/"
-            className="flex min-h-11 items-center gap-3 text-primary-text hover:no-underline"
+            className="flex min-h-11 items-center gap-2.5 hover:no-underline"
             aria-label="AdNet home"
           >
-            <span className="flex size-10 items-center justify-center rounded-md border border-border bg-surface text-brand">
-              <IconNetwork className="size-5" stroke={1.75} />
-            </span>
-            <span className="text-base font-semibold">AdNet</span>
+            <BrandMark />
+            <Wordmark />
           </Link>
 
-          <div className="hidden items-center gap-2 rounded-lg border border-border bg-surface/90 p-1 shadow-sm dark:shadow-none lg:flex">
-            <nav className="flex items-center gap-1" aria-label="Main navigation">
-              {navigationItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex min-h-10 items-center rounded-md px-4 text-sm font-medium text-secondary-text transition-colors duration-150 hover:bg-surface-secondary hover:text-primary-text hover:no-underline"
-                >
-                  {item.title}
-                </Link>
-              ))}
-            </nav>
-          </div>
+          <nav
+            className={cn(
+              "hidden items-center gap-0.5 rounded-full px-1.5 py-1.5 transition-all duration-500 lg:flex",
+              scrolled
+                ? "border border-border/70 bg-surface/40 backdrop-blur"
+                : "border border-transparent"
+            )}
+            aria-label="Main navigation"
+          >
+            {navigationItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group relative rounded-full px-4 py-2 text-[11px] font-medium uppercase tracking-[0.18em] text-secondary-text transition-colors duration-200 hover:text-primary-text hover:no-underline"
+              >
+                {item.title}
+                <span className="absolute inset-x-4 -bottom-0.5 h-px origin-left scale-x-0 brand-underline transition-transform duration-300 group-hover:scale-x-100" />
+              </Link>
+            ))}
+          </nav>
 
-          <div className="flex items-center gap-2">
-            
+          <div className="flex items-center gap-1.5">
             <ThemeToggle />
-            <Button asChild variant="ghost" className="hidden h-11 rounded-md px-4 md:inline-flex">
-              <Link href="/auth/signin">Login</Link>
+            <Button
+              asChild
+              variant="ghost"
+              className="hidden h-10 rounded-full px-4 text-[13px] font-medium text-secondary-text hover:text-primary-text md:inline-flex"
+            >
+              <Link href="/auth/signin">Sign in</Link>
             </Button>
-            <Button asChild className="hidden h-11 rounded-md px-5 font-semibold md:inline-flex">
-              <Link href="/auth/signup">Get Started</Link>
+            <Button
+              asChild
+              className="hidden h-10 rounded-full px-5 text-[13px] font-semibold shadow-[0_10px_30px_-12px_var(--brand-glow)] transition-transform duration-200 hover:-translate-y-px md:inline-flex"
+            >
+              <Link href="/auth/signup">
+                Start routing
+                <IconArrowRight className="size-4" stroke={2} />
+              </Link>
             </Button>
 
-            <Drawer direction="left" open={isOpen} onOpenChange={setIsOpen}>
+            <Drawer direction="right" open={isOpen} onOpenChange={setIsOpen}>
               <DrawerTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-11 rounded-md lg:hidden"
+                  className="size-10 rounded-full lg:hidden"
                   aria-label="Open navigation"
                 >
                   <IconMenu2 className="size-5" stroke={1.75} />
                 </Button>
               </DrawerTrigger>
-              <DrawerContent className="h-dvh !w-full max-w-none border-r border-border bg-surface p-0 sm:!w-[420px] sm:max-w-[420px]">
-                <DrawerHeader className="border-b border-border p-4 text-left">
+              <DrawerContent className="h-dvh !w-full max-w-none border-l border-border bg-surface p-0 sm:!w-[400px] sm:max-w-[400px]">
+                <DrawerHeader className="border-b border-border p-5 text-left">
                   <div className="flex items-center justify-between gap-4">
                     <Link
                       href="/"
                       onClick={() => setIsOpen(false)}
-                      className="flex min-h-11 items-center gap-3 text-primary-text hover:no-underline"
+                      className="flex min-h-11 items-center gap-2.5 hover:no-underline"
                       aria-label="AdNet home"
                     >
-                      <span className="flex size-10 items-center justify-center rounded-md border border-border bg-surface-secondary text-brand">
-                        <IconNetwork className="size-5" stroke={1.75} />
-                      </span>
-                      <span className="text-base font-semibold">AdNet</span>
+                      <BrandMark />
+                      <Wordmark />
                     </Link>
                     <DrawerClose asChild>
-                      <Button variant="ghost" size="icon" className="size-11 rounded-md" aria-label="Close navigation">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-10 rounded-full"
+                        aria-label="Close navigation"
+                      >
                         <IconX className="size-5" stroke={1.75} />
                       </Button>
                     </DrawerClose>
                   </div>
-                  <DrawerTitle className="mt-8 text-2xl font-semibold text-primary-text">
-                    Route through the exchange.
-                  </DrawerTitle>
-                  <DrawerDescription className="mt-2 max-w-sm text-sm leading-6 text-secondary-text">
-                    Move between publisher supply, advertiser demand, pricing, and resources.
-                  </DrawerDescription>
+                  <DrawerTitle className="sr-only">Navigation</DrawerTitle>
                 </DrawerHeader>
 
-                <nav className="grid gap-2 p-4" aria-label="Mobile navigation">
+                <nav className="grid gap-1 p-3" aria-label="Mobile navigation">
                   {navigationItems.map((item, index) => (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setIsOpen(false)}
-                      className="group grid min-h-20 grid-cols-[40px_1fr_20px] items-center gap-4 rounded-lg border border-border bg-surface-secondary p-4 transition-colors duration-150 hover:bg-surface hover:no-underline"
+                      className="group flex items-center justify-between rounded-2xl border border-transparent px-4 py-4 text-lg font-medium text-primary-text transition-colors duration-200 hover:border-border hover:bg-surface-secondary hover:no-underline"
                     >
-                      <span className="flex size-10 items-center justify-center rounded-md border border-border bg-surface text-brand">
-                        {index % 2 === 0 ? <IconRoute className="size-5" stroke={1.75} /> : <IconChartBar className="size-5" stroke={1.75} />}
+                      <span className="flex items-baseline gap-3">
+                        <span className="font-mono text-[11px] text-brand">
+                          0{index + 1}
+                        </span>
+                        {item.title}
                       </span>
-                      <span>
-                        <span className="block text-sm font-semibold text-primary-text">{item.title}</span>
-                        <span className="mt-1 block text-xs leading-5 text-secondary-text">{item.description}</span>
-                      </span>
-                      <IconArrowRight className="size-5 text-muted-text transition-transform duration-150 group-hover:translate-x-1" stroke={1.75} />
+                      <IconArrowUpRight
+                        className="size-4 text-muted-text transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
+                        stroke={1.75}
+                      />
                     </Link>
                   ))}
                 </nav>
 
-                <DrawerFooter className="border-t border-border p-4">
-                  <div className="rounded-lg border border-border bg-surface-secondary p-4">
-                   
-                    <p className="mt-2 text-sm leading-6 text-secondary-text">
-                      Traffic, demand, and revenue stay connected in one operating surface.
-                    </p>
-                  </div>
-                  <Button asChild className="h-12 rounded-md font-semibold">
+                <DrawerFooter className="mt-auto gap-2 border-t border-border p-4">
+                  <Button asChild className="h-12 rounded-full font-semibold">
                     <Link href="/auth/signup" onClick={() => setIsOpen(false)}>
-                      Get Started
-                      <IconArrowRight className="size-5" stroke={1.75} />
+                      Start routing
+                      <IconArrowRight className="size-5" stroke={2} />
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" className="h-12 rounded-md">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-12 rounded-full"
+                  >
                     <Link href="/auth/signin" onClick={() => setIsOpen(false)}>
                       <IconLogin2 className="size-5" stroke={1.75} />
-                      Login
+                      Sign in
                     </Link>
                   </Button>
                 </DrawerFooter>

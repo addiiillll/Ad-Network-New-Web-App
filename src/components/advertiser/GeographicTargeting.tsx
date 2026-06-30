@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -221,50 +220,43 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MapPin className="h-5 w-5" />
-          Geographic Targeting
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <div className="space-y-6">
         <div className="space-y-4">
-          <Label>Targeting Level</Label>
+          <span className="eyebrow">Geographic targeting</span>
           <RadioGroup
             value={value.geoTargetingType}
             onValueChange={handleTargetingTypeChange}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
           >
-            <div className="flex items-center space-x-2 border rounded-lg p-4">
+            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
               <RadioGroupItem value="GLOBAL" id="global" />
               <div className="flex items-center gap-2">
                 <Globe className="h-4 w-4" />
                 <Label htmlFor="global">Global</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 border rounded-lg p-4">
+            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
               <RadioGroupItem value="COUNTRY" id="country" />
               <div className="flex items-center gap-2">
                 <MapIcon className="h-4 w-4" />
                 <Label htmlFor="country">Country</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 border rounded-lg p-4">
+            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
               <RadioGroupItem value="STATE" id="state" />
               <div className="flex items-center gap-2">
                 <Building className="h-4 w-4" />
                 <Label htmlFor="state">State/Province</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 border rounded-lg p-4">
+            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
               <RadioGroupItem value="CITY" id="city" />
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4" />
                 <Label htmlFor="city">City</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 border rounded-lg p-4">
+            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
               <RadioGroupItem value="PINCODE" id="pincode" />
               <div className="flex items-center gap-2">
                 <Navigation className="h-4 w-4" />
@@ -291,9 +283,10 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
                     ))}
                 </SelectContent>
               </Select>
-              <Button 
+              <Button
                 onClick={() => selectedCountry && addCountry(selectedCountry)}
                 disabled={!selectedCountry}
+                className="h-10 rounded-full px-5 text-sm font-semibold"
               >
                 Add
               </Button>
@@ -345,9 +338,10 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
                     ))}
                 </SelectContent>
               </Select>
-              <Button 
+              <Button
                 onClick={() => selectedState && addState(selectedState)}
                 disabled={!selectedState}
+                className="h-10 rounded-full px-5 text-sm font-semibold"
               >
                 Add
               </Button>
@@ -439,7 +433,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
                 onChange={(e) => setPincodeInput(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && addPincode()}
               />
-              <Button onClick={addPincode} disabled={!pincodeInput.trim()}>
+              <Button onClick={addPincode} disabled={!pincodeInput.trim()} className="h-10 rounded-full px-5 text-sm font-semibold">
                 Add
               </Button>
             </div>
@@ -456,8 +450,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+    </div>
   )
 }
 

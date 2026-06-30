@@ -64,12 +64,25 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Source of truth for "spent": campaignAnalytics.spend (same store the
+    // bidding engine gates budgets on). The 14-day analytics include above is
+    // only for the graph + todaySpent; all-time spend needs a separate aggregate.
+    const campaignIds = advertiserProfile.campaigns.map(campaign => campaign.id)
+    const spendRows = campaignIds.length
+      ? await prisma.campaignAnalytics.groupBy({
+          by: ["campaignId"],
+          where: { campaignId: { in: campaignIds } },
+          _sum: { spend: true },
+        })
+      : []
+    const spentByCampaign = new Map(spendRows.map(r => [r.campaignId, r._sum.spend || 0]))
+
     // Calculate stats from campaigns and ad placements
     const allPlacements = advertiserProfile.campaigns.flatMap(campaign => campaign.adPlacements)
-    
+
     const totalImpressions = allPlacements.reduce((sum, placement) => sum + placement.impressions, 0)
     const totalClicks = allPlacements.reduce((sum, placement) => sum + placement.clicks, 0)
-    const totalSpent = allPlacements.reduce((sum, placement) => sum + placement.cost, 0)
+    const totalSpent = Array.from(spentByCampaign.values()).reduce((sum, spend) => sum + spend, 0)
     const totalConversions = allPlacements.reduce((sum, placement) => sum + placement.conversions, 0)
     const todayAnalytics = advertiserProfile.campaigns.flatMap(campaign => campaign.analytics)
       .filter(item => item.date >= todayStart)
@@ -104,7 +117,7 @@ export async function GET(request: NextRequest) {
         const campaignPlacements = campaign.adPlacements
         const campaignImpressions = campaignPlacements.reduce((sum, p) => sum + p.impressions, 0)
         const campaignClicks = campaignPlacements.reduce((sum, p) => sum + p.clicks, 0)
-        const campaignSpent = campaignPlacements.reduce((sum, p) => sum + p.cost, 0)
+        const campaignSpent = spentByCampaign.get(campaign.id) || 0
         const campaignCTR = campaignImpressions > 0 ? (campaignClicks / campaignImpressions) * 100 : 0
 
         return {

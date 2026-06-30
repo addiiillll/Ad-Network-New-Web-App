@@ -2,30 +2,26 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useSession } from "next-auth/react"
-import { motion } from "framer-motion"
 import { toast } from "sonner"
 import {
-  IconArrowDownRight,
-  IconArrowUpRight,
-  IconBuildingBank,
-  IconClock,
-  IconCreditCard,
-  IconRefresh,
-  IconShieldCheck,
-  IconWallet,
-} from "@tabler/icons-react"
+  ArrowDownRight,
+  ArrowUpRight,
+  Clock,
+  CreditCard,
+  RefreshCw,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react"
 
 import {
   AdvertiserMetricCard,
   AdvertiserPageHeader,
   AdvertiserStatePanel,
-  pageTransition,
 } from "@/components/advertiser/advertiser-page-ui"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Loader, Spinner } from "@/components/ui/loader"
 import { WalletTransaction, PaymentOrder } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -63,7 +59,6 @@ export default function BillingPage() {
 
   const loadRazorpayScript = () => {
     if (document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) return
-
     const script = document.createElement("script")
     script.src = "https://checkout.razorpay.com/v1/checkout.js"
     script.async = true
@@ -77,7 +72,6 @@ export default function BillingPage() {
       const response = await fetch("/api/advertiser/wallet")
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || "Failed to load wallet data")
-
       setBalance(data.balance || 0)
       setTransactions(data.transactions || [])
       setPaymentOrders(data.paymentOrders || [])
@@ -123,7 +117,7 @@ export default function BillingPage() {
           await verifyPayment(response, orderData.order.id)
         },
         prefill: { email: session?.user?.email, name: session?.user?.name },
-        theme: { color: "#2E6BFF" },
+        theme: { color: "#1C7A45" },
         modal: {
           ondismiss: () => {
             setIsAddingFunds(false)
@@ -154,7 +148,6 @@ export default function BillingPage() {
       })
       const verifyData = await verifyResponse.json()
       if (!verifyResponse.ok) throw new Error(verifyData.message || "Payment verification failed")
-
       toast.success(`${formatCurrency(verifyData.amountAdded)} added to your wallet`)
       setAddAmount("")
       await fetchWalletData()
@@ -166,67 +159,77 @@ export default function BillingPage() {
   }
 
   const metrics = useMemo(() => {
-    const totalCredits = statistics?.totalCredits ?? transactions.filter(tx => tx.type === "CREDIT").reduce((sum, tx) => sum + tx.amount, 0)
-    const totalDebits = statistics?.totalDebits ?? transactions.filter(tx => tx.type === "DEBIT").reduce((sum, tx) => sum + tx.amount, 0)
+    const totalCredits = statistics?.totalCredits ?? transactions.filter((tx) => tx.type === "CREDIT").reduce((sum, tx) => sum + tx.amount, 0)
+    const totalDebits = statistics?.totalDebits ?? transactions.filter((tx) => tx.type === "DEBIT").reduce((sum, tx) => sum + tx.amount, 0)
     const monthlySpend = statistics?.monthlySpending ?? 0
 
     return [
-      { label: "Available Balance", value: formatCurrency(balance), helper: "Capital ready for campaign routing", icon: IconWallet },
-      { label: "Funds Added", value: formatCurrency(totalCredits), helper: "Lifetime wallet credits", icon: IconArrowUpRight },
-      { label: "Spend Routed", value: formatCurrency(totalDebits), helper: "Wallet debits cleared through campaigns", icon: IconArrowDownRight },
-      { label: "This Month", value: formatCurrency(monthlySpend), helper: "Current month delivery spend", icon: IconClock },
+      { label: "Available balance", value: formatCurrency(balance), helper: "Capital ready for routing", icon: Wallet },
+      { label: "Funds added", value: formatCurrency(totalCredits), helper: "Lifetime wallet credits", icon: ArrowUpRight },
+      { label: "Spend routed", value: formatCurrency(totalDebits), helper: "Debits cleared through campaigns", icon: ArrowDownRight },
+      { label: "This month", value: formatCurrency(monthlySpend), helper: "Current month delivery spend", icon: Clock },
     ]
   }, [balance, statistics, transactions])
 
-  if (isLoading) return <BillingSkeleton />
+  if (isLoading) return <Loader label="Loading billing" fullscreen />
 
   if (error) {
     return (
       <AdvertiserStatePanel
         title="Billing flow interrupted"
         description={error}
-        action={<Button onClick={fetchWalletData}>Retry</Button>}
+        action={
+          <Button onClick={fetchWalletData} className="h-10 rounded-full px-5 text-sm font-semibold">
+            Retry
+          </Button>
+        }
       />
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <AdvertiserPageHeader
-        eyebrow="Advertiser Billing"
+        eyebrow="Advertiser · Billing"
         title="Billing"
         description="Manage wallet liquidity, gateway orders, and ledger movement for campaign delivery."
         actions={
-          <Button variant="outline" className="h-11 rounded-md border-border" onClick={fetchWalletData} disabled={isLoading}>
-            <IconRefresh className={cn("size-4", isLoading && "animate-spin")} stroke={1.75} />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchWalletData}
+            className="h-9 rounded-full border-border px-4 text-sm font-medium"
+          >
+            <RefreshCw className={cn("size-4", isLoading && "animate-spin")} />
             Refresh
           </Button>
         }
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric, index) => (
-          <AdvertiserMetricCard key={metric.label} {...metric} delay={index * 0.04} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {metrics.map((metric) => (
+          <AdvertiserMetricCard key={metric.label} {...metric} />
         ))}
-      </section>
+      </div>
 
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
-          <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Funding */}
+        <section className="rounded-2xl border border-border bg-surface p-6 md:p-8 lg:col-span-2">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Wallet funding</p>
-              <h2 className="mt-2 text-xl font-semibold text-primary-text">Add campaign capital</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              <span className="eyebrow">Wallet funding</span>
+              <h2 className="mt-2 font-display text-xl font-medium text-primary-text">Add campaign capital</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-secondary-text">
                 Funds are added through Razorpay and become available for delivery after payment verification.
               </p>
             </div>
-            <Badge variant="outline" className="w-fit rounded-md border-success/30 bg-success/10 text-success">
-              <IconShieldCheck className="mr-1 size-3" stroke={1.75} />
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[11px] font-medium text-brand">
+              <ShieldCheck className="size-3.5" />
               Gateway ready
-            </Badge>
+            </span>
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="amount" className="text-sm font-medium text-primary-text">Top-up amount</Label>
@@ -238,17 +241,19 @@ export default function BillingPage() {
                   placeholder="Enter amount in INR"
                   value={addAmount}
                   onChange={(event) => setAddAmount(event.target.value)}
-                  className="h-11 rounded-md border-border bg-surface-secondary"
+                  className="h-12 rounded-xl border-border bg-background px-4"
                 />
               </div>
-
               <div className="flex flex-wrap gap-2">
                 {quickAmounts.map((amount) => (
                   <Button
                     key={amount}
                     type="button"
                     variant={addAmount === String(amount) ? "default" : "outline"}
-                    className="h-10 rounded-md"
+                    className={cn(
+                      "h-10 rounded-full px-4 text-sm font-medium",
+                      addAmount !== String(amount) && "border-border"
+                    )}
                     onClick={() => setAddAmount(String(amount))}
                   >
                     {formatCurrency(amount)}
@@ -257,174 +262,168 @@ export default function BillingPage() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-border bg-surface-secondary p-4">
+            <div className="rounded-xl border border-border bg-surface-secondary/40 p-4">
               <div className="flex items-center gap-3">
-                <div className="grid size-10 place-items-center rounded-md border border-border bg-surface">
-                  <IconCreditCard className="size-5 text-brand" stroke={1.75} />
-                </div>
+                <span className="grid size-10 place-items-center rounded-xl border border-border bg-background text-brand">
+                  <CreditCard className="size-5" />
+                </span>
                 <div>
-                  <p className="text-sm font-semibold text-primary-text">Razorpay checkout</p>
-                  <p className="text-xs text-muted-foreground">Min Rs. 100, max Rs. 1,00,000</p>
+                  <p className="text-sm font-medium text-primary-text">Razorpay checkout</p>
+                  <p className="text-xs text-muted-text">Min Rs. 100 · Max Rs. 1,00,000</p>
                 </div>
               </div>
               <Button
                 onClick={handleAddFunds}
                 disabled={isAddingFunds || !addAmount}
-                className="mt-5 h-11 w-full rounded-md bg-brand text-primary-foreground hover:bg-brand-hover"
+                className="mt-5 h-12 w-full rounded-full text-sm font-semibold"
               >
-                {isAddingFunds ? <IconRefresh className="size-4 animate-spin" stroke={1.75} /> : <IconBuildingBank className="size-4" stroke={1.75} />}
+                {isAddingFunds ? <Spinner size="sm" /> : null}
                 {isAddingFunds ? "Opening gateway" : "Add funds"}
               </Button>
             </div>
           </div>
-        </Card>
+        </section>
 
-        <Card className="rounded-xl border-border bg-surface p-6 shadow-none">
-          <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Liquidity status</p>
-          <h2 className="mt-2 text-lg font-semibold text-primary-text">Ready for delivery</h2>
-          <div className="mt-6 rounded-lg border border-border bg-surface-secondary p-5">
-            <p className="text-4xl font-semibold tracking-tight text-primary-text">{formatCurrency(balance)}</p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Available wallet balance. Campaign creation still follows approval and budget checks.
-            </p>
-          </div>
-        </Card>
-      </section>
+        {/* Liquidity */}
+        <section className="rounded-2xl border border-border bg-surface p-6">
+          <span className="eyebrow">Liquidity</span>
+          <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-primary-text">
+            {formatCurrency(balance)}
+          </p>
+          <p className="mt-1 text-sm text-secondary-text">Available wallet balance</p>
+          <p className="mt-5 text-sm leading-6 text-secondary-text">
+            Campaign creation still follows operations approval and per-campaign budget checks.
+          </p>
+        </section>
+      </div>
 
-      <section className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2">
         <LedgerCard transactions={transactions} />
         <PaymentOrdersCard paymentOrders={paymentOrders} />
-      </section>
+      </div>
     </div>
   )
 }
 
 function LedgerCard({ transactions }: { transactions: WalletTransaction[] }) {
   return (
-    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
-      <SectionHeader title="Transaction ledger" description="Wallet state changes across credits and campaign debits." />
+    <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+      <SectionHeader title="Transaction ledger" description="Credits and campaign debits over time" />
       {transactions.length ? (
-        <div className="divide-y divide-border">
-          {transactions.slice(0, 10).map((transaction, index) => (
-            <motion.div
+        <ul>
+          {transactions.slice(0, 10).map((transaction, idx, arr) => (
+            <li
               key={transaction.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...pageTransition, delay: index * 0.03 }}
-              className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_160px] md:items-center"
+              className={cn(
+                "flex items-center justify-between gap-4 px-6 py-4",
+                idx !== arr.length - 1 && "border-b border-border"
+              )}
             >
-              <div className="flex min-w-0 gap-4">
-                <div className={cn("grid size-10 shrink-0 place-items-center rounded-md border", transaction.type === "CREDIT" ? "border-success/30 bg-success/10" : "border-warning/30 bg-warning/10")}>
-                  {transaction.type === "CREDIT" ? (
-                    <IconArrowUpRight className="size-5 text-success" stroke={1.75} />
-                  ) : (
-                    <IconArrowDownRight className="size-5 text-warning" stroke={1.75} />
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-lg border",
+                    transaction.type === "CREDIT"
+                      ? "border-brand/30 bg-brand/10 text-brand"
+                      : "border-warning/30 bg-warning/10 text-warning"
                   )}
-                </div>
+                >
+                  {transaction.type === "CREDIT" ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
+                </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-primary-text">{transaction.description}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{formatDate(transaction.createdAt)}</p>
+                  <p className="truncate text-sm font-medium text-primary-text">{transaction.description}</p>
+                  <p className="mt-0.5 text-xs text-muted-text">{formatDate(transaction.createdAt)}</p>
                 </div>
               </div>
-              <div className="text-left md:text-right">
-                <p className={cn("text-sm font-semibold", transaction.type === "CREDIT" ? "text-success" : "text-warning")}>
+              <div className="text-right">
+                <p className={cn("text-sm font-semibold", transaction.type === "CREDIT" ? "text-brand" : "text-warning")}>
                   {transaction.type === "CREDIT" ? "+" : "-"}{formatCurrency(transaction.amount)}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">Balance {formatCurrency(transaction.balanceAfter)}</p>
+                <p className="mt-0.5 text-[11px] text-muted-text">Bal {formatCurrency(transaction.balanceAfter)}</p>
               </div>
-            </motion.div>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <AdvertiserStatePanel
-          icon={IconWallet}
           title="No ledger movement yet"
           description="Credits and delivery debits will appear here after wallet activity begins."
           embedded
         />
       )}
-    </Card>
+    </section>
   )
 }
 
 function PaymentOrdersCard({ paymentOrders }: { paymentOrders: PaymentOrder[] }) {
   return (
-    <Card className="overflow-hidden rounded-xl border-border bg-surface py-0 shadow-none">
-      <SectionHeader title="Payment records" description="Recent gateway orders and verification state." />
+    <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+      <SectionHeader title="Payment records" description="Recent gateway orders and verification state" />
       {paymentOrders.length ? (
-        <div className="divide-y divide-border">
-          {paymentOrders.slice(0, 10).map((order, index) => (
-            <motion.div
+        <ul>
+          {paymentOrders.slice(0, 10).map((order, idx, arr) => (
+            <li
               key={order.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...pageTransition, delay: index * 0.03 }}
-              className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_150px] md:items-center"
+              className={cn(
+                "flex items-center justify-between gap-4 px-6 py-4",
+                idx !== arr.length - 1 && "border-b border-border"
+              )}
             >
-              <div className="flex min-w-0 gap-4">
-                <div className="grid size-10 shrink-0 place-items-center rounded-md border border-border bg-surface-secondary">
-                  <IconCreditCard className="size-5 text-brand" stroke={1.75} />
-                </div>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-text">
+                  <CreditCard className="size-4" />
+                </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-primary-text">Order {order.razorpayOrderId.slice(-10)}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{formatDate(order.createdAt)}</p>
+                  <p className="truncate text-sm font-medium text-primary-text">
+                    Order {order.razorpayOrderId.slice(-10)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-text">{formatDate(order.createdAt)}</p>
                 </div>
               </div>
-              <div className="text-left md:text-right">
+              <div className="text-right">
                 <p className="text-sm font-semibold text-primary-text">{formatCurrency(order.amount)}</p>
-                <StatusBadge status={order.status} />
+                <OrderStatusBadge status={order.status} />
               </div>
-            </motion.div>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <AdvertiserStatePanel
-          icon={IconCreditCard}
           title="No payment records"
           description="Gateway orders will appear here after your first wallet top-up."
           embedded
         />
       )}
-    </Card>
+    </section>
   )
 }
 
 function SectionHeader({ title, description }: { title: string; description: string }) {
   return (
-    <div className="border-b border-border p-5">
-      <h2 className="text-xl font-semibold text-primary-text">{title}</h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
-    </div>
+    <header className="border-b border-border px-6 py-5">
+      <h2 className="font-display text-lg font-medium text-primary-text">{title}</h2>
+      <p className="mt-0.5 text-xs text-muted-text">{description}</p>
+    </header>
   )
 }
 
-function StatusBadge({ status }: { status: string }) {
+function OrderStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    PAID: "border-success/30 bg-success/10 text-success",
-    SUCCESS: "border-success/30 bg-success/10 text-success",
+    PAID: "border-brand/30 bg-brand/10 text-brand",
+    SUCCESS: "border-brand/30 bg-brand/10 text-brand",
     FAILED: "border-danger/30 bg-danger/10 text-danger",
     CANCELLED: "border-danger/30 bg-danger/10 text-danger",
     CREATED: "border-warning/30 bg-warning/10 text-warning",
   }
-
   return (
-    <Badge variant="outline" className={cn("mt-1 rounded-md", styles[status] || "border-border bg-surface-secondary text-muted-foreground")}>
+    <span
+      className={cn(
+        "mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+        styles[status] || "border-border bg-surface-secondary text-muted-text"
+      )}
+    >
       {status.toLowerCase()}
-    </Badge>
-  )
-}
-
-function BillingSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="h-28 animate-pulse rounded-xl bg-surface-secondary" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-36 animate-pulse rounded-lg bg-surface-secondary" />
-        ))}
-      </div>
-      <div className="h-80 animate-pulse rounded-xl bg-surface-secondary" />
-    </div>
+    </span>
   )
 }
 

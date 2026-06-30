@@ -1,22 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { ChevronsUpDown, Plus } from "lucide-react"
+import Link from "next/link"
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
 
 export function TeamSwitcher({
@@ -28,63 +18,44 @@ export function TeamSwitcher({
     plan: string
   }[]
 }) {
-  const { isMobile } = useSidebar()
-  const [activeTeam, setActiveTeam] = React.useState(teams[0])
+  const team = teams[0]
 
-  if (!activeTeam) {
+  if (!team) {
     return null
   }
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="h-14 rounded-xl data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground transition-all duration-200 hover:bg-muted/50"
-            >
-              <div className="bg-brand text-white flex aspect-square size-9 items-center justify-center rounded-xl shadow-lg shadow-brand/20">
-                <activeTeam.logo className="size-5 fill-white" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight ml-2">
-                <span className="truncate font-bold text-foreground">{activeTeam.name}</span>
-                <span className="truncate text-xs text-muted-foreground font-medium">{activeTeam.plan}</span>
-              </div>
-              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground/50" />
-            </SidebarMenuButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-            align="start"
-            side={isMobile ? "bottom" : "right"}
-            sideOffset={4}
-          >
-            <DropdownMenuLabel className="text-muted-foreground text-xs">
-              Teams
-            </DropdownMenuLabel>
-            {teams.map((team, index) => (
-              <DropdownMenuItem
-                key={team.name}
-                onClick={() => setActiveTeam(team)}
-                className="gap-2 p-2"
-              >
-                <div className="flex size-6 items-center justify-center rounded-md border">
-                  <team.logo className="size-3.5 shrink-0" />
-                </div>
-                {team.name}
-                <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2 p-2">
-              <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                <Plus className="size-4" />
-              </div>
-              <div className="text-muted-foreground font-medium">Add team</div>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <SidebarMenuButton
+          asChild
+          size="lg"
+          className="h-14 rounded-xl transition-colors hover:bg-surface-secondary"
+        >
+          <Link href="/dashboard" className="hover:no-underline">
+            <span className="flex aspect-square size-9 items-center justify-center rounded-[11px] bg-brand text-[#08140C]">
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
+                <circle cx="5" cy="6" r="2" fill="currentColor" />
+                <circle cx="5" cy="18" r="2" fill="currentColor" />
+                <circle cx="19" cy="12" r="2.4" fill="currentColor" />
+                <path
+                  d="M7 6.6c5 1.2 5 4.2 9.4 5.1M7 17.4c5-1.2 5-4.2 9.4-5.1"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            <div className="ml-1 grid flex-1 text-left leading-tight">
+              <span className="font-display text-base font-semibold tracking-tight text-primary-text">
+                AdNet
+              </span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-muted-text">
+                {team.plan}
+              </span>
+            </div>
+          </Link>
+        </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
   )

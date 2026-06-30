@@ -88,21 +88,21 @@ export function CategorySelector({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="h-12 w-full justify-between text-left font-normal"
+            className="h-12 w-full justify-between rounded-xl border-border/70 bg-background/40 px-4 text-left font-normal backdrop-blur"
           >
             <div className="flex items-center gap-1 flex-1 min-w-0">
               {selectedNames.length === 0 ? (
-                <span className="text-muted-foreground">{placeholder}</span>
+                <span className="text-muted-text">{placeholder}</span>
               ) : multiple && selectedNames.length > 2 ? (
-                <span>{selectedNames.length} categories selected</span>
+                <span className="text-primary-text">{selectedNames.length} categories selected</span>
               ) : (
-                <span className="truncate">{selectedNames.join(", ")}</span>
+                <span className="truncate text-primary-text">{selectedNames.join(", ")}</span>
               )}
             </div>
             <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-full p-0" align="start">
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] rounded-xl p-0" align="start">
           <Command>
             <CommandInput placeholder="Search categories..." className="h-9" />
             <CommandEmpty>No categories found.</CommandEmpty>
@@ -124,7 +124,7 @@ export function CategorySelector({
                         <div className="flex items-center gap-2">
                           <Check
                             className={cn(
-                              "h-4 w-4",
+                              "h-4 w-4 text-brand",
                               selectedCategories.includes(category.id)
                                 ? "opacity-100"
                                 : "opacity-0"

@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { MapPin, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useGeolocation } from '@/hooks/use-geolocation'
 import { useSession } from 'next-auth/react'
 
@@ -82,63 +81,50 @@ export function LocationPermission({
   }
 
   return (
-    <Card className="border-primary/20 bg-primary/5">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MapPin className="h-5 w-5 text-primary" />
-            <CardTitle className="text-lg">Enable Location</CardTitle>
+    <div className="rounded-2xl border border-border/60 bg-background/30 p-4 backdrop-blur">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-brand">
+            <MapPin className="size-[18px]" />
+          </span>
+          <div>
+            <p className="text-sm font-medium text-primary-text">Enable location</p>
+            <p className="text-xs leading-5 text-muted-text">Sharpens targeting and payouts for your region.</p>
           </div>
-          {showSkipOption && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSkip}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
         </div>
-        <CardDescription>
-          Help us provide better targeted ads by sharing your location
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {locationCaptured ? (
-          <div className="flex items-center gap-2 text-green-600">
-            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span className="text-sm font-medium">Location captured successfully</span>
-          </div>
-        ) : (
-          <>
-            <div className="flex gap-2">
-              <Button
-                onClick={handleEnableLocation}
-                disabled={loading}
-                size="sm"
-                className="flex-1"
-              >
-                {loading ? 'Getting Location...' : 'Enable Location'}
-              </Button>
-              {showSkipOption && (
-                <Button
-                  variant="outline"
-                  onClick={handleSkip}
-                  size="sm"
-                >
-                  Skip
-                </Button>
-              )}
-            </div>
-            {error && (
-              <p className="text-sm text-destructive mt-2">
-                {error}
-              </p>
-            )}
-          </>
+        {showSkipOption && (
+          <button
+            type="button"
+            onClick={handleSkip}
+            aria-label="Dismiss"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-text transition-colors hover:text-primary-text"
+          >
+            <X className="size-4" />
+          </button>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        <Button
+          type="button"
+          onClick={handleEnableLocation}
+          disabled={loading}
+          className="h-10 flex-1 rounded-full bg-brand text-sm font-semibold text-primary-foreground hover:bg-brand-hover"
+        >
+          {loading ? 'Getting location…' : 'Enable location'}
+        </Button>
+        {showSkipOption && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleSkip}
+            className="h-10 rounded-full border-border/70 bg-background/30 px-5 text-sm"
+          >
+            Skip
+          </Button>
+        )}
+      </div>
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+    </div>
   )
 }
