@@ -137,7 +137,7 @@ export class SystemHealthChecker {
   
   private async checkFraudPrevention(): Promise<HealthCheckResult> {
     try {
-      const stats = fraudPrevention.getStats()
+      const stats = await fraudPrevention.getStats()
       
       return {
         component: "Fraud Prevention",
@@ -234,13 +234,13 @@ export class SystemHealthChecker {
   private async checkTrackingSystem(): Promise<HealthCheckResult> {
     try {
       // Test tracking utility functions
-      const { parseTrackingId, generateTrackingId } = await import("@/lib/tracking-utils")
+      const { verifyTrackingId, generateTrackingId } = await import("@/lib/tracking-utils")
       
       const testId = generateTrackingId("test-campaign", "test-ad", "test-space")
-      const parsed = parseTrackingId(testId)
+      const parsed = verifyTrackingId(testId, "IMPRESSION")
       
-      if (!parsed || parsed.campaignId !== "test-campaign") {
-        throw new Error("Tracking ID generation/parsing failed")
+      if (!parsed.valid || parsed.data.campaignId !== "test-campaign") {
+        throw new Error("Tracking ID generation/verification failed")
       }
       
       return {

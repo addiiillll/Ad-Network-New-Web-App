@@ -139,8 +139,7 @@
 
       if (ad.format === 'BANNER' && ad.imageUrl) {
         const wrapper = this.createElement('div', {
-          width: `${width}px`,
-          height: `${height}px`,
+          ...this.adBoxStyles(width, height),
           position: 'relative',
           overflow: 'hidden'
         });
@@ -213,8 +212,8 @@
         container.appendChild(wrapper);
       } else {
         const wrapper = this.createElement('div', {
-          width: `${width}px`,
-          height: `${height}px`,
+          ...this.adBoxStyles(width, height),
+          boxSizing: 'border-box',
           border: '1px solid #ddd',
           display: 'flex',
           alignItems: 'center',
@@ -360,6 +359,17 @@
       } catch (error) {
         return safeDestination || '#';
       }
+    }
+
+    /**
+     * Full ad size where it fits, scaled down in the same shape where it does not
+     */
+    adBoxStyles(width, height) {
+      return {
+        width: `${width}px`,
+        maxWidth: '100%',
+        aspectRatio: `${width} / ${height}`
+      };
     }
 
     createAdLink(href, styles = {}) {

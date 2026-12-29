@@ -1,5 +1,6 @@
 import { PricingModel, AdFormat } from "@prisma/client"
 import { adRequestLimiter, fraudDetectionLimiter, isSuspiciousIP, isBotUserAgent } from "@/lib/rate-limiter"
+import { generateTrackingId } from "@/lib/tracking-utils"
 import { GeographicMatcher, GeographicContext } from "./geographic-matcher"
 
 export interface BidRequest {
@@ -44,6 +45,8 @@ export interface BidResponse {
     conversion?: string
   }
   error?: string
+  // True when there were bids, but isAllowed turned all of them down
+  frequencyBlocked?: boolean
 }
 
 export interface CampaignBid {
@@ -75,7 +78,14 @@ export class BiddingEngine {
     this.geographicMatcher = GeographicMatcher.getInstance()
   }
 
-  async processBidRequest(request: BidRequest): Promise<BidResponse> {
+  /**
+   * Run the auction. Bids are offered to `isAllowed` from the best score down,
+   * and the first one it accepts wins (used for the visitor's frequency cap).
+   */
+  async processBidRequest(
+    request: BidRequest,
+    isAllowed: (bid: CampaignBid) => Promise<boolean> = async () => true
+  ): Promise<BidResponse> {
     try {
       console.log("🔍 Processing bid request:", request)
 
@@ -134,17 +144,23 @@ export class BiddingEngine {
         }
       }
 
-      // 5. Select winning bid (winning ad was already loaded during ranking)
-      const winningBid = rankedBids[0]
-      const selectedAd = winningBid.ad
+      // 5. Select the best bid this visitor may still see
+      let winningBid: CampaignBid | undefined
+      for (const bid of rankedBids) {
+        if (await isAllowed(bid)) {
+          winningBid = bid
+          break
+        }
+      }
 
-      if (!selectedAd) {
+      if (!winningBid) {
         return {
           success: false,
           bidAmount: 0,
           pricingModel: "CPC",
           trackingUrls: { impression: "", click: "" },
-          error: "No suitable ad found"
+          error: "No ads available (frequency cap exceeded)",
+          frequencyBlocked: true
         }
       }
 
@@ -160,7 +176,7 @@ export class BiddingEngine {
 
       return {
         success: true,
-        ad: selectedAd,
+        ad: winningBid.ad,
         bidAmount: winningBid.bidAmount,
         pricingModel: winningBid.pricingModel,
         trackingUrls
@@ -208,12 +224,6 @@ export class BiddingEngine {
       return true
     }
 
-    // Check for suspicious referrers
-    if (request.referrer && this.isSuspiciousReferrer(request.referrer)) {
-      console.log("Blocked suspicious referrer:", request.referrer)
-      return true
-    }
-
     // Rate limiting - check if IP is making too many requests
     if (request.ipAddress) {
       const rateLimit = await adRequestLimiter.checkLimit(request.ipAddress)
@@ -233,30 +243,6 @@ export class BiddingEngine {
     }
 
     return false
-  }
-
-  private isSuspiciousReferrer(referrer: string): boolean {
-    // Allow known publisher domains
-    const allowedDomains = [
-      'purple-frog-117783.hostingersite.com',
-      'localhost',
-      '127.0.0.1'
-    ]
-
-    try {
-      const referrerDomain = new URL(referrer).hostname
-      if (allowedDomains.some(domain => referrerDomain.includes(domain))) {
-        return false
-      }
-    } catch (error) {
-      // Invalid URL, treat as suspicious
-      return true
-    }
-
-    const suspiciousPatterns = [
-      /test/i, /staging/i, /dev/i
-    ]
-    return suspiciousPatterns.some(pattern => pattern.test(referrer))
   }
 
   private async findEligibleCampaigns(request: BidRequest): Promise<any[]> {
@@ -465,50 +451,49 @@ export class BiddingEngine {
   }
 
   private async scoreAndRankCampaigns(campaigns: any[], request: BidRequest): Promise<CampaignBid[]> {
-    const bids: CampaignBid[] = []
-
-    for (const campaign of campaigns) {
-      // 1. Calculate targeting match score (0-1) - using legacy + geographic
-      const legacyTargetingMatch = this.calculateLegacyTargetingMatch(campaign, request)
-      const geoTargetingMatch = campaign.geoMatchScore || 0.5 // Use cached geo match score
-      const combinedTargetingMatch = (legacyTargetingMatch + geoTargetingMatch) / 2
-
-      // 2. Check budget availability
+    // 1. Keep campaigns that have budget left and an ad that fits this slot
+    const candidates = campaigns.flatMap((campaign) => {
       const budgetAvailable = campaign.budget - campaign.spent
       const dailyBudgetAvailable = campaign.dailyBudget ? campaign.dailyBudget - (campaign.dailySpent || 0) : Number.POSITIVE_INFINITY
 
-      if (budgetAvailable <= 0 || dailyBudgetAvailable <= 0) {
-        continue // Skip campaigns without budget
-      }
-
-      // 3. Calculate final score with geographic bonus
-      const score = this.calculateFinalScore(
-        campaign.bidAmount,
-        combinedTargetingMatch,
-        budgetAvailable,
-        geoTargetingMatch // Geographic targeting bonus
-      )
-
-      // 4. Find suitable ad
       const suitableAd = campaign.ads.find((ad: any) =>
         ad.format === request.format &&
         ad.width === request.width &&
         ad.height === request.height
       )
 
-      if (suitableAd) {
-        bids.push({
-          campaignId: campaign.id,
-          adId: suitableAd.id,
-          bidAmount: campaign.bidAmount,
-          pricingModel: campaign.pricingModel,
-          score,
-          targetingMatch: combinedTargetingMatch,
-          budgetAvailable,
-          ad: suitableAd
-        })
+      if (budgetAvailable <= 0 || dailyBudgetAvailable <= 0 || !suitableAd) {
+        return []
       }
-    }
+      return [{ campaign, suitableAd, budgetAvailable }]
+    })
+
+    // 2. Bids are scored against the highest one in this auction
+    const highestBid = Math.max(...candidates.map(({ campaign }) => campaign.bidAmount))
+
+    const bids = candidates.map(({ campaign, suitableAd, budgetAvailable }): CampaignBid => {
+      // Targeting match score (0-1) - using legacy + geographic
+      const legacyTargetingMatch = this.calculateLegacyTargetingMatch(campaign, request)
+      const geoTargetingMatch = campaign.geoMatchScore || 0.5 // Use cached geo match score
+      const combinedTargetingMatch = (legacyTargetingMatch + geoTargetingMatch) / 2
+
+      return {
+        campaignId: campaign.id,
+        adId: suitableAd.id,
+        bidAmount: campaign.bidAmount,
+        pricingModel: campaign.pricingModel,
+        score: this.calculateFinalScore(
+          campaign.bidAmount,
+          highestBid,
+          combinedTargetingMatch,
+          budgetAvailable,
+          geoTargetingMatch // Geographic targeting bonus
+        ),
+        targetingMatch: combinedTargetingMatch,
+        budgetAvailable,
+        ad: suitableAd
+      }
+    })
 
     // Sort by score (highest first)
     return bids.sort((a, b) => b.score - a.score)
@@ -540,6 +525,7 @@ export class BiddingEngine {
 
   private calculateFinalScore(
     bidAmount: number,
+    highestBid: number,
     targetingMatch: number,
     budgetAvailable: number,
     geoTargetingBonus: number = 0
@@ -555,10 +541,10 @@ export class BiddingEngine {
     const budgetWeight = 0.1
     const geoWeight = 0.1 // Geographic targeting bonus weight
 
-    // Normalize bid amount (assuming max bid is $5)
-    const normalizedBid = Math.min(bidAmount / 5, 1)
+    // Normalize bid amount: the highest bid in this auction scores 1
+    const normalizedBid = highestBid > 0 ? bidAmount / highestBid : 0
 
-    // Normalize budget (assuming max budget is $10000)
+    // Normalize budget (assuming max budget is ₹10000)
     const normalizedBudget = Math.min(budgetAvailable / 10000, 1)
 
     return (
@@ -571,7 +557,6 @@ export class BiddingEngine {
 
   private generateTrackingUrls(campaignId: string, adId: string, adSpaceId: string) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-    const { generateTrackingId } = require("@/lib/tracking-utils")
     const trackingId = generateTrackingId(campaignId, adId, adSpaceId)
 
     return {

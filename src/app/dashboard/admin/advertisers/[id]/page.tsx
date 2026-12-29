@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Building2, Target, DollarSign, CheckCircle, XCircle, TrendingUp } from "lucide-react";
+import { ArrowLeft, Building2, Target, IndianRupee, CheckCircle, XCircle, TrendingUp } from "lucide-react";
 import Link from "next/link";
 
 interface AdvertiserDetail {
@@ -46,9 +46,9 @@ export default function AdvertiserDetailPage() {
   }, [params.id]);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-IN", {
       style: "currency",
-      currency: "USD",
+      currency: "INR",
     }).format(amount);
   };
 
@@ -295,7 +295,7 @@ export default function AdvertiserDetailPage() {
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
+            <IndianRupee className="h-5 w-5" />
             Payment Orders
           </CardTitle>
         </CardHeader>
@@ -325,7 +325,7 @@ export default function AdvertiserDetailPage() {
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
+            <IndianRupee className="h-5 w-5" />
             Wallet Transactions
           </CardTitle>
         </CardHeader>

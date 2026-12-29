@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react"
 import Link from "next/link"
 import {
   ArrowUpRight,
-  DollarSign,
+  IndianRupee,
   Eye,
   MousePointer,
   RefreshCw,
@@ -91,14 +91,14 @@ export default function PublisherDashboardPage() {
   }
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
 
   const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
 
   const activityMeta = (type: string) => {
     switch (type) {
       case "earning":
-        return { icon: DollarSign, label: "Payout generated" }
+        return { icon: IndianRupee, label: "Payout generated" }
       case "click":
         return { icon: MousePointer, label: "Campaign click" }
       default:
@@ -118,7 +118,7 @@ export default function PublisherDashboardPage() {
   const today = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
 
   const kpis = [
-    { label: "Total earnings", value: formatCurrency(stats.totalEarnings), sub: `${formatCurrency(stats.todayEarnings)} today`, icon: DollarSign },
+    { label: "Total earnings", value: formatCurrency(stats.totalEarnings), sub: `${formatCurrency(stats.todayEarnings)} today`, icon: IndianRupee },
     { label: "Impressions", value: formatNumber(stats.totalImpressions), sub: `${formatNumber(stats.todayImpressions)} today`, icon: Eye },
     { label: "Clicks", value: formatNumber(stats.totalClicks), sub: `${formatNumber(stats.todayClicks)} today`, icon: MousePointer },
     { label: "Overall CTR", value: `${stats.ctr}%`, sub: "Click-through rate", icon: TrendingUp },

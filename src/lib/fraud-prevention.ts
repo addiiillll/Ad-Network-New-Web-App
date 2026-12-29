@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
+import { RateLimiter } from "@/lib/rate-limiter"
 
-interface ClickEvent {
+interface AdEvent {
   adId: string
   adSpaceId: string
   campaignId: string
@@ -9,14 +10,11 @@ interface ClickEvent {
   timestamp: Date
 }
 
-interface ImpressionEvent {
-  adId: string
-  adSpaceId: string
-  campaignId: string
-  ipAddress: string
-  userAgent: string
-  timestamp: Date
+interface ClickEvent extends AdEvent {
+  serveId: string
 }
+
+type ImpressionEvent = AdEvent
 
 interface FraudCheckResult {
   isValid: boolean
@@ -24,52 +22,30 @@ interface FraudCheckResult {
   riskScore: number
 }
 
+// Clicks and views of one ad from one IP address, shared by all servers
+const clickHistory = new RateLimiter({
+  windowMs: 60 * 1000, // 1 minute
+  maxRequests: 3,
+  keyGenerator: (id: string) => `fraud_clicks:${id}`
+})
+
+const impressionHistory = new RateLimiter({
+  windowMs: 10 * 1000, // 10 seconds
+  maxRequests: 10,
+  keyGenerator: (id: string) => `fraud_impressions:${id}`
+})
+
+// An IP address stays suspicious for an hour. Not longer, because mobile
+// networks put many real visitors behind the same address.
+const SUSPICIOUS_IP_MS = 60 * 60 * 1000
+const suspiciousIPKey = (ipAddress: string) => `suspicious_ip:${ipAddress}`
+
 class FraudPreventionEngine {
-  private clickHistory = new Map<string, ClickEvent[]>()
-  private impressionHistory = new Map<string, ImpressionEvent[]>()
-  private suspiciousIPs = new Set<string>()
-  
-  // Time windows for fraud detection (in milliseconds)
-  private readonly CLICK_WINDOW = 60 * 1000 // 1 minute
-  private readonly IMPRESSION_WINDOW = 10 * 1000 // 10 seconds
-  private readonly CLEANUP_INTERVAL = 5 * 60 * 1000 // 5 minutes
-
-  constructor() {
-    // Cleanup old entries periodically
-    setInterval(() => this.cleanup(), this.CLEANUP_INTERVAL)
-  }
-
   /**
    * Check if a click is valid (not fraudulent)
    */
   async validateClick(event: ClickEvent): Promise<FraudCheckResult> {
-    const ipKey = `${event.ipAddress}:${event.adId}`
-    const now = event.timestamp.getTime()
-    
-    // Get recent clicks from this IP for this ad
-    const recentClicks = this.getRecentClicks(ipKey, now)
-    
-    // Rule 1: Multiple clicks from same IP within time window
-    if (recentClicks.length >= 3) {
-      this.markSuspiciousIP(event.ipAddress)
-      return {
-        isValid: false,
-        reason: "Multiple clicks from same IP within time window",
-        riskScore: 0.9
-      }
-    }
-
-    // Rule 2: Click without recent impression (click fraud)
-    const hasRecentImpression = await this.hasRecentImpression(event)
-    if (!hasRecentImpression) {
-      return {
-        isValid: false,
-        reason: "Click without recent impression",
-        riskScore: 0.8
-      }
-    }
-
-    // Rule 3: Suspicious user agent patterns
+    // Rule 1: Suspicious user agent patterns
     const userAgentRisk = this.analyzeUserAgent(event.userAgent)
     if (userAgentRisk > 0.7) {
       return {
@@ -79,8 +55,33 @@ class FraudPreventionEngine {
       }
     }
 
+    const [recentClicks, wasSeen, isSuspicious] = await Promise.all([
+      clickHistory.checkLimit(`${event.ipAddress}:${event.adId}`),
+      this.wasImpressionCounted(event.serveId),
+      this.isSuspiciousIP(event.ipAddress)
+    ])
+
+    // Rule 2: Multiple clicks from same IP within time window
+    if (!recentClicks.allowed) {
+      await this.markSuspiciousIP(event.ipAddress)
+      return {
+        isValid: false,
+        reason: "Multiple clicks from same IP within time window",
+        riskScore: 0.9
+      }
+    }
+
+    // Rule 3: Click on an ad whose view was never counted (click fraud)
+    if (!wasSeen) {
+      return {
+        isValid: false,
+        reason: "Click without a counted impression",
+        riskScore: 0.8
+      }
+    }
+
     // Rule 4: Known suspicious IP
-    if (this.suspiciousIPs.has(event.ipAddress)) {
+    if (isSuspicious) {
       return {
         isValid: false,
         reason: "Known suspicious IP address",
@@ -88,26 +89,9 @@ class FraudPreventionEngine {
       }
     }
 
-    // Rule 5: Click velocity check (too fast clicking)
-    const clickVelocity = this.calculateClickVelocity(recentClicks)
-    if (clickVelocity > 10) { // More than 10 clicks per minute
-      this.markSuspiciousIP(event.ipAddress)
-      return {
-        isValid: false,
-        reason: "Abnormal click velocity",
-        riskScore: 0.75
-      }
-    }
-
-    // Store the click for future validation
-    this.storeClick(ipKey, event)
-
-    // Calculate overall risk score
-    const riskScore = Math.max(userAgentRisk, clickVelocity / 20, 0.1)
-
     return {
       isValid: true,
-      riskScore
+      riskScore: Math.max(userAgentRisk, 0.1)
     }
   }
 
@@ -115,23 +99,7 @@ class FraudPreventionEngine {
    * Check if an impression is valid
    */
   async validateImpression(event: ImpressionEvent): Promise<FraudCheckResult> {
-    const ipKey = `${event.ipAddress}:${event.adId}`
-    const now = event.timestamp.getTime()
-    
-    // Get recent impressions from this IP for this ad
-    const recentImpressions = this.getRecentImpressions(ipKey, now)
-    
-    // Rule 1: Too many impressions from same IP
-    if (recentImpressions.length >= 10) {
-      this.markSuspiciousIP(event.ipAddress)
-      return {
-        isValid: false,
-        reason: "Too many impressions from same IP",
-        riskScore: 0.8
-      }
-    }
-
-    // Rule 2: Suspicious user agent
+    // Rule 1: Suspicious user agent
     const userAgentRisk = this.analyzeUserAgent(event.userAgent)
     if (userAgentRisk > 0.8) {
       return {
@@ -141,8 +109,16 @@ class FraudPreventionEngine {
       }
     }
 
-    // Store the impression
-    this.storeImpression(ipKey, event)
+    // Rule 2: Too many impressions from same IP
+    const recentImpressions = await impressionHistory.checkLimit(`${event.ipAddress}:${event.adId}`)
+    if (!recentImpressions.allowed) {
+      await this.markSuspiciousIP(event.ipAddress)
+      return {
+        isValid: false,
+        reason: "Too many impressions from same IP",
+        riskScore: 0.8
+      }
+    }
 
     return {
       isValid: true,
@@ -151,52 +127,13 @@ class FraudPreventionEngine {
   }
 
   /**
-   * Get recent clicks for an IP-Ad combination
+   * Check that the view of this same served ad was counted, however long ago
    */
-  private getRecentClicks(ipKey: string, currentTime: number): ClickEvent[] {
-    const clicks = this.clickHistory.get(ipKey) || []
-    return clicks.filter(click => 
-      currentTime - click.timestamp.getTime() <= this.CLICK_WINDOW
-    )
-  }
-
-  /**
-   * Get recent impressions for an IP-Ad combination
-   */
-  private getRecentImpressions(ipKey: string, currentTime: number): ImpressionEvent[] {
-    const impressions = this.impressionHistory.get(ipKey) || []
-    return impressions.filter(impression => 
-      currentTime - impression.timestamp.getTime() <= this.IMPRESSION_WINDOW
-    )
-  }
-
-  /**
-   * Check if there was a recent impression before this click
-   */
-  private async hasRecentImpression(clickEvent: ClickEvent): Promise<boolean> {
-    const ipKey = `${clickEvent.ipAddress}:${clickEvent.adId}`
-    const recentImpressions = this.getRecentImpressions(ipKey, clickEvent.timestamp.getTime())
-    
-    // Also check database for impressions in the last 5 minutes
-    const fiveMinutesAgo = new Date(clickEvent.timestamp.getTime() - 5 * 60 * 1000)
-    
-    try {
-      const dbImpressions = await prisma.adPlacement.findMany({
-        where: {
-          adId: clickEvent.adId,
-          adSpaceId: clickEvent.adSpaceId,
-          updatedAt: {
-            gte: fiveMinutesAgo
-          }
-        },
-        take: 1
-      })
-      
-      return recentImpressions.length > 0 || dbImpressions.length > 0
-    } catch (error) {
-      console.error("Error checking recent impressions:", error)
-      return recentImpressions.length > 0
-    }
+  private async wasImpressionCounted(serveId: string): Promise<boolean> {
+    const impression = await prisma.trackingEvent.findUnique({
+      where: { serveId_type: { serveId, type: "IMPRESSION" } }
+    })
+    return impression !== null
   }
 
   /**
@@ -228,86 +165,41 @@ class FraudPreventionEngine {
   }
 
   /**
-   * Calculate click velocity (clicks per minute)
-   */
-  private calculateClickVelocity(recentClicks: ClickEvent[]): number {
-    if (recentClicks.length < 2) return 0
-    
-    const timeSpan = this.CLICK_WINDOW / (60 * 1000) // Convert to minutes
-    return recentClicks.length / timeSpan
-  }
-
-  /**
-   * Store a click event
-   */
-  private storeClick(ipKey: string, event: ClickEvent): void {
-    if (!this.clickHistory.has(ipKey)) {
-      this.clickHistory.set(ipKey, [])
-    }
-    this.clickHistory.get(ipKey)!.push(event)
-  }
-
-  /**
-   * Store an impression event
-   */
-  private storeImpression(ipKey: string, event: ImpressionEvent): void {
-    if (!this.impressionHistory.has(ipKey)) {
-      this.impressionHistory.set(ipKey, [])
-    }
-    this.impressionHistory.get(ipKey)!.push(event)
-  }
-
-  /**
    * Mark an IP as suspicious
    */
-  private markSuspiciousIP(ipAddress: string): void {
-    this.suspiciousIPs.add(ipAddress)
-    console.log(`Marked IP as suspicious: ${ipAddress}`)
+  private async markSuspiciousIP(ipAddress: string): Promise<void> {
+    const key = suspiciousIPKey(ipAddress)
+    const resetAt = new Date(Date.now() + SUSPICIOUS_IP_MS)
+    try {
+      await prisma.rateLimit.upsert({
+        where: { key },
+        create: { key, count: 1, resetAt },
+        update: { resetAt }
+      })
+      console.log(`Marked IP as suspicious: ${ipAddress}`)
+    } catch (error) {
+      console.error("Failed to mark IP as suspicious:", error)
+    }
   }
 
-  /**
-   * Clean up old entries to prevent memory leaks
-   */
-  private cleanup(): void {
-    const now = Date.now()
-    
-    // Clean click history
-    for (const [key, clicks] of this.clickHistory.entries()) {
-      const validClicks = clicks.filter(click => 
-        now - click.timestamp.getTime() <= this.CLICK_WINDOW * 2
-      )
-      
-      if (validClicks.length === 0) {
-        this.clickHistory.delete(key)
-      } else {
-        this.clickHistory.set(key, validClicks)
-      }
+  private async isSuspiciousIP(ipAddress: string): Promise<boolean> {
+    try {
+      const row = await prisma.rateLimit.findUnique({ where: { key: suspiciousIPKey(ipAddress) } })
+      return row !== null && row.resetAt > new Date()
+    } catch (error) {
+      console.error("Failed to look up suspicious IP:", error)
+      return false
     }
-
-    // Clean impression history
-    for (const [key, impressions] of this.impressionHistory.entries()) {
-      const validImpressions = impressions.filter(impression => 
-        now - impression.timestamp.getTime() <= this.IMPRESSION_WINDOW * 2
-      )
-      
-      if (validImpressions.length === 0) {
-        this.impressionHistory.delete(key)
-      } else {
-        this.impressionHistory.set(key, validImpressions)
-      }
-    }
-
-    console.log(`Fraud prevention cleanup completed. Active entries: ${this.clickHistory.size + this.impressionHistory.size}`)
   }
 
   /**
    * Get fraud statistics
    */
-  getStats() {
+  async getStats() {
     return {
-      activeClickTracking: this.clickHistory.size,
-      activeImpressionTracking: this.impressionHistory.size,
-      suspiciousIPs: this.suspiciousIPs.size
+      suspiciousIPs: await prisma.rateLimit.count({
+        where: { key: { startsWith: suspiciousIPKey("") }, resetAt: { gt: new Date() } }
+      })
     }
   }
 }

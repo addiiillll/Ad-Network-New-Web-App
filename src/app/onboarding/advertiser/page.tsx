@@ -21,12 +21,12 @@ import { LocationSelector } from "@/components/LocationSelector"
 import { CategorySelector } from "@/components/CategorySelector"
 
 const budgetRanges = [
-  { value: "1000", label: "$500 – $1,000 / month" },
-  { value: "5000", label: "$1,000 – $5,000 / month" },
-  { value: "10000", label: "$5,000 – $10,000 / month" },
-  { value: "25000", label: "$10,000 – $25,000 / month" },
-  { value: "50000", label: "$25,000 – $50,000 / month" },
-  { value: "100000", label: "$50,000+ / month" },
+  { value: "1000", label: "₹500 – ₹1,000 / month" },
+  { value: "5000", label: "₹1,000 – ₹5,000 / month" },
+  { value: "10000", label: "₹5,000 – ₹10,000 / month" },
+  { value: "25000", label: "₹10,000 – ₹25,000 / month" },
+  { value: "50000", label: "₹25,000 – ₹50,000 / month" },
+  { value: "100000", label: "₹50,000+ / month" },
 ]
 
 const shellSteps = [

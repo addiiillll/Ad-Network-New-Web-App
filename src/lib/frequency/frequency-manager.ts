@@ -19,6 +19,10 @@ interface FrequencyCheckResult {
   timeUntilReset?: number
 }
 
+// "CAMPAIGN" caps never reset, so their window ends here. A constant, because the
+// saved row is found by its window and must not move when dates are edited.
+const NEVER_RESETS = new Date("9999-12-31T00:00:00.000Z")
+
 export class FrequencyManager {
   private static instance: FrequencyManager
 
@@ -40,7 +44,7 @@ export class FrequencyManager {
   /**
    * Get period boundaries based on frequency period type
    */
-  private getPeriodBoundaries(period: string): { start: Date; end: Date } {
+  private getPeriodBoundaries(period: string, campaignCreatedAt: Date): { start: Date; end: Date } {
     const now = new Date()
     
     switch (period) {
@@ -60,15 +64,11 @@ export class FrequencyManager {
         return { start: weekStart, end: weekEnd }
         
       case "CAMPAIGN":
-        // For campaign period, we'll use a 30-day window
-        const campaignStart = new Date(now)
-        campaignStart.setDate(now.getDate() - 30)
-        const campaignEnd = new Date(now)
-        campaignEnd.setDate(now.getDate() + 30)
-        return { start: campaignStart, end: campaignEnd }
+        // The whole life of the campaign
+        return { start: campaignCreatedAt, end: NEVER_RESETS }
         
       default:
-        return this.getPeriodBoundaries("DAILY")
+        return this.getPeriodBoundaries("DAILY", campaignCreatedAt)
     }
   }
 
@@ -83,6 +83,7 @@ export class FrequencyManager {
         select: {
           frequencyCap: true,
           frequencyPeriod: true,
+          createdAt: true,
           name: true
         }
       })
@@ -100,13 +101,14 @@ export class FrequencyManager {
       const fingerprint = request.userId || this.generateFingerprint(request.ipAddress, request.userAgent)
       
       // Get period boundaries
-      const { start: periodStart, end: periodEnd } = this.getPeriodBoundaries(campaign.frequencyPeriod)
+      const { start: periodStart, end: periodEnd } = this.getPeriodBoundaries(campaign.frequencyPeriod, campaign.createdAt)
 
       // Check existing frequency tracking
       const existingTracking = await prisma.frequencyTracking.findFirst({
         where: {
           ...(request.userId ? { userId: request.userId } : { fingerprint }),
           campaignId: request.campaignId,
+          period: campaign.frequencyPeriod,
           periodStart: { lte: periodStart },
           periodEnd: { gte: periodEnd }
         }
@@ -151,19 +153,20 @@ export class FrequencyManager {
     try {
       const campaign = await prisma.campaign.findUnique({
         where: { id: request.campaignId },
-        select: { frequencyPeriod: true }
+        select: { frequencyPeriod: true, createdAt: true }
       })
 
       if (!campaign) return
 
       const fingerprint = request.userId || this.generateFingerprint(request.ipAddress, request.userAgent)
-      const { start: periodStart, end: periodEnd } = this.getPeriodBoundaries(campaign.frequencyPeriod)
+      const { start: periodStart, end: periodEnd } = this.getPeriodBoundaries(campaign.frequencyPeriod, campaign.createdAt)
 
       // Try to update existing tracking record
       const updated = await prisma.frequencyTracking.updateMany({
         where: {
           ...(request.userId ? { userId: request.userId } : { fingerprint }),
           campaignId: request.campaignId,
+          period: campaign.frequencyPeriod,
           periodStart: { lte: periodStart },
           periodEnd: { gte: periodEnd }
         },
@@ -218,7 +221,7 @@ export class FrequencyManager {
     try {
       const campaign = await prisma.campaign.findUnique({
         where: { id: campaignId },
-        select: { frequencyCap: true, frequencyPeriod: true }
+        select: { frequencyCap: true, frequencyPeriod: true, createdAt: true }
       })
 
       if (!campaign) {
@@ -231,12 +234,13 @@ export class FrequencyManager {
         }
       }
 
-      const { start: periodStart, end: periodEnd } = this.getPeriodBoundaries(campaign.frequencyPeriod)
+      const { start: periodStart, end: periodEnd } = this.getPeriodBoundaries(campaign.frequencyPeriod, campaign.createdAt)
 
       // Get all frequency tracking records for this period
       const trackingRecords = await prisma.frequencyTracking.findMany({
         where: {
           campaignId,
+          period: campaign.frequencyPeriod,
           periodStart: { lte: periodStart },
           periodEnd: { gte: periodEnd }
         },

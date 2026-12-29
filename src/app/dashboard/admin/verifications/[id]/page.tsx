@@ -448,7 +448,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Balance</span>
-                    <span className="text-sm font-medium">${profile.balance.toFixed(2)}</span>
+                    <span className="text-sm font-medium">₹{profile.balance.toFixed(2)}</span>
                   </div>
                 </>
               )}
@@ -460,7 +460,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                   </div>
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Balance</span>
-                    <span className="text-sm font-medium">${profile.balance.toFixed(2)}</span>
+                    <span className="text-sm font-medium">₹{profile.balance.toFixed(2)}</span>
                   </div>
                 </>
               )}

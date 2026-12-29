@@ -113,16 +113,6 @@ export class GeographicMatcher {
       // Pincode-level targeting
       if (campaign.geoTargetingType === 'PINCODE') {
         if (!context.pincode) {
-          // Try to get pincode from city if available
-          if (context.cityId) {
-            const city = await this.getCityDetails(context.cityId)
-            if (city?.pincode) {
-              context.pincode = city.pincode
-            }
-          }
-        }
-
-        if (!context.pincode) {
           return { matches: false, score: 0, reason: 'No pincode information available' }
         }
 

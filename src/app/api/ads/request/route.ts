@@ -6,6 +6,7 @@ import { headers } from "next/headers"
 import { apiKeyLimiter, getClientIP } from "@/lib/rate-limiter"
 import { getFallbackAd } from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
+import { resolveVisitorLocation } from "@/lib/visitor-location"
 
 const adRequestSchema = z.object({
   adSpaceId: z.string().refine(
@@ -21,7 +22,8 @@ const adRequestSchema = z.object({
   position: z.string().optional(),
   userAgent: z.string().optional(),
   referrer: z.string().optional(),
-  // Geographic context (optional)
+  // Accepted because the SDK sends them, but not used: the visitor's location
+  // comes from Vercel's headers, which a website cannot fake.
   countryId: z.string().optional().or(z.literal('')),
   stateId: z.string().optional().or(z.literal('')),
   cityId: z.string().optional().or(z.literal('')),
@@ -140,63 +142,49 @@ export async function POST(request: NextRequest) {
       ipAddress,
       referrer,
       timestamp: new Date(),
-      // Geographic context
-      countryId: validatedData.countryId || publisherProfile.countryId || undefined,
-      stateId: validatedData.stateId || publisherProfile.stateId || undefined,
-      cityId: validatedData.cityId || publisherProfile.cityId || undefined,
-      pincode: validatedData.pincode || publisherProfile.pincode || undefined,
+      // Geographic context (of the visitor, empty when unknown)
+      ...(await resolveVisitorLocation(headersList)),
     }
 
-    // 4. Process bid request through bidding engine
+    // 4. Process bid request through bidding engine, skipping campaigns this
+    // visitor has already seen too often
     const biddingEngine = BiddingEngine.getInstance()
-    const bidResponse = await biddingEngine.processBidRequest(bidRequest)
-
-    // 5. Check frequency cap if we have a winning ad
-    if (bidResponse.success && bidResponse.ad) {
-      const frequencyManager = FrequencyManager.getInstance()
+    const frequencyManager = FrequencyManager.getInstance()
+    const bidResponse = await biddingEngine.processBidRequest(bidRequest, async (bid) => {
       const frequencyCheck = await frequencyManager.checkFrequency({
-        campaignId: bidResponse.ad.campaignId,
-        adId: bidResponse.ad.id,
+        campaignId: bid.campaignId,
+        adId: bid.adId,
         adSpaceId: validatedData.adSpaceId,
         ipAddress,
         userAgent,
         deviceType: getDeviceType(userAgent)
       })
-
       if (!frequencyCheck.allowed) {
         console.log(`🚫 Frequency cap exceeded: ${frequencyCheck.reason}`)
-
-        // Try to get a fallback ad or return no ad
-        const fallbackAd = await getFallbackAd(bidRequest)
-        if (fallbackAd) {
-          const response = NextResponse.json({
-            success: true,
-            ad: fallbackAd,
-            tracking: {
-              impressionUrl: fallbackAd.tracking.impression,
-              clickUrl: fallbackAd.tracking.click,
-              conversionUrl: fallbackAd.tracking.conversion,
-            },
-            metadata: {
-              bidAmount: 0,
-              pricingModel: "FALLBACK",
-              timestamp: new Date().toISOString(),
-              frequencyBlocked: true
-            }
-          })
-          setCorsHeaders(response, origin, publisherProfile.websiteUrl)
-          return response
-        } else {
-          const response = NextResponse.json({
-            success: false,
-            error: "No ads available (frequency cap exceeded)",
-            frequencyBlocked: true,
-            timeUntilReset: frequencyCheck.timeUntilReset
-          })
-          setCorsHeaders(response, origin, publisherProfile.websiteUrl)
-          return response
-        }
       }
+      return frequencyCheck.allowed
+    })
+
+    // 5. Show the house ad when every campaign has reached its cap
+    if (bidResponse.frequencyBlocked) {
+      const fallbackAd = getFallbackAd(bidRequest)
+      const response = NextResponse.json({
+        success: true,
+        ad: fallbackAd,
+        tracking: {
+          impressionUrl: fallbackAd.tracking.impression,
+          clickUrl: fallbackAd.tracking.click,
+          conversionUrl: fallbackAd.tracking.conversion,
+        },
+        metadata: {
+          bidAmount: 0,
+          pricingModel: "FALLBACK",
+          timestamp: new Date().toISOString(),
+          frequencyBlocked: true
+        }
+      })
+      setCorsHeaders(response, origin, publisherProfile.websiteUrl)
+      return response
     }
 
     // 6. Log the ad request for analytics
@@ -270,6 +258,7 @@ export async function OPTIONS() {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
     },
   })
 }

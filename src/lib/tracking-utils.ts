@@ -2,90 +2,103 @@
  * Tracking utility functions for the Ad Network
  */
 
+import { createHmac, randomUUID, timingSafeEqual } from "crypto"
+
+export type TrackingEventType = "IMPRESSION" | "CLICK" | "CONVERSION"
+
 export interface TrackingData {
   campaignId: string
   adId: string
   adSpaceId: string
-  timestamp: string
+  timestamp: number
+  // Random UUID, unique to one served ad. Billing counts each event once per serveId.
+  serveId: string
 }
 
-/**
- * Parse tracking ID to extract campaign, ad, and ad space information
- * Format: campaignId_adId_adSpaceId_timestamp
- */
-export function parseTrackingId(trackingId: string): TrackingData | null {
-  try {
-    const parts = trackingId.split('_')
-    
-    if (parts.length < 4) {
-      console.error('Invalid tracking ID format:', trackingId)
-      return null
-    }
+export type TrackingCheck =
+  | { valid: true; data: TrackingData }
+  | { valid: false; reason: "malformed" | "forged" | "expired"; adId?: string }
 
-    // The timestamp is always the last part
-    const timestamp = parts[parts.length - 1]
-    
-    // The adSpaceId is the second to last part
-    const adSpaceId = parts[parts.length - 2]
-    
-    // The adId is the third to last part
-    const adId = parts[parts.length - 3]
-    
-    // Everything else is the campaignId (in case it contains underscores)
-    const campaignId = parts.slice(0, parts.length - 3).join('_')
+const HOUR_MS = 60 * 60 * 1000
 
-    return {
-      campaignId,
-      adId,
-      adSpaceId,
-      timestamp
-    }
-  } catch (error) {
-    console.error('Error parsing tracking ID:', error)
-    return null
+// How long after the ad was served each event may still be counted.
+const MAX_AGE_MS: Record<TrackingEventType, number> = {
+  IMPRESSION: 24 * HOUR_MS,
+  CLICK: 24 * HOUR_MS,
+  CONVERSION: 30 * 24 * HOUR_MS,
+}
+
+const CLOCK_SKEW_MS = 60 * 1000
+
+function signTrackingPayload(payload: string): string {
+  const secret = process.env.TRACKING_SECRET || process.env.NEXTAUTH_SECRET
+  if (!secret) {
+    throw new Error("TRACKING_SECRET or NEXTAUTH_SECRET must be set to sign tracking IDs")
   }
+  return createHmac("sha256", secret).update(`adnet-tracking-v1:${payload}`).digest("hex").slice(0, 32)
 }
 
 /**
- * Generate a tracking ID for impression/click/conversion tracking
+ * Generate a signed tracking ID for one served ad.
+ * Format: campaignId_adId_adSpaceId_timestamp_serveId_signature
  */
-export function generateTrackingId(campaignId: string, adId: string, adSpaceId: string): string {
-  const timestamp = Date.now().toString()
-  return `${campaignId}_${adId}_${adSpaceId}_${timestamp}`
+export function generateTrackingId(
+  campaignId: string,
+  adId: string,
+  adSpaceId: string,
+  now: number = Date.now()
+): string {
+  const payload = [campaignId, adId, adSpaceId, now, randomUUID()].join("_")
+  return `${payload}_${signTrackingPayload(payload)}`
 }
 
 /**
- * Validate tracking ID format
+ * Check that a tracking ID was issued by this server and is still fresh enough
+ * for the given event. Only the data of a valid result may be used for billing.
  */
-export function isValidTrackingId(trackingId: string): boolean {
-  if (!trackingId || typeof trackingId !== 'string') {
-    return false
-  }
-
-  const parts = trackingId.split('_')
-  
-  // Must have at least 4 parts: campaignId, adId, adSpaceId, timestamp
+export function verifyTrackingId(
+  trackingId: string,
+  type: TrackingEventType,
+  now: number = Date.now()
+): TrackingCheck {
+  const parts = typeof trackingId === "string" ? trackingId.split("_") : []
   if (parts.length < 4) {
-    return false
+    return { valid: false, reason: "malformed" }
   }
 
-  // Last part should be a valid timestamp
-  const timestamp = parts[parts.length - 1]
-  const timestampNum = parseInt(timestamp, 10)
-  
-  if (isNaN(timestampNum) || timestampNum <= 0) {
-    return false
+  const [campaignId, adId, adSpaceId, timestamp, serveId, signature] = parts
+
+  // Anything without a matching signature, including IDs from before signing
+  // existed. adId is returned only so a click can still reach the ad's page.
+  if (parts.length !== 6) {
+    return { valid: false, reason: "forged", adId }
+  }
+  const expected = Buffer.from(signTrackingPayload(parts.slice(0, 5).join("_")))
+  const received = Buffer.from(signature)
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
+    return { valid: false, reason: "forged", adId }
   }
 
-  // Check if timestamp is reasonable (not too old, not in future)
-  const now = Date.now()
-  const maxAge = 30 * 24 * 60 * 60 * 1000 // 30 days
-  
-  if (timestampNum < (now - maxAge) || timestampNum > (now + 60000)) { // Allow 1 minute in future for clock skew
-    return false
+  const age = now - Number(timestamp)
+  if (age > MAX_AGE_MS[type] || age < -CLOCK_SKEW_MS) {
+    return { valid: false, reason: "expired", adId }
   }
 
-  return true
+  return { valid: true, data: { campaignId, adId, adSpaceId, timestamp: Number(timestamp), serveId } }
+}
+
+/**
+ * House ads are never billed, so their IDs are not signed.
+ */
+export function isFallbackTrackingId(trackingId: string): boolean {
+  return trackingId.startsWith("fallback_")
+}
+
+/**
+ * True when a write failed because the row already exists (Prisma P2002).
+ */
+export function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "P2002"
 }
 
 /**

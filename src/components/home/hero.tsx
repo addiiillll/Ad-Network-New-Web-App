@@ -136,7 +136,7 @@ export function Hero() {
               <div className="p-5 grid grid-cols-3 gap-3">
                 {/* Stat boxes */}
                 {[
-                  { label: "Revenue", value: "$84,290", change: "+12.4%" },
+                  { label: "Revenue", value: "₹84,290", change: "+12.4%" },
                   { label: "Impressions", value: "4.2M", change: "+8.1%" },
                   { label: "CTR", value: "3.78%", change: "+0.6%" },
                 ].map((s, i) => (
@@ -165,7 +165,7 @@ export function Hero() {
                     <div key={i} className={`flex items-center justify-between px-4 py-2.5 text-xs ${i < 2 ? "border-b border-border/30" : ""}`}>
                       <span className="font-medium text-foreground">{name}</span>
                       <span className="text-muted-foreground">{["Active", "Active", "Paused"][i]}</span>
-                      <span className="font-semibold text-foreground">${[4200, 3100, 1850][i].toLocaleString()}</span>
+                      <span className="font-semibold text-foreground">₹{[4200, 3100, 1850][i].toLocaleString()}</span>
                     </div>
                   ))}
                 </div>

@@ -24,7 +24,7 @@ import {
   Trash2,
   Eye,
   MousePointer,
-  DollarSign,
+  IndianRupee,
   Globe,
   Code,
   Scan,
@@ -241,7 +241,7 @@ export default function AdSpacesPage() {
   }
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
   const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
 
   const totalImpressions = adSpaces.reduce((sum: number, s: any) => sum + (s.impressions || 0), 0)
@@ -252,7 +252,7 @@ export default function AdSpacesPage() {
     { label: "Ad spaces", value: formatNumber(adSpaces.length), icon: Globe },
     { label: "Impressions", value: formatNumber(totalImpressions), icon: Eye },
     { label: "Clicks", value: formatNumber(totalClicks), icon: MousePointer },
-    { label: "Earnings", value: formatCurrency(totalEarnings), icon: DollarSign },
+    { label: "Earnings", value: formatCurrency(totalEarnings), icon: IndianRupee },
   ]
 
   return (

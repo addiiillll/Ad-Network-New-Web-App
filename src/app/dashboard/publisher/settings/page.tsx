@@ -228,9 +228,9 @@ export default function SettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
-                  <SelectItem value="25">$25.00</SelectItem>
-                  <SelectItem value="50">$50.00</SelectItem>
-                  <SelectItem value="100">$100.00</SelectItem>
+                  <SelectItem value="25">₹25.00</SelectItem>
+                  <SelectItem value="50">₹50.00</SelectItem>
+                  <SelectItem value="100">₹100.00</SelectItem>
                 </SelectContent>
               </Select>
             </Field>

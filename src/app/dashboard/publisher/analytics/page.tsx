@@ -19,7 +19,7 @@ import {
   CartesianGrid,
   ResponsiveContainer,
 } from "recharts"
-import { CalendarIcon, Download, TrendingUp, Eye, MousePointer, DollarSign } from "lucide-react"
+import { CalendarIcon, Download, TrendingUp, Eye, MousePointer, IndianRupee } from "lucide-react"
 import { format, subDays } from "date-fns"
 
 interface AnalyticsData {
@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
   }
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
 
   const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
 
@@ -111,7 +111,7 @@ export default function AnalyticsPage() {
   }
 
   const stats = [
-    { label: "Revenue", value: formatCurrency(totalStats.earnings), icon: DollarSign },
+    { label: "Revenue", value: formatCurrency(totalStats.earnings), icon: IndianRupee },
     { label: "Impressions", value: formatNumber(totalStats.impressions), icon: Eye },
     { label: "Clicks", value: formatNumber(totalStats.clicks), icon: MousePointer },
     { label: "Avg CTR", value: `${(totalStats.ctr ?? 0).toFixed(2)}%`, icon: TrendingUp },

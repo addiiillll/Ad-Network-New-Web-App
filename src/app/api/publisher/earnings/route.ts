@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     if (publisherProfile.balance < publisherProfile.minimumPayout) {
       return NextResponse.json(
         {
-          message: `A minimum balance of $${publisherProfile.minimumPayout.toFixed(
+          message: `A minimum balance of ₹${publisherProfile.minimumPayout.toFixed(
             2
           )} is required to request a payout.`,
         },

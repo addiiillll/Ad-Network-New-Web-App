@@ -21,7 +21,7 @@ import {
   TrendingDown,
   Eye,
   MousePointer,
-  DollarSign,
+  IndianRupee,
   Monitor,
   Smartphone,
   Star
@@ -84,9 +84,9 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
   }).sort((a, b) => b.performanceScore - a.performanceScore)
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-IN", {
       style: "currency",
-      currency: "USD",
+      currency: "INR",
     }).format(amount)
   }
 
@@ -151,7 +151,7 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <IndianRupee className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(totals.revenue)}</div>

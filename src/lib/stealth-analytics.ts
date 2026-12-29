@@ -66,11 +66,12 @@ export function getBrowserFamily(userAgent: string): string {
 
 // OS family detection
 export function getOSFamily(userAgent: string): string {
+  // Phones first: Android also says "Linux" and iPhones also say "Mac OS"
+  if (/android/i.test(userAgent)) return 'android'
+  if (/iphone|ipad|ipod/i.test(userAgent)) return 'ios'
   if (/windows/i.test(userAgent)) return 'windows'
   if (/macintosh|mac os/i.test(userAgent)) return 'macos'
   if (/linux/i.test(userAgent)) return 'linux'
-  if (/android/i.test(userAgent)) return 'android'
-  if (/iphone|ipad|ipod/i.test(userAgent)) return 'ios'
   return 'other'
 }
 
