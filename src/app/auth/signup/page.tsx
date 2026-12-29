@@ -33,36 +33,33 @@ const roles = [
   {
     value: "PUBLISHER" as UserRole,
     label: "Publisher",
-    description: "I want to route inventory and monetize verified traffic.",
+    description: "I have a website and want to sell ad space on it.",
     icon: IconBuildingStore,
   },
   {
     value: "ADVERTISER" as UserRole,
     label: "Advertiser",
-    description: "I want to reach audiences through accountable demand.",
+    description: "I want to run ads on other people's websites.",
     icon: IconSpeakerphone,
   },
 ]
 
 const steps = [
   {
-    eyebrow: "Step 01 — Role",
     title: "How will you use AdNet?",
-    description: "Pick the side of the exchange you'll operate on. You can add the other later.",
+    description: "Are you selling ad space or buying it?",
     stepTitle: "Choose your role",
     stepNote: "Publisher or advertiser",
   },
   {
-    eyebrow: "Step 02 — Details",
-    title: "Tell us about you.",
-    description: "We'll set up your workspace under this name and email address.",
+    title: "Tell us about you",
+    description: "We'll use this name and email for your account.",
     stepTitle: "Your details",
     stepNote: "Name and work email",
   },
   {
-    eyebrow: "Step 03 — Security",
-    title: "Secure your account.",
-    description: "Choose a strong password to protect your exchange workspace.",
+    title: "Secure your account",
+    description: "Use at least 8 characters.",
     stepTitle: "Secure your account",
     stepNote: "Create a password",
   },
@@ -98,7 +95,7 @@ export default function SignUpPage() {
     const nextErrors: FieldErrors = {}
 
     if (target === 0) {
-      if (!formData.role) nextErrors.role = "Select how you will use the exchange."
+      if (!formData.role) nextErrors.role = "Choose whether you are selling or buying ad space."
     }
 
     if (target === 1) {
@@ -208,8 +205,7 @@ export default function SignUpPage() {
             transition={{ duration: 0.32, ease: EASE }}
           >
             <div className="mb-8 space-y-3">
-              <span className="eyebrow">{active.eyebrow}</span>
-              <h1 className="font-display text-3xl font-medium leading-[1.04] tracking-tight text-balance text-primary-text sm:text-4xl">
+              <h1 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-balance text-primary-text sm:text-4xl">
                 {active.title}
               </h1>
               <p className="text-base leading-7 text-secondary-text">{active.description}</p>
@@ -229,10 +225,10 @@ export default function SignUpPage() {
                           type="button"
                           onClick={() => handleInputChange("role", role.value)}
                           className={cn(
-                            "min-h-36 rounded-2xl border p-5 text-left backdrop-blur transition-all hover:-translate-y-0.5",
+                            "min-h-36 rounded-2xl border p-5 text-left transition-all hover:-translate-y-0.5",
                             selected
                               ? "border-brand bg-brand/10"
-                              : "border-border bg-background/30 hover:border-brand/50"
+                              : "border-border bg-surface hover:border-brand/50"
                           )}
                           aria-pressed={selected}
                         >
@@ -240,7 +236,7 @@ export default function SignUpPage() {
                             <role.icon className="size-7 text-brand" stroke={1.5} />
                             {selected ? <IconCheck className="size-5 text-brand" stroke={2} /> : null}
                           </div>
-                          <p className="font-display text-lg font-medium text-primary-text">{role.label}</p>
+                          <p className="font-display text-lg font-semibold text-primary-text">{role.label}</p>
                           <p className="mt-1.5 text-sm leading-5 text-muted-text">{role.description}</p>
                         </button>
                       )
@@ -325,7 +321,7 @@ export default function SignUpPage() {
               variant="ghost"
               onClick={goBack}
               disabled={isLoading}
-              className="h-12 rounded-full px-5 text-sm font-medium text-secondary-text hover:text-primary-text"
+              className="h-12 rounded-md px-5 text-sm font-medium text-secondary-text hover:text-primary-text"
             >
               <IconArrowLeft className="size-4" stroke={1.75} />
               Back
@@ -335,7 +331,7 @@ export default function SignUpPage() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-12 rounded-full bg-brand px-7 text-base font-semibold text-primary-foreground shadow-[0_14px_34px_-16px_var(--brand-glow)] transition-all hover:bg-brand-hover hover:-translate-y-0.5"
+            className="h-12 rounded-md bg-brand px-7 text-base font-semibold text-primary-foreground transition-all hover:bg-brand-hover hover:-translate-y-0.5"
           >
             {isLoading ? (
               <>

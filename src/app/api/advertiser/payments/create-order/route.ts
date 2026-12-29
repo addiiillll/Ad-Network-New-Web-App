@@ -10,6 +10,11 @@ const createOrderSchema = z.object({
   currency: z.string().default("INR"),
 })
 
+// The Razorpay library rejects with a plain object: { statusCode, error: { code, description } }
+function isRazorpayError(error: unknown): error is { statusCode: number } {
+  return typeof error === "object" && error !== null && typeof (error as { statusCode?: unknown }).statusCode === "number"
+}
+
 // POST /api/advertiser/payments/create-order - Create Razorpay order
 export async function POST(request: NextRequest) {
   try {
@@ -110,8 +115,21 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Razorpay refused the request itself, so no order exists and nothing was charged.
+    if (isRazorpayError(error)) {
+      if (error.statusCode === 401) {
+        console.error(
+          "Razorpay refused the API keys. Check that RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are an active pair."
+        )
+      }
+      return NextResponse.json(
+        { message: "Payments are not working right now. You have not been charged. Please try again later." },
+        { status: 502 }
+      )
+    }
+
     return NextResponse.json(
-      { message: "Failed to create payment order" },
+      { message: "We could not start your payment. You have not been charged. Please try again." },
       { status: 500 }
     )
   }

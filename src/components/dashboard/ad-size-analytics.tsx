@@ -50,7 +50,7 @@ interface AdSizeAnalyticsProps {
   timeRange: string
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D']
+const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 
 export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
   // Calculate totals
@@ -91,17 +91,17 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
   }
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
+    return new Intl.NumberFormat("en-IN").format(num)
   }
 
   const getPerformanceBadge = (status: string) => {
     switch (status) {
       case 'excellent':
-        return <Badge className="bg-green-100 text-green-800">Excellent</Badge>
+        return <Badge className="bg-success/12 text-success">Excellent</Badge>
       case 'good':
-        return <Badge className="bg-blue-100 text-blue-800">Good</Badge>
+        return <Badge className="bg-info/12 text-info">Good</Badge>
       default:
-        return <Badge className="bg-yellow-100 text-yellow-800">Needs Improvement</Badge>
+        return <Badge className="bg-warning/12 text-warning">Needs Improvement</Badge>
     }
   }
 
@@ -193,8 +193,8 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
                             <h4 className="font-medium">
                               {adSize ? formatAdSizeDisplay(adSize) : item.sizeName}
                             </h4>
-                            {item.isPopular && <Star className="w-4 h-4 text-yellow-500" />}
-                            {item.isMobile && <Smartphone className="w-4 h-4 text-blue-500" />}
+                            {item.isPopular && <Star className="w-4 h-4 text-warning" />}
+                            {item.isMobile && <Smartphone className="w-4 h-4 text-info" />}
                           </div>
                           <p className="text-sm text-muted-foreground">
                             CTR: {item.ctr.toFixed(2)}% (Expected: {item.expectedCTR.toFixed(2)}%)
@@ -240,7 +240,7 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
                   <Tooltip
                     formatter={(value: any) => [formatCurrency(Number(value)), 'Revenue']}
                   />
-                  <Bar dataKey="revenue" fill="#8884d8" />
+                  <Bar isAnimationActive={false} dataKey="revenue" fill="var(--chart-1)" />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -320,7 +320,7 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-green-500" />
+                  <TrendingUp className="w-5 h-5 text-success" />
                   Top Performers
                 </CardTitle>
                 <CardDescription>
@@ -333,14 +333,14 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
                     .filter(item => item.performanceStatus === 'excellent')
                     .slice(0, 5)
                     .map((item) => (
-                      <div key={item.sizeType} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                      <div key={item.sizeType} className="flex items-center justify-between p-3 bg-success/12 rounded-lg">
                         <div>
-                          <p className="font-medium text-green-800">{item.sizeName}</p>
-                          <p className="text-sm text-green-600">
+                          <p className="font-medium text-success">{item.sizeName}</p>
+                          <p className="text-sm text-success">
                             {((item.performanceScore - 1) * 100).toFixed(0)}% above expected
                           </p>
                         </div>
-                        <Badge className="bg-green-100 text-green-800">
+                        <Badge className="bg-success/12 text-success">
                           Scale Up
                         </Badge>
                       </div>
@@ -352,7 +352,7 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingDown className="w-5 h-5 text-yellow-500" />
+                  <TrendingDown className="w-5 h-5 text-warning" />
                   Needs Optimization
                 </CardTitle>
                 <CardDescription>
@@ -365,14 +365,14 @@ export function AdSizeAnalytics({ data, timeRange }: AdSizeAnalyticsProps) {
                     .filter(item => item.performanceStatus === 'needs-improvement')
                     .slice(0, 5)
                     .map((item) => (
-                      <div key={item.sizeType} className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                      <div key={item.sizeType} className="flex items-center justify-between p-3 bg-warning/12 rounded-lg">
                         <div>
-                          <p className="font-medium text-yellow-800">{item.sizeName}</p>
-                          <p className="text-sm text-yellow-600">
+                          <p className="font-medium text-warning">{item.sizeName}</p>
+                          <p className="text-sm text-warning">
                             {((1 - item.performanceScore) * 100).toFixed(0)}% below expected
                           </p>
                         </div>
-                        <Badge className="bg-yellow-100 text-yellow-800">
+                        <Badge className="bg-warning/12 text-warning">
                           Optimize
                         </Badge>
                       </div>

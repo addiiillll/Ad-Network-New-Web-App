@@ -131,7 +131,7 @@ export default function DomainVerificationComponent() {
           <Globe className="size-5" />
         </span>
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">Domain verification</h2>
+          <h2 className="font-display text-lg font-semibold text-primary-text">Domain verification</h2>
           <p className="text-xs text-muted-text">Verify ownership to enable ads and analytics</p>
         </div>
       </div>
@@ -146,13 +146,13 @@ export default function DomainVerificationComponent() {
             value={domain}
             onChange={(e) => setDomain(e.target.value)}
             disabled={isLoading || verification?.isVerified}
-            className="h-12 rounded-xl border-border bg-background/40 px-4 backdrop-blur"
+            className="h-12 rounded-xl border-border bg-surface px-4"
           />
         </div>
         <Button
           onClick={initiateDomainVerification}
           disabled={isLoading || verification?.isVerified}
-          className="h-12 rounded-full px-6 text-sm font-semibold"
+          className="h-12 rounded-md px-6 text-sm font-semibold"
         >
           {isLoading ? <Spinner size="sm" /> : "Generate snippet"}
         </Button>
@@ -165,9 +165,9 @@ export default function DomainVerificationComponent() {
             <div className="flex items-center gap-3">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                  "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-medium",
                   verification.isVerified
-                    ? "border-brand/30 bg-brand/10 text-brand"
+                    ? "border-success/30 bg-success/10 text-success"
                     : "border-warning/30 bg-warning/10 text-warning"
                 )}
               >
@@ -191,11 +191,11 @@ export default function DomainVerificationComponent() {
 
           {/* Snippets */}
           <Tabs defaultValue="meta" className="w-full">
-            <TabsList className="h-auto rounded-full border border-border bg-surface p-1">
-              <TabsTrigger value="meta" className="rounded-full px-4 py-1.5 text-sm data-[state=active]:bg-brand data-[state=active]:text-[#08140C]">
+            <TabsList className="h-auto rounded-md border border-border bg-surface p-1">
+              <TabsTrigger value="meta" className="rounded-md px-4 py-1.5 text-sm data-[state=active]:bg-brand data-[state=active]:text-primary-foreground">
                 Meta tag
               </TabsTrigger>
-              <TabsTrigger value="script" className="rounded-full px-4 py-1.5 text-sm data-[state=active]:bg-brand data-[state=active]:text-[#08140C]">
+              <TabsTrigger value="script" className="rounded-md px-4 py-1.5 text-sm data-[state=active]:bg-brand data-[state=active]:text-primary-foreground">
                 Tracking script
               </TabsTrigger>
             </TabsList>
@@ -213,7 +213,7 @@ export default function DomainVerificationComponent() {
 
           {!verification.isVerified ? (
             <div className="flex justify-end border-t border-border pt-6">
-              <Button onClick={verifyDomain} disabled={isVerifying} className="h-11 rounded-full px-6 text-sm font-semibold">
+              <Button onClick={verifyDomain} disabled={isVerifying} className="h-11 rounded-md px-6 text-sm font-semibold">
                 {isVerifying ? <Spinner size="sm" /> : <CheckCircle className="size-4" />}
                 Verify domain
               </Button>

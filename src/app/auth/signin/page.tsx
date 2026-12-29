@@ -54,13 +54,13 @@ export default function SignInPage() {
       })
 
       if (result?.error) {
-        setFormError("Those credentials did not clear the exchange gateway.")
+        setFormError("That email or password is not right.")
         return
       }
 
       router.push("/dashboard")
     } catch {
-      setFormError("The sign-in route was interrupted. Try again.")
+      setFormError("Something went wrong. Try again.")
     } finally {
       setIsLoading(false)
     }
@@ -68,9 +68,8 @@ export default function SignInPage() {
 
   return (
     <AuthShell
-      eyebrow="Secure exchange access"
-      title="Sign in to route traffic."
-      description="Enter your credentials to return to your publisher, advertiser, or admin workspace."
+      title="Sign in"
+      description="Welcome back. Publishers and advertisers sign in here."
     >
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <FormError>{formError}</FormError>
@@ -113,7 +112,7 @@ export default function SignInPage() {
             onChange={(event) => setRemember(event.target.checked)}
             className="size-4 rounded-sm border-border accent-brand"
           />
-          Keep this device connected
+          Keep me signed in
         </label>
 
         <SubmitButton loading={isLoading} loadingLabel="Signing in">
@@ -124,7 +123,7 @@ export default function SignInPage() {
 
       <div className="mt-8 space-y-4 border-t border-border pt-6 text-center">
         <p className="text-sm text-secondary-text">
-          New to the exchange?{" "}
+          New to AdNet?{" "}
           <Link href="/auth/signup" className="font-medium text-brand hover:underline">
             Create an account
           </Link>

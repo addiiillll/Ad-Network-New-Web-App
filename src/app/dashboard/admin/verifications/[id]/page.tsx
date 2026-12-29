@@ -115,28 +115,28 @@ export default async function VerificationDetailPage({ params }: { params: Promi
   );
 
   return (
-    <div className="flex-1 space-y-8 p-8 pt-6">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center gap-4">
         <div>
-          <h1 className="text-3xl font-light tracking-tight text-foreground">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             {type === 'publisher' ? profile.websiteName : profile.companyName}
           </h1>
           <p className="text-muted-foreground">
-            {type === 'publisher' ? 'Publisher' : 'Advertiser'} Verification Details
+            {type === 'publisher' ? 'Publisher' : 'Advertiser'} account
           </p>
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3">
         {/* Main Details */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Basic Information */}
+          {/* Basic information */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 {type === 'publisher' ? <Globe className="h-5 w-5" /> : <Building className="h-5 w-5" />}
-                Basic Information
+                Basic information
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -149,7 +149,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">
-                    {type === 'publisher' ? 'Website URL' : 'Company Website'}
+                    {type === 'publisher' ? 'Website URL' : 'Company website'}
                   </p>
                   <p className="text-base">
                     {type === 'publisher' ? profile.websiteUrl : (profile.website || 'Not provided')}
@@ -166,15 +166,15 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                 {type === 'publisher' && (
                   <>
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">Monthly Traffic</p>
-                      <p className="text-base">{profile.monthlyTraffic.toLocaleString()}</p>
+                      <p className="text-sm font-medium text-muted-foreground">Monthly traffic</p>
+                      <p className="text-base">{profile.monthlyTraffic.toLocaleString("en-IN")}</p>
                     </div>
                     <div>
                       <p className="text-sm font-medium text-muted-foreground">Region</p>
                       <p className="text-base">{profile.region}</p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">API Key</p>
+                      <p className="text-sm font-medium text-muted-foreground">API key</p>
                       <p className="text-base font-mono text-sm">{profile.apiKey}</p>
                     </div>
                   </>
@@ -195,7 +195,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <MapPin className="h-5 w-5" />
-                  Location Details
+                  Location
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -208,7 +208,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                   )}
                   {location.state && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">State/Province</p>
+                      <p className="text-sm font-medium text-muted-foreground">State</p>
                       <p className="text-base">{location.state.name} ({location.state.code})</p>
                     </div>
                   )}
@@ -220,7 +220,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                   )}
                   {profile.pincode && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">Pincode/ZIP</p>
+                      <p className="text-sm font-medium text-muted-foreground">Pincode</p>
                       <p className="text-base">{profile.pincode}</p>
                     </div>
                   )}
@@ -235,30 +235,30 @@ export default async function VerificationDetailPage({ params }: { params: Promi
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Globe className="h-5 w-5" />
-                  Traffic Analysis
+                  Traffic
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Monthly Traffic (Claimed)</p>
-                    <p className="text-base">{profile.monthlyTraffic.toLocaleString()}</p>
+                    <p className="text-sm font-medium text-muted-foreground">Monthly traffic (claimed)</p>
+                    <p className="text-base">{profile.monthlyTraffic.toLocaleString("en-IN")}</p>
                     {profile.claimedTrafficTier && (
-                      <p className="text-sm text-muted-foreground">Tier: {profile.claimedTrafficTier}</p>
+                      <p className="text-sm text-muted-foreground">Traffic tier: {profile.claimedTrafficTier}</p>
                     )}
                   </div>
                   {profile.actualTrafficTier && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">Actual Traffic Tier</p>
+                      <p className="text-sm font-medium text-muted-foreground">Measured traffic tier</p>
                       <p className="text-base">{profile.actualTrafficTier}</p>
                       <Badge variant={profile.isTrafficVerified ? "default" : "secondary"}>
-                        {profile.isTrafficVerified ? "Verified" : "Under Review"}
+                        {profile.isTrafficVerified ? "Verified" : "Under review"}
                       </Badge>
                     </div>
                   )}
-                  {profile.trafficDiscrepancy && (
+                  {typeof profile.trafficDiscrepancy === "number" && (
                     <div className="md:col-span-2">
-                      <p className="text-sm font-medium text-muted-foreground">Traffic Discrepancy</p>
+                      <p className="text-sm font-medium text-muted-foreground">Difference from claimed traffic</p>
                       <p className="text-base">
                         {profile.trafficDiscrepancy > 0 ? '+' : ''}{profile.trafficDiscrepancy.toFixed(1)}%
                       </p>
@@ -274,29 +274,29 @@ export default async function VerificationDetailPage({ params }: { params: Promi
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                User Account Details
+                Account owner
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Full Name</p>
+                  <p className="text-sm font-medium text-muted-foreground">Name</p>
                   <p className="text-base">{profile.user.name || 'Not provided'}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Email Address</p>
+                  <p className="text-sm font-medium text-muted-foreground">Email</p>
                   <p className="text-base">{profile.user.email}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Account Created</p>
+                  <p className="text-sm font-medium text-muted-foreground">Account created</p>
                   <p className="text-base">{format(profile.user.createdAt, 'PPP')}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Profile Created</p>
+                  <p className="text-sm font-medium text-muted-foreground">Profile created</p>
                   <p className="text-base">{format(profile.createdAt, 'PPP')}</p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Onboarding Status</p>
+                  <p className="text-sm font-medium text-muted-foreground">Onboarding</p>
                   <Badge variant={profile.user.isOnboarded ? "default" : "secondary"}>
                     {profile.user.isOnboarded ? "Completed" : "Pending"}
                   </Badge>
@@ -304,13 +304,13 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                 {type === 'publisher' && (
                   <>
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">Domain Verification</p>
-                      <Badge variant={profile.domainVerification?.isVerified ? "default" : "destructive"}>
-                        {profile.domainVerification?.isVerified ? "Verified" : "Not Verified"}
+                      <p className="text-sm font-medium text-muted-foreground">Domain</p>
+                      <Badge variant={profile.domainVerification?.isVerified ? "default" : "secondary"}>
+                        {profile.domainVerification?.isVerified ? "Verified" : "Not verified"}
                       </Badge>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground">Traffic Verification</p>
+                      <p className="text-sm font-medium text-muted-foreground">Traffic</p>
                       <Badge variant={profile.isTrafficVerified ? "default" : "secondary"}>
                         {profile.isTrafficVerified ? "Verified" : "Pending"}
                       </Badge>
@@ -319,7 +319,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                 )}
                 {profile.user.latitude && profile.user.longitude && (
                   <div className="md:col-span-2">
-                    <p className="text-sm font-medium text-muted-foreground">GPS Coordinates</p>
+                    <p className="text-sm font-medium text-muted-foreground">Coordinates</p>
                     <p className="text-base">{profile.user.latitude}, {profile.user.longitude}</p>
                   </div>
                 )}
@@ -331,7 +331,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
           {type === 'publisher' && profile.adSpaces.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Ad Spaces ({profile.adSpaces.length})</CardTitle>
+                <CardTitle>Ad spaces ({profile.adSpaces.length})</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -340,7 +340,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                       <div>
                         <p className="font-medium">{adSpace.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          {adSpace.format} • {adSpace.width}x{adSpace.height}
+                          {adSpace.format} · {adSpace.width} × {adSpace.height}
                         </p>
                       </div>
                       <Badge variant={adSpace.isActive ? "default" : "secondary"}>
@@ -365,7 +365,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                       <div>
                         <p className="font-medium">{campaign.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Budget: ${campaign.budget.toLocaleString()}
+                          Budget: ₹{campaign.budget.toLocaleString("en-IN")}
                         </p>
                       </div>
                       <Badge variant="outline">
@@ -384,24 +384,24 @@ export default async function VerificationDetailPage({ params }: { params: Promi
           {/* Verification Status */}
           <Card>
             <CardHeader>
-              <CardTitle>Verification Status</CardTitle>
+              <CardTitle>Verification</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Admin Verified</span>
-                <Badge variant={profile.adminVerified ? "default" : "destructive"}>
+                <span className="text-sm font-medium">Checked by an admin</span>
+                <Badge variant={profile.adminVerified ? "default" : "secondary"}>
                   {profile.adminVerified ? "Verified" : "Pending"}
                 </Badge>
               </div>
               {profile.adminVerifiedAt && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Verified On</p>
+                  <p className="text-sm font-medium text-muted-foreground">Verified on</p>
                   <p className="text-sm">{format(profile.adminVerifiedAt, 'PPP')}</p>
                 </div>
               )}
               {profile.adminNotes && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Admin Notes</p>
+                  <p className="text-sm font-medium text-muted-foreground">Admin notes</p>
                   <p className="text-sm">{profile.adminNotes}</p>
                 </div>
               )}
@@ -425,17 +425,17 @@ export default async function VerificationDetailPage({ params }: { params: Promi
           {/* Quick Stats */}
           <Card>
             <CardHeader>
-              <CardTitle>Quick Stats</CardTitle>
+              <CardTitle>At a glance</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Account Age</span>
+                <span className="text-sm text-muted-foreground">Account age</span>
                 <span className="text-sm font-medium">
                   {formatDistanceToNow(profile.user.createdAt)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Profile Age</span>
+                <span className="text-sm text-muted-foreground">Profile age</span>
                 <span className="text-sm font-medium">
                   {formatDistanceToNow(profile.createdAt)}
                 </span>
@@ -443,7 +443,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
               {type === 'publisher' && (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Ad Spaces</span>
+                    <span className="text-sm text-muted-foreground">Ad spaces</span>
                     <span className="text-sm font-medium">{profile.adSpaces.length}</span>
                   </div>
                   <div className="flex justify-between">

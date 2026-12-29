@@ -61,7 +61,7 @@ interface AnalyticsData {
   }
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8']
+const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 
 export default function AdminAnalyticsDashboard() {
   const [data, setData] = useState<AnalyticsData>({})
@@ -219,8 +219,8 @@ export default function AdminAnalyticsDashboard() {
                       <XAxis dataKey="date" />
                       <YAxis />
                       <Tooltip />
-                      <Line type="monotone" dataKey="totalViews" stroke="#8884d8" />
-                      <Line type="monotone" dataKey="uniqueSessions" stroke="#82ca9d" />
+                      <Line isAnimationActive={false} type="monotone" dataKey="totalViews" stroke="var(--chart-1)" />
+                      <Line isAnimationActive={false} type="monotone" dataKey="uniqueSessions" stroke="var(--chart-3)" />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -237,7 +237,7 @@ export default function AdminAnalyticsDashboard() {
                       <XAxis dataKey="date" />
                       <YAxis />
                       <Tooltip />
-                      <Bar dataKey="qualityScore" fill="#8884d8" />
+                      <Bar isAnimationActive={false} dataKey="qualityScore" fill="var(--chart-1)" />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -315,6 +315,7 @@ export default function AdminAnalyticsDashboard() {
                   <ResponsiveContainer width="100%" height={300}>
                     <PieChart>
                       <Pie
+                        isAnimationActive={false}
                         data={Object.entries(
                           data.recentInsights.reduce((acc, insight) => {
                             acc[insight.deviceType || 'unknown'] = (acc[insight.deviceType || 'unknown'] || 0) + 1
@@ -326,7 +327,7 @@ export default function AdminAnalyticsDashboard() {
                         labelLine={false}
                         label={(entry: any) => `${entry.device} ${(entry.percent * 100).toFixed(0)}%`}
                         outerRadius={80}
-                        fill="#8884d8"
+                        fill="var(--chart-1)"
                         dataKey="count"
                       >
                         {Object.entries(

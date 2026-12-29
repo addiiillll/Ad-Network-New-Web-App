@@ -13,18 +13,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const isDashboardRoute = pathname?.startsWith('/dashboard')
   const isAuthRoute = pathname?.startsWith('/auth')
   const isOnboardingRoute = pathname?.startsWith('/onboarding')
+  const isPublicRoute = !isDashboardRoute && !isAuthRoute && !isOnboardingRoute
 
   return (
     <ReduxProvider>
       <AuthSessionProvider>
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
           enableSystem={false}
           disableTransitionOnChange
         >
-          <SmoothScrollProvider>
-            {!isDashboardRoute && !isAuthRoute && !isOnboardingRoute && <Header />}
+          <SmoothScrollProvider enabled={isPublicRoute}>
+            {isPublicRoute && <Header />}
             {children}
             <Toaster />
           </SmoothScrollProvider>

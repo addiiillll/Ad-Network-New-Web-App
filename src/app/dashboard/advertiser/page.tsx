@@ -5,10 +5,8 @@ import Link from "next/link"
 import { useSession } from "next-auth/react"
 import {
   Area,
+  AreaChart,
   CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
   XAxis,
   YAxis,
 } from "recharts"
@@ -65,14 +63,14 @@ const emptyStats: AdvertiserStats = {
 }
 
 const chartConfig = {
-  spend: { label: "Spend", color: "var(--brand)" },
-  clicks: { label: "Clicks", color: "var(--gold)" },
+  spend: { label: "Spend", color: "var(--chart-1)" },
+  clicks: { label: "Clicks", color: "var(--chart-2)" },
 }
 
 const axisTick = { fill: "var(--muted-text)", fontSize: 11 }
 
 const statusStyles: Record<string, string> = {
-  ACTIVE: "border-brand/30 bg-brand/10 text-brand",
+  ACTIVE: "border-success/30 bg-success/12 text-success",
   PAUSED: "border-warning/30 bg-warning/10 text-warning",
   DRAFT: "border-border bg-surface-secondary text-secondary-text",
   PENDING: "border-warning/30 bg-warning/10 text-warning",
@@ -141,9 +139,9 @@ export default function AdvertiserDashboardPage() {
       <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
         <span className="eyebrow">Access required</span>
         <p className="mt-3 max-w-sm text-sm leading-6 text-secondary-text">
-          This workspace is reserved for advertiser accounts.
+          Sign in with an advertiser account to see this page.
         </p>
-        <Button asChild className="mt-6 h-11 rounded-full px-6 text-sm font-semibold">
+        <Button asChild className="mt-6 h-11 rounded-md px-6 text-sm font-semibold">
           <Link href="/auth/signin">Sign in</Link>
         </Button>
       </div>
@@ -155,14 +153,14 @@ export default function AdvertiserDashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Advertiser · Overview</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Advertiser</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Welcome back, {company}.
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
             {isApproved
-              ? `Routing ${stats.activeCampaigns} active ${stats.activeCampaigns === 1 ? "campaign" : "campaigns"}.`
-              : "Your workspace unlocks once operations approves the account."}
+              ? `${stats.activeCampaigns} ${stats.activeCampaigns === 1 ? "campaign is" : "campaigns are"} running.`
+              : "You can create campaigns once we approve your account."}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -170,20 +168,20 @@ export default function AdvertiserDashboardPage() {
             variant="outline"
             size="sm"
             onClick={fetchDashboardData}
-            className="h-9 rounded-full border-border px-4 text-sm font-medium"
+            className="h-9 rounded-md border-border px-4 text-sm font-medium"
           >
             <RefreshCw className={cn("size-4", isLoading && "animate-spin")} />
             Refresh
           </Button>
           {isApproved ? (
-            <Button asChild size="sm" className="h-9 rounded-full px-4 text-sm font-semibold">
+            <Button asChild size="sm" className="h-9 rounded-md px-4 text-sm font-semibold">
               <Link href="/dashboard/advertiser/campaigns/create">
                 <Plus className="size-4" />
                 New campaign
               </Link>
             </Button>
           ) : (
-            <Button disabled size="sm" className="h-9 rounded-full px-4 text-sm font-semibold">
+            <Button disabled size="sm" className="h-9 rounded-md px-4 text-sm font-semibold">
               <Lock className="size-4" />
               Awaiting approval
             </Button>
@@ -193,9 +191,9 @@ export default function AdvertiserDashboardPage() {
 
       {error ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-danger/30 bg-danger/[0.05] px-6 py-16 text-center">
-          <span className="eyebrow text-danger">Flow interrupted</span>
+          <span className="eyebrow text-danger">Could not load your dashboard</span>
           <p className="mt-3 max-w-sm text-sm leading-6 text-secondary-text">{error}</p>
-          <Button onClick={fetchDashboardData} className="mt-6 h-10 rounded-full px-5 text-sm font-semibold">
+          <Button onClick={fetchDashboardData} className="mt-6 h-10 rounded-md px-5 text-sm font-semibold">
             Retry
           </Button>
         </div>
@@ -214,7 +212,7 @@ export default function AdvertiserDashboardPage() {
             <MeterCard
               label="Budget left"
               value={formatCurrency(stats.remainingBudget)}
-              sub={`${budgetUsage}% of funds routed`}
+              sub={`${budgetUsage}% of budget spent`}
               icon={Wallet}
               meter={budgetUsage}
             />
@@ -225,26 +223,26 @@ export default function AdvertiserDashboardPage() {
               icon={Target}
             />
             <MeterCard
-              label="Effective CTR"
+              label="Click-through rate"
               value={`${stats.ctr.toFixed(2)}%`}
-              sub={`${formatNumber(stats.totalClicks)} verified clicks`}
+              sub={`${formatNumber(stats.totalClicks)} clicks`}
               icon={TrendingUp}
             />
           </div>
 
           {/* Chart + budget pacing */}
           <div className="grid gap-6 lg:grid-cols-3">
-            <section className="rounded-2xl border border-border bg-surface lg:col-span-2">
+            <section className="flex flex-col rounded-2xl border border-border bg-surface lg:col-span-2">
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-5">
                 <div>
-                  <h2 className="font-display text-lg font-medium text-primary-text">Delivery trend</h2>
-                  <p className="mt-0.5 text-xs text-muted-text">Spend routed and verified clicks · last 14 days</p>
+                  <h2 className="font-display text-lg font-semibold text-primary-text">Spend and clicks</h2>
+                  <p className="mt-0.5 text-xs text-muted-text">Daily totals for the last 14 days</p>
                 </div>
-                <span className="font-mono text-xs text-muted-text">
+                <span className="text-xs text-muted-text">
                   {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}
                 </span>
               </header>
-              <div className="p-4 md:p-6">
+              <div className="flex-1 p-4 md:p-6">
                 <DeliveryChart graphData={graphData} isLoading={isLoading} />
               </div>
             </section>
@@ -252,7 +250,7 @@ export default function AdvertiserDashboardPage() {
             <BudgetPacing stats={stats} budgetUsage={budgetUsage} />
           </div>
 
-          {/* Campaigns spine */}
+          {/* Campaigns */}
           <CampaignsTable campaigns={recentCampaigns} />
         </>
       )}
@@ -308,68 +306,94 @@ function DeliveryChart({ graphData, isLoading }: { graphData: GraphPoint[]; isLo
       <div className="flex h-[320px] flex-col items-center justify-center gap-2 text-center">
         <span className="eyebrow">No delivery yet</span>
         <p className="max-w-xs text-sm text-secondary-text">
-          Spend, clicks, and routing patterns appear here once approved campaigns start delivering.
+          Spend and clicks appear here once an approved campaign starts running.
         </p>
       </div>
     )
   }
 
   return (
-    <ChartContainer config={chartConfig} className="h-[320px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={graphData} margin={{ left: -8, right: 8, top: 8 }}>
-          <defs>
-            <linearGradient id="colorSpend" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="var(--brand)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-          <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} dy={8} tickFormatter={formatChartDate} minTickGap={28} />
-          <YAxis yAxisId="spend" axisLine={false} tickLine={false} tick={axisTick} width={56} tickFormatter={(v) => `₹${Number(v).toLocaleString("en-IN")}`} />
-          <YAxis yAxisId="clicks" orientation="right" axisLine={false} tickLine={false} tick={axisTick} width={40} />
-          <ChartTooltip
-            content={
-              <ChartTooltipContent
-                className="rounded-xl border-border bg-surface"
-                labelFormatter={(value) => formatChartDate(String(value))}
-                formatter={(value, name) => (
-                  <div className="flex w-full items-center justify-between gap-4">
-                    <span className="text-secondary-text">{name === "spend" ? "Spend" : "Clicks"}</span>
-                    <span className="font-mono font-medium text-primary-text">
-                      {name === "spend" ? formatCurrency(Number(value)) : Number(value).toLocaleString()}
-                    </span>
-                  </div>
-                )}
-              />
-            }
-          />
-          <Area yAxisId="spend" type="monotone" dataKey="spend" stroke="var(--brand)" strokeWidth={2.5} fill="url(#colorSpend)" fillOpacity={1} />
-          <Line yAxisId="clicks" type="monotone" dataKey="clicks" stroke="var(--gold)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: "var(--gold)" }} />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </ChartContainer>
+    <div className="flex h-full flex-col gap-7">
+      <TrendPlot data={graphData} metric="spend" format={formatCurrency} />
+      <TrendPlot data={graphData} metric="clicks" format={formatNumber} />
+    </div>
+  )
+}
+
+/** One measure per plot, each on its own scale. Hovering one shows the same day on the other. */
+function TrendPlot({
+  data,
+  metric,
+  format,
+}: {
+  data: GraphPoint[]
+  metric: "spend" | "clicks"
+  format: (value: number) => string
+}) {
+  const { label, color } = chartConfig[metric]
+  const total = data.reduce((sum, point) => sum + (point[metric] || 0), 0)
+
+  return (
+    <div className="flex min-h-[200px] flex-1 flex-col">
+      <p className="flex items-baseline justify-between gap-4 text-sm">
+        <span className="font-medium text-primary-text">{label}</span>
+        <span className="text-secondary-text">{format(total)} in 14 days</span>
+      </p>
+      <div className="relative mt-3 min-h-0 flex-1">
+        <ChartContainer config={chartConfig} className="absolute inset-0 aspect-auto">
+          <AreaChart data={data} syncId="delivery" margin={{ left: 0, right: 8, top: 6, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} dy={8} tickFormatter={formatChartDate} minTickGap={28} />
+            <YAxis axisLine={false} tickLine={false} tick={axisTick} width={52} tickCount={4} allowDecimals={false} tickFormatter={(value) => format(Number(value))} />
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  className="rounded-md border-border bg-surface"
+                  labelFormatter={(value) => formatChartDate(String(value))}
+                  formatter={(value) => (
+                    <div className="flex w-full items-center justify-between gap-4">
+                      <span className="text-secondary-text">{label}</span>
+                      <span className="font-medium text-primary-text">{format(Number(value))}</span>
+                    </div>
+                  )}
+                />
+              }
+            />
+            <Area
+              isAnimationActive={false}
+              type="linear"
+              dataKey={metric}
+              stroke={color}
+              strokeWidth={2}
+              fill={color}
+              fillOpacity={0.1}
+              activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--surface)", fill: color }}
+            />
+          </AreaChart>
+        </ChartContainer>
+      </div>
+    </div>
   )
 }
 
 function BudgetPacing({ stats, budgetUsage }: { stats: AdvertiserStats; budgetUsage: number }) {
   const rows = [
-    ["Routed spend", formatCurrency(stats.totalSpent)],
+    ["Spent so far", formatCurrency(stats.totalSpent)],
     ["Conversions", formatNumber(stats.conversions)],
-    ["Cost / conversion", formatCurrency(stats.costPerConversion)],
+    ["Cost per conversion", formatCurrency(stats.costPerConversion)],
   ]
   return (
     <section className="space-y-6">
       <div className="rounded-2xl border border-border bg-surface p-6">
-        <span className="eyebrow">Budget pacing</span>
+        <span className="eyebrow">Budget left</span>
         <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-primary-text">
           {formatCurrency(stats.remainingBudget)}
         </p>
-        <p className="mt-1 text-sm text-secondary-text">Available liquidity</p>
+        <p className="mt-1 text-sm text-secondary-text">Across all your campaigns</p>
         <div className="mt-5">
           <div className="flex items-center justify-between text-xs text-muted-text">
-            <span>Spend usage</span>
-            <span className="font-mono">{budgetUsage}%</span>
+            <span>Spent</span>
+            <span>{budgetUsage}%</span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
             <div className="h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${budgetUsage}%` }} />
@@ -383,7 +407,7 @@ function BudgetPacing({ stats, budgetUsage }: { stats: AdvertiserStats; budgetUs
             </div>
           ))}
         </dl>
-        <Button asChild className="mt-6 h-11 w-full rounded-full text-sm font-semibold">
+        <Button asChild className="mt-6 h-11 w-full rounded-md text-sm font-semibold">
           <Link href="/dashboard/advertiser/billing">
             <Plus className="size-4" />
             Add balance
@@ -392,10 +416,10 @@ function BudgetPacing({ stats, budgetUsage }: { stats: AdvertiserStats; budgetUs
       </div>
 
       <div className="rounded-2xl border border-border bg-surface p-6">
-        <span className="eyebrow">Next actions</span>
+        <span className="eyebrow">Shortcuts</span>
         <div className="mt-4 space-y-3">
           <ActionLink href="/dashboard/advertiser/campaigns/create" label="Create campaign" />
-          <ActionLink href="/dashboard/advertiser/ads" label="Review creatives" />
+          <ActionLink href="/dashboard/advertiser/ads" label="Review ads" />
           <ActionLink href="/dashboard/advertiser/analytics" label="Open analytics" />
         </div>
       </div>
@@ -420,10 +444,10 @@ function CampaignsTable({ campaigns }: { campaigns: Campaign[] }) {
     <section className="overflow-hidden rounded-2xl border border-border bg-surface">
       <header className="flex items-center justify-between border-b border-border px-6 py-5">
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">Campaigns</h2>
-          <p className="mt-0.5 text-xs text-muted-text">Most recent delivery across your account</p>
+          <h2 className="font-display text-lg font-semibold text-primary-text">Campaigns</h2>
+          <p className="mt-0.5 text-xs text-muted-text">Your most recent campaigns</p>
         </div>
-        <Button asChild variant="ghost" size="sm" className="h-8 rounded-full px-3 text-xs font-medium text-brand hover:text-brand">
+        <Button asChild variant="ghost" size="sm" className="h-8 rounded-md px-3 text-xs font-medium text-brand hover:text-brand">
           <Link href="/dashboard/advertiser/campaigns">View all</Link>
         </Button>
       </header>
@@ -443,7 +467,7 @@ function CampaignsTable({ campaigns }: { campaigns: Campaign[] }) {
               >
                 {/* Name + status */}
                 <div className="flex items-center gap-3">
-                  <span className={cn("size-2 shrink-0 rounded-full", campaign.status === "ACTIVE" ? "bg-brand" : campaign.status === "PAUSED" ? "bg-warning" : "bg-muted-text")} />
+                  <span className={cn("size-2 shrink-0 rounded-full", campaign.status === "ACTIVE" ? "bg-success" : campaign.status === "PAUSED" ? "bg-warning" : "bg-muted-text")} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <Link
@@ -455,7 +479,7 @@ function CampaignsTable({ campaigns }: { campaigns: Campaign[] }) {
                       <StatusBadge status={campaign.status} />
                     </div>
                     <p className="mt-1 text-xs text-muted-text">
-                      {formatCurrency(campaign.spent || 0)} of {formatCurrency(campaign.budget)} routed
+                      {formatCurrency(campaign.spent || 0)} of {formatCurrency(campaign.budget)} spent
                     </p>
                   </div>
                 </div>
@@ -465,13 +489,13 @@ function CampaignsTable({ campaigns }: { campaigns: Campaign[] }) {
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
                     <div className="h-full rounded-full bg-brand" style={{ width: `${spendShare}%` }} />
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-muted-text">{spendShare}% spent</p>
+                  <p className="mt-1.5 text-xs text-muted-text">{spendShare}% spent</p>
                 </div>
 
                 {/* Metrics */}
                 <div className="hidden text-right md:block">
                   <p className="text-sm font-semibold text-primary-text">{(campaign.ctr || 0).toFixed(2)}%</p>
-                  <p className="mt-1 text-[11px] text-muted-text">{formatNumber(campaign.impressions || 0)} req</p>
+                  <p className="mt-1 text-xs text-muted-text">{formatNumber(campaign.impressions || 0)} impressions</p>
                 </div>
 
                 {/* Arrow */}
@@ -490,9 +514,9 @@ function CampaignsTable({ campaigns }: { campaigns: Campaign[] }) {
         <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
           <span className="eyebrow">No campaigns yet</span>
           <p className="mt-3 max-w-xs text-sm leading-6 text-secondary-text">
-            Create your first campaign to start matching demand with verified publisher inventory.
+            Create your first campaign to start showing ads on publisher sites.
           </p>
-          <Button asChild className="mt-6 h-10 rounded-full px-5 text-sm font-semibold">
+          <Button asChild className="mt-6 h-10 rounded-md px-5 text-sm font-semibold">
             <Link href="/dashboard/advertiser/campaigns/create">
               <Plus className="size-4" />
               Create campaign
@@ -508,7 +532,7 @@ function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
         statusStyles[status] || "border-border bg-surface-secondary text-muted-text"
       )}
     >
@@ -548,28 +572,28 @@ function VerificationCenter({
       locked: false,
     },
     {
-      label: "Billing readiness",
+      label: "Balance",
       description: billingReady
-        ? `${formatCurrency(stats.remainingBudget)} available for post-approval delivery.`
-        : "Add balance so delivery can start the moment you're approved.",
+        ? `${formatCurrency(stats.remainingBudget)} ready to spend once you are approved.`
+        : "Add balance so your ads can start as soon as you're approved.",
       complete: billingReady,
       href: "/dashboard/advertiser/billing",
       locked: false,
     },
     {
-      label: "Operations review",
+      label: "Account review",
       description: reviewReady
-        ? "Profile and billing are ready for the review queue."
-        : "Opens automatically once profile and billing are complete.",
+        ? "Your profile and balance are ready for us to review."
+        : "Starts once your profile and balance are in place.",
       complete: reviewReady,
       href: nextStepHref,
       locked: !reviewReady,
     },
     {
-      label: "Exchange access",
+      label: "Approval",
       description: isVerified
         ? `Approved${approvedDate ? ` on ${approvedDate}` : ""}.`
-        : "Campaigns, analytics, and delivery unlock after approval.",
+        : "Campaigns and analytics open once you are approved.",
       complete: isVerified,
       href: "/dashboard/advertiser/campaigns",
       locked: !isVerified,
@@ -583,10 +607,10 @@ function VerificationCenter({
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-5">
           <div>
             <span className="eyebrow">Verification</span>
-            <h2 className="mt-1.5 font-display text-lg font-medium text-primary-text">Get cleared for delivery</h2>
+            <h2 className="mt-1.5 font-display text-lg font-semibold text-primary-text">Get approved to run ads</h2>
           </div>
-          <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-3 py-1 text-[11px] font-medium text-warning">
-            {completedSteps}/4 checkpoints clear
+          <span className="inline-flex items-center rounded-md border border-warning/30 bg-warning/10 px-3 py-1 text-[11px] font-medium text-warning">
+            {completedSteps}/4 steps done
           </span>
         </header>
         <ol>
@@ -598,21 +622,13 @@ function VerificationCenter({
                 idx !== steps.length - 1 && "border-b border-border"
               )}
             >
-              <span
-                className={cn(
-                  "mt-0.5 font-mono text-sm tabular-nums",
-                  step.complete ? "text-brand" : step.locked ? "text-muted-text" : "text-secondary-text"
-                )}
-              >
-                {String(idx + 1).padStart(2, "0")}
-              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-primary-text">{step.label}</p>
                   {step.complete ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                       <ShieldCheck className="size-3.5" />
-                      Clear
+                      Done
                     </span>
                   ) : step.locked ? (
                     <Lock className="size-3.5 text-muted-text" />
@@ -638,10 +654,9 @@ function VerificationCenter({
             <div className="h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${readiness}%` }} />
           </div>
           <p className="mt-4 text-sm leading-6 text-secondary-text">
-            Your exchange workspace stays locked until operations approves the account. Clear the checkpoints to move
-            review forward.
+            Finish these steps and we will review your account. Campaigns open once it is approved.
           </p>
-          <Button asChild className="mt-5 h-11 w-full rounded-full text-sm font-semibold">
+          <Button asChild className="mt-5 h-11 w-full rounded-md text-sm font-semibold">
             <Link href={nextStepHref}>Continue verification</Link>
           </Button>
         </div>
@@ -651,7 +666,7 @@ function VerificationCenter({
           <p className="mt-4 text-sm leading-6 text-secondary-text">
             {stats.adminNotes
               ? stats.adminNotes
-              : "No admin notes yet. Completing your profile and billing are the only actions available before approval."}
+              : "No notes yet. Until you are approved, you can complete your profile and add balance."}
           </p>
         </div>
       </section>
@@ -668,7 +683,7 @@ function formatCurrency(amount: number) {
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(value)
+  return new Intl.NumberFormat("en-IN").format(value)
 }
 
 function formatChartDate(value: string) {

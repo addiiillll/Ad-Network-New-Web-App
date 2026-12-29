@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 export interface GeographicContext {
   countryId?: string
   stateId?: string
-  cityId?: string
+  cityIds?: string[]
   pincode?: string
   ipAddress?: string
   userAgent?: string
@@ -51,7 +51,7 @@ export class GeographicMatcher {
       }
 
       // If no geographic context provided, try to resolve from IP
-      if (!context.countryId && !context.stateId && !context.cityId && context.ipAddress) {
+      if (!context.countryId && !context.stateId && !context.cityIds?.length && context.ipAddress) {
         const resolvedLocation = await this.resolveLocationFromIP(context.ipAddress)
         if (resolvedLocation) {
           context = { ...context, ...resolvedLocation }
@@ -76,8 +76,8 @@ export class GeographicMatcher {
       if (campaign.geoTargetingType === 'STATE') {
         if (!context.stateId) {
           // Try to get state from city if available
-          if (context.cityId) {
-            const city = await this.getCityDetails(context.cityId)
+          if (context.cityIds?.length) {
+            const city = await this.getCityDetails(context.cityIds[0])
             if (city?.stateId) {
               context.stateId = city.stateId
             }
@@ -98,11 +98,11 @@ export class GeographicMatcher {
 
       // City-level targeting
       if (campaign.geoTargetingType === 'CITY') {
-        if (!context.cityId) {
+        if (!context.cityIds?.length) {
           return { matches: false, score: 0, reason: 'No city information available' }
         }
 
-        const matches = campaign.targetCities.includes(context.cityId)
+        const matches = context.cityIds.some((cityId) => campaign.targetCities.includes(cityId))
         return { 
           matches, 
           score: matches ? 0.95 : 0,
@@ -156,7 +156,7 @@ export class GeographicMatcher {
           return {
             countryId: defaultCountry.id,
             stateId: defaultCountry.states[0].id,
-            cityId: defaultCountry.states[0].cities[0].id,
+            cityIds: [defaultCountry.states[0].cities[0].id],
             pincode: defaultCountry.states[0].cities[0].pincode || undefined
           }
         }

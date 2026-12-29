@@ -81,15 +81,15 @@ export function LocationPermission({
   }
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-background/30 p-4 backdrop-blur">
+    <div className="rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-brand">
             <MapPin className="size-[18px]" />
           </span>
           <div>
-            <p className="text-sm font-medium text-primary-text">Enable location</p>
-            <p className="text-xs leading-5 text-muted-text">Sharpens targeting and payouts for your region.</p>
+            <p className="text-sm font-medium text-primary-text">Share your location</p>
+            <p className="text-xs leading-5 text-muted-text">Helps our team when they review your account. It does not change your ads or earnings.</p>
           </div>
         </div>
         {showSkipOption && (
@@ -109,16 +109,16 @@ export function LocationPermission({
           type="button"
           onClick={handleEnableLocation}
           disabled={loading}
-          className="h-10 flex-1 rounded-full bg-brand text-sm font-semibold text-primary-foreground hover:bg-brand-hover"
+          className="h-10 flex-1 rounded-md bg-brand text-sm font-semibold text-primary-foreground hover:bg-brand-hover"
         >
-          {loading ? 'Getting location…' : 'Enable location'}
+          {loading ? 'Getting location…' : 'Share location'}
         </Button>
         {showSkipOption && (
           <Button
             type="button"
             variant="outline"
             onClick={handleSkip}
-            className="h-10 rounded-full border-border/70 bg-background/30 px-5 text-sm"
+            className="h-10 rounded-md border-border bg-surface px-5 text-sm"
           >
             Skip
           </Button>

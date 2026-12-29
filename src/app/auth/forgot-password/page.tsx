@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
     setFormError("")
 
     if (!email.trim()) {
-      setEmailError("Enter the email connected to your workspace.")
+      setEmailError("Enter the email you signed up with.")
       return
     }
 
@@ -34,14 +34,12 @@ export default function ForgotPasswordPage() {
     await new Promise((resolve) => setTimeout(resolve, 400))
     setIsLoading(false)
     setIsSubmitted(true)
-    setFormError("Password reset delivery is not connected to an API yet. The page state is ready for the reset service.")
   }
 
   return (
     <AuthShell
-      eyebrow="Recover exchange access"
-      title="Reset your password."
-      description="Enter the email for your workspace and the reset route will be prepared for secure delivery."
+      title="Reset your password"
+      description="Enter the email you signed up with."
       compact
     >
       {isSubmitted ? (
@@ -50,9 +48,9 @@ export default function ForgotPasswordPage() {
             <IconMailForward className="size-6 text-brand" stroke={1.75} />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-semibold text-primary-text">Reset route prepared</h2>
+            <h2 className="text-xl font-semibold text-primary-text">Reset emails are not working yet</h2>
             <p className="text-sm leading-6 text-secondary-text">
-              The interface is ready for <span className="font-medium text-primary-text">{email}</span>. Connect the password email endpoint to send the actual reset link.
+              Nothing was sent to <span className="font-medium text-primary-text">{email}</span>. Please ask the AdNet team to reset your password for you.
             </p>
           </div>
           <Link href="/auth/signin" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
@@ -73,7 +71,7 @@ export default function ForgotPasswordPage() {
             error={emailError}
             disabled={isLoading}
           />
-          <SubmitButton loading={isLoading} loadingLabel="Preparing route">
+          <SubmitButton loading={isLoading} loadingLabel="Sending">
             <IconMailForward className="size-5" stroke={1.75} />
             Request reset link
           </SubmitButton>

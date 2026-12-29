@@ -40,24 +40,21 @@ const shellSteps = [
 
 const stepHeaders = [
   {
-    eyebrow: "Step 01 — Website",
     title: "Tell us about your site.",
-    description: "We'll match competing demand to your content and audience.",
+    description: "Advertisers see your site name when their ads run on it.",
   },
   {
-    eyebrow: "Step 02 — Audience",
     title: "Help us understand your audience.",
-    description: "Category, region, and traffic shape the demand you receive.",
+    description: "Your category helps us match ads to your site.",
   },
   {
-    eyebrow: "Step 03 — Location",
     title: "Where do you operate?",
-    description: "Optional location details that help with compliance and payouts.",
+    description: "Optional. This is where you are based, not where your readers are.",
   },
 ]
 
 const inputClass =
-  "h-12 rounded-xl border-border/70 bg-background/40 px-4 text-sm shadow-none backdrop-blur transition-colors focus-visible:border-brand"
+  "h-12 rounded-xl border-border bg-surface px-4 text-sm shadow-none transition-colors focus-visible:border-brand"
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const STORAGE_KEY = "adnet:onboarding:publisher"
@@ -224,8 +221,7 @@ export default function PublisherOnboardingPage() {
             transition={{ duration: 0.32, ease: EASE }}
           >
             <div className="mb-8 space-y-3">
-              <span className="eyebrow">{header.eyebrow}</span>
-              <h1 className="font-display text-3xl font-medium leading-[1.04] tracking-tight text-balance text-primary-text sm:text-4xl">
+              <h1 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-balance text-primary-text sm:text-4xl">
                 {header.title}
               </h1>
               <p className="text-base leading-7 text-secondary-text">{header.description}</p>
@@ -283,7 +279,7 @@ export default function PublisherOnboardingPage() {
                     onChange={(e) => handleInputChange("description", e.target.value)}
                     rows={4}
                     disabled={isLoading}
-                    className="resize-none rounded-xl border-border/70 bg-background/40 text-sm shadow-none backdrop-blur transition-colors focus-visible:border-brand"
+                    className="resize-none rounded-xl border-border bg-surface text-sm shadow-none transition-colors focus-visible:border-brand"
                   />
                 </div>
               </div>
@@ -314,7 +310,7 @@ export default function PublisherOnboardingPage() {
                       required
                       disabled={isLoading}
                     >
-                      <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
+                      <SelectTrigger className="h-12 rounded-xl border-border bg-surface text-sm">
                         <SelectValue placeholder="Select region" />
                       </SelectTrigger>
                       <SelectContent>
@@ -335,7 +331,7 @@ export default function PublisherOnboardingPage() {
                       required
                       disabled={isLoading}
                     >
-                      <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
+                      <SelectTrigger className="h-12 rounded-xl border-border bg-surface text-sm">
                         <SelectValue placeholder="Select traffic range" />
                       </SelectTrigger>
                       <SelectContent>
@@ -381,7 +377,7 @@ export default function PublisherOnboardingPage() {
             variant="ghost"
             onClick={prevStep}
             disabled={currentStep === 1 || isLoading}
-            className="h-12 rounded-full px-5 text-sm font-medium text-secondary-text hover:text-primary-text disabled:opacity-0"
+            className="h-12 rounded-md px-5 text-sm font-medium text-secondary-text hover:text-primary-text disabled:opacity-0"
           >
             <ChevronLeft className="size-4" />
             Back
@@ -390,7 +386,7 @@ export default function PublisherOnboardingPage() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-12 rounded-full bg-brand px-7 text-base font-semibold text-primary-foreground shadow-[0_14px_34px_-16px_var(--brand-glow)] transition-all hover:bg-brand-hover hover:-translate-y-0.5"
+            className="h-12 rounded-md bg-brand px-7 text-base font-semibold text-primary-foreground transition-all hover:bg-brand-hover hover:-translate-y-0.5"
           >
             {isLoading ? (
               <>

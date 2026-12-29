@@ -287,18 +287,18 @@ export default function EditCampaignPage() {
   return (
     <div className="space-y-6">
       <AdvertiserPageHeader
-        eyebrow="Campaign Editor"
+        eyebrow="Campaigns"
         title="Edit campaign"
-        description="Adjust the same campaign route, budget, frequency, targeting, and schedule settings used during setup."
+        description="Change the budget, targeting, frequency or dates."
         actions={
           <>
-            <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
+            <Button asChild variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium">
               <Link href={`/dashboard/advertiser/campaigns/${campaignId}`}>
                 <IconArrowLeft className="size-4" stroke={1.75} />
                 View campaign
               </Link>
             </Button>
-            <Button onClick={handleSave} disabled={isSaving} className="h-11 rounded-full px-6 text-sm font-semibold">
+            <Button onClick={handleSave} disabled={isSaving} className="h-11 rounded-md px-6 text-sm font-semibold">
               {isSaving ? <Spinner size="sm" /> : <IconCircleCheck className="size-4" stroke={1.75} />}
               Save changes
             </Button>
@@ -308,8 +308,8 @@ export default function EditCampaignPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          <Card className="rounded-2xl border-border bg-surface p-6">
-            <SectionHeader icon={IconTargetArrow} title="Campaign details" description="Name, description, and commercial model." />
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
+            <SectionHeader icon={IconTargetArrow} title="Campaign details" description="The name and description of this campaign." />
             <div className="mt-6 grid gap-4">
               <FormField label="Campaign name" required>
                 <Input value={formData.name} onChange={(event) => updateForm("name", event.target.value)} className="h-12 rounded-xl border-border bg-background" />
@@ -320,8 +320,8 @@ export default function EditCampaignPage() {
             </div>
           </Card>
 
-          <Card className="rounded-2xl border-border bg-surface p-6">
-            <SectionHeader icon={IconWallet} title="Budget and frequency" description="Control spend, bid, and impression limits." />
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
+            <SectionHeader icon={IconWallet} title="Budget and frequency" description="How much to spend, what to bid and how often one person sees your ads." />
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <FormField label="Total budget" required>
                 <Input type="number" min="1" value={formData.budget} onChange={(event) => updateForm("budget", Number.parseFloat(event.target.value) || 0)} className="h-12 rounded-xl border-border bg-background" />
@@ -358,8 +358,8 @@ export default function EditCampaignPage() {
             </div>
           </Card>
 
-          <Card className="rounded-2xl border-border bg-surface p-6">
-            <SectionHeader icon={IconChartBar} title="Audience" description="Use live categories and seeded location targeting." />
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
+            <SectionHeader icon={IconChartBar} title="Audience" description="The kinds of sites and the places where your ads can appear." />
             <div className="mt-6 space-y-6">
               <div className="grid gap-3 md:grid-cols-2">
                 {categories.map((category) => {
@@ -389,7 +389,7 @@ export default function EditCampaignPage() {
             </div>
           </Card>
 
-          <Card className="rounded-2xl border-border bg-surface p-6">
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
             <SectionHeader icon={IconCalendar} title="Schedule" description="Keep or adjust campaign start and end dates." />
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <FormField label="Start date">
@@ -403,11 +403,11 @@ export default function EditCampaignPage() {
         </div>
 
         <aside className="space-y-6">
-          <Card className="rounded-2xl border-border bg-surface p-5">
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="eyebrow">Status</p>
-                <h2 className="mt-2 font-display text-lg font-medium text-primary-text">{campaign.name}</h2>
+                <h2 className="mt-2 font-display text-lg font-semibold text-primary-text">{campaign.name}</h2>
               </div>
               <StatusBadge status={campaign.status} />
             </div>
@@ -415,21 +415,21 @@ export default function EditCampaignPage() {
             <div className="mt-5 grid gap-3">
               <SummaryTile label="Spent" value={formatCurrency(campaign.spent || 0)} />
               <SummaryTile label="Remaining" value={formatCurrency(campaign.remainingBudget || 0)} />
-              <SummaryTile label="Daily pacing" value={`${budgetPacing}% of total`} />
+              <SummaryTile label="Daily budget" value={`${budgetPacing}% of total`} />
               <SummaryTile label="Estimated run" value={estimatedDuration ? `${estimatedDuration} days` : "Not set"} />
               <SummaryTile label="Categories" value={selectedCategoryNames.length ? `${selectedCategoryNames.length} selected` : "Required"} />
-              <SummaryTile label="Geo level" value={formData.geoTargetingType.toLowerCase()} />
+              <SummaryTile label="Location" value={{ GLOBAL: "Worldwide", COUNTRY: "By country", STATE: "By state", CITY: "By city", PINCODE: "By pincode" }[formData.geoTargetingType] ?? "Worldwide"} />
             </div>
 
             <div className="mt-5 grid gap-3">
               {canToggleStatus && campaign.status !== "ACTIVE" ? (
-                <Button onClick={() => handleStatusChange("ACTIVE")} disabled={isUpdatingStatus} className="h-11 rounded-full px-6 text-sm font-semibold">
+                <Button onClick={() => handleStatusChange("ACTIVE")} disabled={isUpdatingStatus} className="h-11 rounded-md px-6 text-sm font-semibold">
                   {isUpdatingStatus ? <Spinner size="sm" /> : <IconPlayerPlay className="size-4" stroke={1.75} />}
                   Activate
                 </Button>
               ) : null}
               {campaign.status === "ACTIVE" ? (
-                <Button onClick={() => handleStatusChange("PAUSED")} disabled={isUpdatingStatus} variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
+                <Button onClick={() => handleStatusChange("PAUSED")} disabled={isUpdatingStatus} variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium">
                   <IconPlayerPause className="size-4" stroke={1.75} />
                   Pause
                 </Button>
@@ -457,7 +457,7 @@ function SectionHeader({
         <Icon className="size-5 text-brand" stroke={1.75} />
       </div>
       <div>
-        <h2 className="font-display text-lg font-medium text-primary-text">{title}</h2>
+        <h2 className="font-display text-lg font-semibold text-primary-text">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-text">{description}</p>
       </div>
     </div>

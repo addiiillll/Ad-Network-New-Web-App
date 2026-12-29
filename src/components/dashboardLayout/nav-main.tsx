@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { type LucideIcon } from "lucide-react"
-import { motion } from "framer-motion"
 
 import {
   SidebarGroup,
@@ -28,7 +27,7 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-text">
+      <SidebarGroupLabel className="text-xs text-muted-text">
         Platform
       </SidebarGroupLabel>
       <SidebarMenu className="gap-1">
@@ -39,21 +38,13 @@ export function NavMain({
 
           return (
             <SidebarMenuItem key={item.title}>
-              {active ? (
-                <motion.span
-                  layoutId="nav-active"
-                  className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-brand"
-                  transition={{ type: "spring", stiffness: 350, damping: 32 }}
-                  aria-hidden="true"
-                />
-              ) : null}
               <SidebarMenuButton
                 asChild
                 tooltip={item.title}
                 className={cn(
                   "h-10 rounded-lg px-3 font-medium transition-colors duration-200",
                   active
-                    ? "bg-brand/10 text-brand hover:bg-brand/10 hover:text-brand"
+                    ? "bg-open text-on-open hover:bg-open hover:text-on-open active:bg-open active:text-on-open"
                     : "text-secondary-text hover:bg-surface-secondary hover:text-primary-text"
                 )}
               >
@@ -63,7 +54,7 @@ export function NavMain({
                   className="hover:no-underline"
                 >
                   {item.icon ? (
-                    <item.icon className={cn("size-[18px]", active ? "text-brand" : "text-muted-text")} />
+                    <item.icon className={cn("size-[18px]", active ? "text-on-open" : "text-muted-text")} />
                   ) : null}
                   <span>{item.title}</span>
                 </Link>

@@ -88,7 +88,7 @@ export function CategorySelector({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="h-12 w-full justify-between rounded-xl border-border/70 bg-background/40 px-4 text-left font-normal backdrop-blur"
+            className="h-12 w-full justify-between rounded-xl border-border bg-surface px-4 text-left font-normal"
           >
             <div className="flex items-center gap-1 flex-1 min-w-0">
               {selectedNames.length === 0 ? (

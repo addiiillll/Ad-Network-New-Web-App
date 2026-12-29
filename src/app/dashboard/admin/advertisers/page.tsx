@@ -71,18 +71,16 @@ export default function AdminAdvertisersPage() {
   };
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-          Advertisers <span className="text-balance">Management</span>
-        </h1>
-        <p className="text-xl text-muted-foreground leading-relaxed">
-          Manage and monitor all advertisers on the platform.
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">Advertisers</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
+          Every advertiser account, with balance and campaigns.
         </p>
       </div>
 
       {/* Filters */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle className="text-xl font-medium text-foreground">Filters</CardTitle>
         </CardHeader>
@@ -140,7 +138,7 @@ export default function AdminAdvertisersPage() {
           </Card>
         ) : (
           advertisers.map((advertiser) => (
-            <Card key={advertiser.id} className="border-border/50 hover:border-border transition-colors">
+            <Card key={advertiser.id} >
               <CardContent className="pt-6">
                 <div className="flex justify-between items-start">
                   <div className="space-y-2">
@@ -148,7 +146,7 @@ export default function AdminAdvertisersPage() {
                       <Building2 className="h-5 w-5 text-muted-foreground" />
                       <h3 className="text-lg font-medium text-foreground">{advertiser.companyName}</h3>
                       {advertiser.adminVerified ? (
-                        <Badge className="bg-green-100 text-green-800">
+                        <Badge className="bg-success/12 text-success">
                           <CheckCircle className="h-3 w-3 mr-1" />
                           Verified
                         </Badge>

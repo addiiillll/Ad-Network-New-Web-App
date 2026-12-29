@@ -74,9 +74,9 @@ export default function WebsiteScanner() {
   }
 
   const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 0.8) return 'bg-green-100 text-green-800'
-    if (confidence >= 0.6) return 'bg-yellow-100 text-yellow-800'
-    return 'bg-red-100 text-red-800'
+    if (confidence >= 0.8) return 'bg-success/12 text-success'
+    if (confidence >= 0.6) return 'bg-warning/12 text-warning'
+    return 'bg-danger/12 text-danger'
   }
 
   return (
@@ -118,18 +118,18 @@ export default function WebsiteScanner() {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-md">
-            <AlertCircle className="h-4 w-4 text-red-600" />
-            <span className="text-red-700">{error}</span>
+          <div className="flex items-center gap-2 p-3 bg-danger/12 border border-danger/30 rounded-md">
+            <AlertCircle className="h-4 w-4 text-danger" />
+            <span className="text-danger">{error}</span>
           </div>
         )}
 
         {scanResult && (
           <div className="space-y-4">
             {scanResult.autoCreated > 0 && (
-              <div className="flex items-center gap-2 p-3 bg-green-50 border border-green-200 rounded-md">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <span className="text-green-700">
+              <div className="flex items-center gap-2 p-3 bg-success/12 border border-success/30 rounded-md">
+                <CheckCircle className="h-4 w-4 text-success" />
+                <span className="text-success">
                   Created {scanResult.autoCreated} ad spaces automatically!
                 </span>
               </div>
@@ -139,9 +139,9 @@ export default function WebsiteScanner() {
               <h3 className="font-semibold mb-2">Website Info</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <span>Title: {scanResult.websiteInfo.title}</span>
-                <span>Mobile: {scanResult.websiteInfo.mobileResponsive ? '✓' : '✗'}</span>
-                <span>Header: {scanResult.websiteInfo.hasHeader ? '✓' : '✗'}</span>
-                <span>Sidebar: {scanResult.websiteInfo.hasSidebar ? '✓' : '✗'}</span>
+                <span>Mobile: {scanResult.websiteInfo.mobileResponsive ? 'Yes' : 'No'}</span>
+                <span>Header: {scanResult.websiteInfo.hasHeader ? 'Yes' : 'No'}</span>
+                <span>Sidebar: {scanResult.websiteInfo.hasSidebar ? 'Yes' : 'No'}</span>
               </div>
             </div>
 
@@ -158,7 +158,7 @@ export default function WebsiteScanner() {
                         {Math.round(suggestion.confidence * 100)}% confidence
                       </Badge>
                     </div>
-                    <div className="text-sm text-gray-600 space-y-1">
+                    <div className="text-sm text-secondary-text space-y-1">
                       <div>Format: {suggestion.format} • Size: {suggestion.width}×{suggestion.height}</div>
                       <div>Position: {suggestion.position}</div>
                       <div className="italic">{suggestion.reasoning}</div>

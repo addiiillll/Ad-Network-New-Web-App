@@ -4,7 +4,7 @@ import type React from "react"
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { IconKey, IconShieldCheck } from "@tabler/icons-react"
+import { IconKey } from "@tabler/icons-react"
 
 import { FormError, PasswordField, SubmitButton } from "@/components/auth/auth-form"
 import { AuthShell } from "@/components/auth/auth-shell"
@@ -30,7 +30,7 @@ function ResetPasswordContent() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const [formError, setFormError] = useState(token ? "" : "This reset route is missing a token.")
+  const [formError, setFormError] = useState(token ? "" : "This reset link is incomplete. Open the full link from your email.")
   const [isLoading, setIsLoading] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
 
@@ -39,7 +39,7 @@ function ResetPasswordContent() {
     const nextErrors: FieldErrors = {}
     setFormError("")
 
-    if (!token) setFormError("This reset route is missing a token.")
+    if (!token) setFormError("This reset link is incomplete. Open the full link from your email.")
     if (password.length < 8) nextErrors.password = "Use at least 8 characters."
     if (confirmPassword !== password) nextErrors.confirmPassword = "Passwords must match."
 
@@ -54,20 +54,19 @@ function ResetPasswordContent() {
 
   return (
     <AuthShell
-      eyebrow="Secure credential reset"
-      title="Set a new password."
-      description="Complete the reset route with a stronger password for your exchange workspace."
+      title="Set a new password"
+      description="Use at least 8 characters."
       compact
     >
       {isComplete ? (
         <div className="space-y-6 rounded-lg border border-border bg-surface p-6">
           <div className="grid size-12 place-items-center rounded-md border border-border bg-surface-secondary">
-            <IconShieldCheck className="size-6 text-success" stroke={1.75} />
+            <IconKey className="size-6 text-warning" stroke={1.75} />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-semibold text-primary-text">Password route completed</h2>
+            <h2 className="text-xl font-semibold text-primary-text">Your password has not changed</h2>
             <p className="text-sm leading-6 text-secondary-text">
-              The success state is ready. Connect the reset endpoint to persist the new password.
+              Resetting a password online is not working yet. Keep using your current one, or ask the AdNet team to reset it for you.
             </p>
           </div>
           <Link href="/auth/signin" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
@@ -104,7 +103,7 @@ function ResetPasswordContent() {
             onVisibleChange={() => setShowConfirmPassword((current) => !current)}
           />
 
-          <SubmitButton loading={isLoading} loadingLabel="Completing route">
+          <SubmitButton loading={isLoading} loadingLabel="Saving">
             <IconKey className="size-5" stroke={1.75} />
             Reset password
           </SubmitButton>
@@ -117,9 +116,8 @@ function ResetPasswordContent() {
 function ResetPasswordFallback() {
   return (
     <AuthShell
-      eyebrow="Secure credential reset"
-      title="Set a new password."
-      description="Complete the reset route with a stronger password for your exchange workspace."
+      title="Set a new password"
+      description="Use at least 8 characters."
       compact
     >
       <div className="space-y-6 rounded-lg border border-border bg-surface p-6">
@@ -127,8 +125,8 @@ function ResetPasswordFallback() {
           <IconKey className="size-6 text-brand" stroke={1.75} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-semibold text-primary-text">Checking route</h2>
-          <p className="text-sm leading-6 text-secondary-text">Preparing the reset state.</p>
+          <h2 className="text-xl font-semibold text-primary-text">Checking your link</h2>
+          <p className="text-sm leading-6 text-secondary-text">This takes a moment.</p>
         </div>
       </div>
     </AuthShell>

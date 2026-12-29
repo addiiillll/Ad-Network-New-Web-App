@@ -20,7 +20,7 @@ async function testGeographicTargeting() {
       context: {
         countryId: 'any-country',
         stateId: 'any-state',
-        cityId: 'any-city'
+        cityIds: ['any-city']
       },
       expectedMatch: true
     },

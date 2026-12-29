@@ -6,17 +6,14 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   XAxis,
   YAxis,
 } from "recharts"
 import { toast } from "sonner"
-import { Calendar as CalendarIcon, Download, Eye, MapPin, MousePointer, RefreshCw, Target, Wallet } from "lucide-react"
+import { Calendar as CalendarIcon, Download, Eye, MousePointer, RefreshCw, Target, Wallet } from "lucide-react"
 
 import {
   AdvertiserMetricCard,
@@ -29,7 +26,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { Loader } from "@/components/ui/loader"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AnalyticsData, CampaignPerformance, RegionData } from "@/lib/types"
+import { AnalyticsData, CampaignPerformance, ClickLocation } from "@/lib/types"
 
 type Summary = {
   totalSpent: number
@@ -48,13 +45,12 @@ type Summary = {
 }
 
 const chartConfig = {
-  spent: { label: "Spend", color: "var(--brand)" },
-  impressions: { label: "Requests", color: "var(--brand)" },
-  clicks: { label: "Clicks", color: "var(--gold)" },
-  conversions: { label: "Conversions", color: "var(--gold)" },
+  spent: { label: "Spend", color: "var(--chart-1)" },
+  impressions: { label: "Impressions", color: "var(--chart-1)" },
+  clicks: { label: "Clicks", color: "var(--chart-2)" },
+  conversions: { label: "Conversions", color: "var(--chart-3)" },
 }
 
-const regionColors = ["var(--brand)", "var(--gold)", "var(--warning)", "var(--danger)"]
 const axisTick = { fill: "var(--muted-text)", fontSize: 11 }
 
 export default function AdvertiserAnalyticsPage() {
@@ -65,7 +61,7 @@ export default function AdvertiserAnalyticsPage() {
   const [selectedMetric, setSelectedMetric] = useState<keyof typeof chartConfig>("spent")
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData[]>([])
   const [campaignData, setCampaignData] = useState<CampaignPerformance[]>([])
-  const [regionData, setRegionData] = useState<RegionData[]>([])
+  const [clickLocations, setClickLocations] = useState<ClickLocation[]>([])
   const [summary, setSummary] = useState<Summary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
@@ -85,7 +81,7 @@ export default function AdvertiserAnalyticsPage() {
       if (!response.ok) throw new Error(data.message || "Failed to fetch analytics data")
       setAnalyticsData(data.analyticsData || [])
       setCampaignData(data.campaignPerformance || [])
-      setRegionData(data.regionData || [])
+      setClickLocations(data.clickLocations || [])
       setSummary(data.summary || null)
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to load analytics data"
@@ -120,10 +116,10 @@ export default function AdvertiserAnalyticsPage() {
   if (error) {
     return (
       <AdvertiserStatePanel
-        title="Analytics flow interrupted"
+        title="We could not load your analytics"
         description={error}
         action={
-          <Button onClick={fetchAnalyticsData} className="h-10 rounded-full px-5 text-sm font-semibold">
+          <Button onClick={fetchAnalyticsData} className="h-10 rounded-md px-5 text-sm font-semibold">
             Retry
           </Button>
         }
@@ -134,16 +130,16 @@ export default function AdvertiserAnalyticsPage() {
   return (
     <div className="space-y-8">
       <AdvertiserPageHeader
-        eyebrow="Advertiser · Analytics"
+        eyebrow="Advertiser"
         title="Analytics"
-        description="Spend, request reach, click quality, conversion flow, and campaign efficiency."
+        description="Spend, impressions, clicks and conversions for the chosen dates."
         actions={
           <>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="h-10 rounded-full border-border px-4 text-sm font-medium">
+                <Button variant="outline" className="h-10 rounded-md border-border px-4 text-sm font-medium">
                   <CalendarIcon className="size-4" />
-                  {format(dateRange.from, "MMM dd")} – {format(dateRange.to, "MMM dd, y")}
+                  {format(dateRange.from, "MMM dd")} to {format(dateRange.to, "MMM dd, y")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto rounded-2xl p-0" align="end">
@@ -160,15 +156,16 @@ export default function AdvertiserAnalyticsPage() {
             <Button
               variant="outline"
               onClick={fetchAnalyticsData}
-              className="h-10 rounded-full border-border px-4 text-sm font-medium"
+              className="h-10 rounded-md border-border px-4 text-sm font-medium"
             >
               <RefreshCw className="size-4" />
               Refresh
             </Button>
             <Button
               variant="outline"
-              onClick={() => toast.success("Analytics export prepared")}
-              className="h-10 rounded-full border-border px-4 text-sm font-medium"
+              onClick={() => downloadCsv(analyticsData)}
+              disabled={!analyticsData.length}
+              className="h-10 rounded-md border-border px-4 text-sm font-medium"
             >
               <Download className="size-4" />
               Export
@@ -178,9 +175,9 @@ export default function AdvertiserAnalyticsPage() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <AdvertiserMetricCard label="Spend routed" value={formatCurrency(totals.totalSpent)} helper={trendCopy(summary?.trends?.spent)} icon={Wallet} />
-        <AdvertiserMetricCard label="Requests" value={formatNumber(totals.totalImpressions)} helper={trendCopy(summary?.trends?.impressions)} icon={Eye} />
-        <AdvertiserMetricCard label="Verified clicks" value={formatNumber(totals.totalClicks)} helper={trendCopy(summary?.trends?.clicks)} icon={MousePointer} />
+        <AdvertiserMetricCard label="Spend" value={formatCurrency(totals.totalSpent)} helper={trendCopy(summary?.trends?.spent)} icon={Wallet} />
+        <AdvertiserMetricCard label="Impressions" value={formatNumber(totals.totalImpressions)} helper={trendCopy(summary?.trends?.impressions)} icon={Eye} />
+        <AdvertiserMetricCard label="Clicks" value={formatNumber(totals.totalClicks)} helper={trendCopy(summary?.trends?.clicks)} icon={MousePointer} />
         <AdvertiserMetricCard label="Conversions" value={formatNumber(totals.totalConversions)} helper={trendCopy(summary?.trends?.conversions)} icon={Target} />
       </div>
 
@@ -188,16 +185,16 @@ export default function AdvertiserAnalyticsPage() {
       <section className="rounded-2xl border border-border bg-surface">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-5">
           <div>
-            <h2 className="font-display text-lg font-medium text-primary-text">Performance timeline</h2>
-            <p className="mt-0.5 text-xs text-muted-text">Daily activity for the selected metric</p>
+            <h2 className="font-display text-lg font-semibold text-primary-text">Day by day</h2>
+            <p className="mt-0.5 text-xs text-muted-text">Pick a number to follow</p>
           </div>
           <Select value={selectedMetric} onValueChange={(value) => setSelectedMetric(value as keyof typeof chartConfig)}>
-            <SelectTrigger className="h-9 w-[150px] rounded-full border-border text-sm">
+            <SelectTrigger className="h-9 w-[150px] rounded-md border-border text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-xl">
               <SelectItem value="spent">Spend</SelectItem>
-              <SelectItem value="impressions">Requests</SelectItem>
+              <SelectItem value="impressions">Impressions</SelectItem>
               <SelectItem value="clicks">Clicks</SelectItem>
               <SelectItem value="conversions">Conversions</SelectItem>
             </SelectContent>
@@ -213,7 +210,8 @@ export default function AdvertiserAnalyticsPage() {
                   <YAxis tickLine={false} axisLine={false} tick={axisTick} width={56} />
                   <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
                   <Line
-                    type="monotone"
+                    isAnimationActive={false}
+                    type="linear"
                     dataKey={selectedMetric}
                     stroke={`var(--color-${selectedMetric})`}
                     strokeWidth={2.5}
@@ -226,20 +224,20 @@ export default function AdvertiserAnalyticsPage() {
           ) : (
             <ChartEmpty
               title="No analytics activity yet"
-              description="Delivery signals appear once approved campaigns start routing through placements."
+              description="Numbers appear here once an approved campaign starts running."
             />
           )}
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <CampaignPerformanceCard campaignData={campaignData} />
         </div>
         <EfficiencyCard totals={totals} />
       </div>
 
-      <RegionCard regionData={regionData} totalSpent={totals.totalSpent} />
+      <ClickLocationsCard locations={clickLocations} />
     </div>
   )
 }
@@ -248,8 +246,8 @@ function CampaignPerformanceCard({ campaignData }: { campaignData: CampaignPerfo
   return (
     <section className="rounded-2xl border border-border bg-surface">
       <header className="border-b border-border px-6 py-5">
-        <h2 className="font-display text-base font-medium text-primary-text">Campaign efficiency</h2>
-        <p className="mt-0.5 text-xs text-muted-text">Conversions by demand route</p>
+        <h2 className="font-display text-base font-semibold text-primary-text">Conversions</h2>
+        <p className="mt-0.5 text-xs text-muted-text">Conversions by campaign</p>
       </header>
       <div className="p-4 md:p-6">
         {campaignData.length ? (
@@ -260,7 +258,7 @@ function CampaignPerformanceCard({ campaignData }: { campaignData: CampaignPerfo
                 <XAxis dataKey="name" tickLine={false} axisLine={false} tick={axisTick} />
                 <YAxis tickLine={false} axisLine={false} tick={axisTick} width={48} />
                 <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
-                <Bar dataKey="conversions" fill="var(--gold)" radius={[4, 4, 0, 0]} />
+                <Bar isAnimationActive={false} dataKey="conversions" maxBarSize={48} fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>
@@ -279,15 +277,15 @@ function CampaignPerformanceCard({ campaignData }: { campaignData: CampaignPerfo
 function EfficiencyCard({ totals }: { totals: Summary }) {
   const successRatio = totals.totalClicks > 0 ? (totals.totalConversions / totals.totalClicks) * 100 : 0
   const metrics = [
-    { label: "Effective CTR", value: `${totals.overallCtr.toFixed(2)}%` },
+    { label: "Click-through rate", value: `${totals.overallCtr.toFixed(2)}%` },
     { label: "Cost per click", value: formatCurrency(totals.overallCostPerClick) },
     { label: "Cost per conversion", value: formatCurrency(totals.overallCostPerConversion) },
-    { label: "Conversion ratio", value: `${successRatio.toFixed(2)}%` },
+    { label: "Conversion rate", value: `${successRatio.toFixed(2)}%` },
   ]
   return (
     <section className="rounded-2xl border border-border bg-surface p-6">
-      <span className="eyebrow">Efficiency index</span>
-      <p className="mt-2 text-xs text-muted-text">Cost and quality signals for routed demand</p>
+      <span className="eyebrow">Cost and quality</span>
+      <p className="mt-2 text-xs text-muted-text">What each click and conversion costs you</p>
       <div className="mt-5 border-t border-border">
         {metrics.map((metric) => (
           <div key={metric.label} className="flex items-center justify-between border-b border-border py-3.5">
@@ -300,61 +298,40 @@ function EfficiencyCard({ totals }: { totals: Summary }) {
   )
 }
 
-function RegionCard({ regionData, totalSpent }: { regionData: RegionData[]; totalSpent: number }) {
-  const hasRegionData = regionData.some((region) => region.spent > 0)
+function ClickLocationsCard({ locations }: { locations: ClickLocation[] }) {
+  const total = locations.reduce((sum, location) => sum + location.clicks, 0)
+  const listed = locations.slice(0, 7)
+  const otherClicks = locations.slice(7).reduce((sum, location) => sum + location.clicks, 0)
+  const rows = otherClicks ? [...listed, { place: "Everywhere else", clicks: otherClicks }] : listed
+  const most = Math.max(...rows.map((row) => row.clicks), 1)
 
   return (
     <section className="rounded-2xl border border-border bg-surface">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-5">
-        <div>
-          <h2 className="font-display text-base font-medium text-primary-text">Geographic spend</h2>
-          <p className="mt-0.5 text-xs text-muted-text">Regional allocation across campaigns</p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-text">
-          <MapPin className="size-3" />
-          Regions
-        </span>
+      <header className="border-b border-border px-6 py-5">
+        <h2 className="font-display text-base font-semibold text-primary-text">Clicks by location</h2>
+        <p className="mt-0.5 text-xs text-muted-text">Worked out from each visitor&apos;s internet connection, so it is approximate</p>
       </header>
       <div className="p-4 md:p-6">
-        {hasRegionData ? (
-          <div className="grid gap-8 md:grid-cols-[300px_minmax(0,1fr)] md:items-center">
-            <ChartContainer config={chartConfig} className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={regionData} innerRadius={64} outerRadius={100} paddingAngle={4} dataKey="spent">
-                    {regionData.map((region, index) => (
-                      <Cell key={region.region} fill={regionColors[index % regionColors.length]} stroke="var(--surface)" />
-                    ))}
-                  </Pie>
-                  <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-            <div className="space-y-2.5">
-              {regionData.map((region, index) => (
-                <div
-                  key={region.region}
-                  className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface-secondary/40 px-4 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="size-2.5 rounded-full" style={{ backgroundColor: regionColors[index % regionColors.length] }} />
-                    <p className="text-sm font-medium text-primary-text">{region.region}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-primary-text">{formatCurrency(region.spent)}</p>
-                    <p className="text-[11px] text-muted-text">
-                      {totalSpent > 0 ? ((region.spent / totalSpent) * 100).toFixed(1) : "0.0"}% weight
-                    </p>
-                  </div>
+        {rows.length ? (
+          <ul className="space-y-4">
+            {rows.map((row) => (
+              <li key={row.place}>
+                <div className="flex items-baseline justify-between gap-4 text-sm">
+                  <span className="text-primary-text">{row.place}</span>
+                  <span className="shrink-0 text-muted-text">
+                    <span className="font-semibold text-primary-text">{formatNumber(row.clicks)}</span>{" "}
+                    {((row.clicks / total) * 100).toFixed(1)}%
+                  </span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div aria-hidden className="mt-2 h-1.5 rounded-r-sm" style={{ width: `${(row.clicks / most) * 100}%`, backgroundColor: "var(--chart-2)" }} />
+              </li>
+            ))}
+          </ul>
         ) : (
           <ChartEmpty
-            title="No regional distribution yet"
-            description="Regional spend appears once campaigns have delivery data."
-            height="h-[260px]"
+            title="No click locations yet"
+            description="States and countries appear here as people click your ads."
+            height="h-[220px]"
           />
         )}
       </div>
@@ -369,6 +346,17 @@ function ChartEmpty({ title, description, height = "h-[360px]" }: { title: strin
       <p className="max-w-xs text-sm text-secondary-text">{description}</p>
     </div>
   )
+}
+
+function downloadCsv(days: AnalyticsData[]) {
+  const rows = days.map((day) => [day.date, day.spent, day.impressions, day.clicks, day.conversions])
+  const csv = [["Date", "Spend (INR)", "Impressions", "Clicks", "Conversions"], ...rows].map((row) => row.join(",")).join("\r\n")
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = "adnet-analytics.csv"
+  link.click()
+  URL.revokeObjectURL(url)
 }
 
 function trendCopy(value: number | undefined) {
@@ -386,5 +374,5 @@ function formatCurrency(amount: number) {
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(value || 0)
+  return new Intl.NumberFormat("en-IN").format(value || 0)
 }

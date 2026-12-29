@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { subDays, format, startOfDay, endOfDay } from "date-fns"
+import type { ClickLocation } from "@/lib/types"
 
 // GET /api/advertiser/analytics - Get analytics data for advertiser
 export async function GET(request: NextRequest) {
@@ -133,36 +134,7 @@ export async function GET(request: NextRequest) {
       }
     }).filter(campaign => campaign.spent > 0) // Only include campaigns with spending
 
-    // Calculate regional data (mock data for now - would need geo tracking)
-    const regionData = [
-      {
-        region: "North America",
-        spent: campaignPerformance.reduce((sum, c) => sum + c.spent, 0) * 0.4,
-        conversions: campaignPerformance.reduce((sum, c) => sum + c.conversions, 0) * 0.35,
-        fill: "hsl(var(--chart-1))",
-      },
-      {
-        region: "Europe",
-        spent: campaignPerformance.reduce((sum, c) => sum + c.spent, 0) * 0.3,
-        conversions: campaignPerformance.reduce((sum, c) => sum + c.conversions, 0) * 0.25,
-        fill: "hsl(var(--chart-2))",
-      },
-      {
-        region: "Asia",
-        spent: campaignPerformance.reduce((sum, c) => sum + c.spent, 0) * 0.2,
-        conversions: campaignPerformance.reduce((sum, c) => sum + c.conversions, 0) * 0.3,
-        fill: "hsl(var(--chart-3))",
-      },
-      {
-        region: "Other",
-        spent: campaignPerformance.reduce((sum, c) => sum + c.spent, 0) * 0.1,
-        conversions: campaignPerformance.reduce((sum, c) => sum + c.conversions, 0) * 0.1,
-        fill: "hsl(var(--chart-4))",
-      },
-    ].map(region => ({
-      ...region,
-      spent: parseFloat(region.spent.toFixed(2)),
-    }))
+    const clickLocations = await getClickLocations(campaigns.map((campaign) => campaign.id), startDate, endDate)
 
     // Calculate overall metrics
     const totalSpent = analyticsData.reduce((sum, day) => sum + day.spent, 0)
@@ -208,7 +180,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       analyticsData,
       campaignPerformance,
-      regionData,
+      clickLocations,
       summary: {
         totalSpent: parseFloat(totalSpent.toFixed(2)),
         totalImpressions,
@@ -237,4 +209,36 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+/** Counted clicks per state and country, most first. Clicks with no known location are left out. */
+async function getClickLocations(campaignIds: string[], from: Date, to: Date): Promise<ClickLocation[]> {
+  const rows = await prisma.clickTracking.groupBy({
+    by: ["country", "region"],
+    where: {
+      campaignId: { in: campaignIds },
+      isFraudulent: false,
+      clickedAt: { gte: from, lte: to },
+      country: { not: null },
+    },
+    _count: { _all: true },
+  })
+  if (!rows.length) return []
+
+  const states = await prisma.state.findMany({
+    where: { OR: rows.map((row) => ({ code: row.region ?? "", country: { code: row.country! } })) },
+    select: { name: true, code: true, country: { select: { code: true } } },
+  })
+  const stateNames = new Map(states.map((state) => [`${state.country.code}-${state.code}`, state.name]))
+  const countryNames = new Intl.DisplayNames(["en"], { type: "region" })
+
+  const clicksByPlace = new Map<string, number>()
+  for (const row of rows) {
+    const country = countryNames.of(row.country!) ?? row.country!
+    const state = stateNames.get(`${row.country}-${row.region}`)
+    const place = state ? `${state}, ${country}` : country
+    clicksByPlace.set(place, (clicksByPlace.get(place) ?? 0) + row._count._all)
+  }
+
+  return [...clicksByPlace].map(([place, clicks]) => ({ place, clicks })).sort((a, b) => b.clicks - a.clicks)
 }

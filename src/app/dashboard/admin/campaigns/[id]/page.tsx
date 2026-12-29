@@ -109,23 +109,23 @@ export default function CampaignDetailPage() {
 
   const formatNumber = (num: number | null | undefined) => {
     const value = num || 0;
-    return new Intl.NumberFormat("en-US").format(value);
+    return new Intl.NumberFormat("en-IN").format(value);
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return <Badge className="bg-green-100 text-green-800">Active</Badge>;
+        return <Badge className="bg-success/12 text-success">Active</Badge>;
       case "PAUSED":
-        return <Badge className="bg-yellow-100 text-yellow-800">Paused</Badge>;
+        return <Badge className="bg-warning/12 text-warning">Paused</Badge>;
       case "PENDING_APPROVAL":
-        return <Badge className="bg-orange-100 text-orange-800">Pending Approval</Badge>;
+        return <Badge className="bg-warning/12 text-warning">Pending Approval</Badge>;
       case "PENDING":
-        return <Badge className="bg-blue-100 text-blue-800">Approved - Ready to Activate</Badge>;
+        return <Badge className="bg-info/12 text-info">Approved - Ready to Activate</Badge>;
       case "REJECTED":
         return <Badge variant="destructive">Rejected</Badge>;
       case "COMPLETED":
-        return <Badge className="bg-blue-100 text-blue-800">Completed</Badge>;
+        return <Badge className="bg-info/12 text-info">Completed</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -133,7 +133,7 @@ export default function CampaignDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Loading campaign details...</p>
       </div>
     );
@@ -141,20 +141,20 @@ export default function CampaignDetailPage() {
 
   if (!campaign) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Campaign not found</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-4">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             {campaign.name}
           </h1>
-          <p className="text-xl text-muted-foreground leading-relaxed">
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
             Campaign details and performance metrics
           </p>
         </div>
@@ -192,8 +192,8 @@ export default function CampaignDetailPage() {
       </div>
 
       {/* Campaign Overview */}
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card className="border-border/50">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Target className="h-5 w-5" />
@@ -229,7 +229,7 @@ export default function CampaignDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <IndianRupee className="h-5 w-5" />
@@ -240,19 +240,19 @@ export default function CampaignDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-foreground">Total Budget</p>
-                <p className="text-2xl font-light">{formatCurrency(campaign.budget)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatCurrency(campaign.budget)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Daily Budget</p>
-                <p className="text-2xl font-light">{formatCurrency(campaign.dailyBudget)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatCurrency(campaign.dailyBudget)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Total Spent</p>
-                <p className="text-2xl font-light">{formatCurrency(campaign.spent)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatCurrency(campaign.spent)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Budget Used</p>
-                <p className="text-2xl font-light">
+                <p className="font-display text-2xl font-semibold tracking-tight">
                   {campaign.budget > 0
                     ? (((campaign.spent || 0) / campaign.budget) * 100).toFixed(1)
                     : '0.0'
@@ -265,36 +265,36 @@ export default function CampaignDetailPage() {
       </div>
 
       {/* Performance Metrics */}
-      <div className="grid gap-8 md:grid-cols-4">
-        <Card className="border-border/50">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-border">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="text-base font-medium">Impressions</CardTitle>
-            <Eye className="h-6 w-6 text-muted-foreground" />
+            <Eye className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light">{formatNumber(campaign.impressions)}</div>
+            <div className="font-display text-3xl font-semibold tracking-tight">{formatNumber(campaign.impressions)}</div>
             <p className="text-xs text-muted-foreground">Total views</p>
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="text-base font-medium">Clicks</CardTitle>
-            <MousePointer className="h-6 w-6 text-muted-foreground" />
+            <MousePointer className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light">{formatNumber(campaign.clicks)}</div>
+            <div className="font-display text-3xl font-semibold tracking-tight">{formatNumber(campaign.clicks)}</div>
             <p className="text-xs text-muted-foreground">Total clicks</p>
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="text-base font-medium">CTR</CardTitle>
-            <TrendingUp className="h-6 w-6 text-muted-foreground" />
+            <TrendingUp className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light">
+            <div className="font-display text-3xl font-semibold tracking-tight">
               {campaign.impressions && campaign.clicks
                 ? ((campaign.clicks / campaign.impressions) * 100).toFixed(2)
                 : '0.00'
@@ -304,21 +304,21 @@ export default function CampaignDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="text-base font-medium">Conversions</CardTitle>
-            <Target className="h-6 w-6 text-muted-foreground" />
+            <Target className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light">{formatNumber(campaign.conversions)}</div>
+            <div className="font-display text-3xl font-semibold tracking-tight">{formatNumber(campaign.conversions)}</div>
             <p className="text-xs text-muted-foreground">Total conversions</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Targeting & Schedule */}
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card className="border-border/50">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle>Targeting</CardTitle>
           </CardHeader>
@@ -342,7 +342,7 @@ export default function CampaignDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Calendar className="h-5 w-5" />
@@ -381,10 +381,10 @@ export default function CampaignDetailPage() {
         </Card>
       </div>
 
-      {/* Ad Creatives */}
-      <Card className="border-border/50">
+      {/* Ads */}
+      <Card className="border-border">
         <CardHeader>
-          <CardTitle>Ad Creatives ({campaign.ads.length})</CardTitle>
+          <CardTitle>Ads ({campaign.ads.length})</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">

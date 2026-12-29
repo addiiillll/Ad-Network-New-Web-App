@@ -111,7 +111,7 @@ export default function CreateCampaignCreativePage() {
   const handleCreate = async () => {
     try {
       if (!newAd.title.trim()) {
-        toast.error("Creative title is required")
+        toast.error("Ad title is required")
         return
       }
       if (!newAd.clickUrl.trim()) {
@@ -123,11 +123,11 @@ export default function CreateCampaignCreativePage() {
         return
       }
       if (newAd.format === "VIDEO" && !newAd.videoUrl.trim()) {
-        toast.error("Video URL is required for video creatives")
+        toast.error("Video URL is required for video ads")
         return
       }
       if (newAd.format !== "VIDEO" && !newAd.imageUrl.trim()) {
-        toast.error("Upload an image asset before creating this creative")
+        toast.error("Upload an image before creating this ad")
         return
       }
 
@@ -143,12 +143,12 @@ export default function CreateCampaignCreativePage() {
         }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || "Failed to create creative")
+      if (!response.ok) throw new Error(data.message || "Failed to create ad")
 
-      toast.success("Creative created")
+      toast.success("Ad created")
       router.push(`/dashboard/advertiser/campaigns/${campaignId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create creative")
+      toast.error(error instanceof Error ? error.message : "Failed to create ad")
     } finally {
       setIsCreating(false)
     }
@@ -159,8 +159,8 @@ export default function CreateCampaignCreativePage() {
   if (error || !campaign) {
     return (
       <AdvertiserStatePanel
-        title="Creative setup interrupted"
-        description={error || "Campaign route is unavailable."}
+        title="Could not open this campaign"
+        description={error || "This campaign is not available."}
         action={<Button onClick={fetchCampaign}>Retry</Button>}
       />
     )
@@ -169,11 +169,11 @@ export default function CreateCampaignCreativePage() {
   return (
     <div className="space-y-6">
       <AdvertiserPageHeader
-        eyebrow="Creative Setup"
-        title="Create creative"
-        description="Build a campaign-ready ad asset with format, size, destination, and upload validation."
+        eyebrow="New ad"
+        title="Create ad"
+        description="Choose a format and size, add your image or video, and say where a click should lead."
         actions={
-          <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
+          <Button asChild variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium">
             <Link href={`/dashboard/advertiser/campaigns/${campaign.id}`}>
               <IconArrowLeft className="size-4" stroke={1.75} />
               Back to campaign
@@ -184,14 +184,14 @@ export default function CreateCampaignCreativePage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
-          <Card className="rounded-2xl border-border bg-surface p-6">
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
             <div className="border-b border-border pb-5">
-              <p className="eyebrow">Campaign route</p>
+              <p className="eyebrow">Campaign</p>
               <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h2 className="font-display text-lg font-medium text-primary-text">{campaign.name}</h2>
+                  <h2 className="font-display text-lg font-semibold text-primary-text">{campaign.name}</h2>
                   <p className="mt-1 text-sm leading-6 text-muted-text">
-                    {campaign.description || "This creative will be attached to the selected campaign route."}
+                    {campaign.description || "This ad will be added to this campaign."}
                   </p>
                 </div>
                 <Badge variant="outline" className="w-fit rounded-md border-border bg-surface-secondary text-muted-text">
@@ -202,7 +202,7 @@ export default function CreateCampaignCreativePage() {
 
             <div className="mt-6 grid gap-5">
               <div className="grid gap-4 md:grid-cols-2">
-                <FormField label="Creative format" required>
+                <FormField label="Ad format" required>
                   <Select
                     value={newAd.format}
                     onValueChange={(value) => {
@@ -233,7 +233,7 @@ export default function CreateCampaignCreativePage() {
                 </FormField>
               </div>
 
-              <FormField label="Creative title" required>
+              <FormField label="Ad title" required>
                 <Input
                   value={newAd.title}
                   onChange={(event) => setNewAd({ ...newAd, title: event.target.value })}
@@ -246,18 +246,18 @@ export default function CreateCampaignCreativePage() {
                 <Textarea
                   value={newAd.description}
                   onChange={(event) => setNewAd({ ...newAd, description: event.target.value })}
-                  placeholder="Optional internal notes for this creative"
+                  placeholder="Notes only you can see (optional)"
                   className="min-h-24 resize-none rounded-xl border-border bg-background px-4 py-3"
                 />
               </FormField>
             </div>
           </Card>
 
-          <Card className="rounded-2xl border-border bg-surface p-6">
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
             <div className="border-b border-border pb-5">
-              <h2 className="font-display text-lg font-medium text-primary-text">Size and asset</h2>
+              <h2 className="font-display text-lg font-semibold text-primary-text">Size and image</h2>
               <p className="mt-1 text-sm leading-6 text-muted-text">
-                Choose a standard ad size, then provide the matching image or video payload.
+                Pick a size first, then add an image or video that fits it.
               </p>
             </div>
 
@@ -291,7 +291,7 @@ export default function CreateCampaignCreativePage() {
                   />
                 </FormField>
               ) : selectedAdSize ? (
-                <FormField label="Image asset" required>
+                <FormField label="Image" required>
                   <ImageUpload
                     sizeType={selectedAdSize.name as AdSizeType}
                     onUploadSuccess={(url, publicId) => setNewAd({ ...newAd, imageUrl: url, imagePublicId: publicId })}
@@ -300,7 +300,7 @@ export default function CreateCampaignCreativePage() {
                 </FormField>
               ) : (
                 <div className="rounded-lg border border-dashed border-border bg-surface-secondary p-5 text-sm leading-6 text-muted-text">
-                  Select an ad size before uploading an image asset.
+                  Pick a size above, then upload your image here.
                 </div>
               )}
 
@@ -308,7 +308,7 @@ export default function CreateCampaignCreativePage() {
                 <Input
                   value={newAd.altText}
                   onChange={(event) => setNewAd({ ...newAd, altText: event.target.value })}
-                  placeholder="Accessible description for image creatives"
+                  placeholder="Describe the image for people who cannot see it"
                   className="h-12 rounded-xl border-border bg-background"
                 />
               </FormField>
@@ -317,21 +317,21 @@ export default function CreateCampaignCreativePage() {
         </div>
 
         <aside className="space-y-6">
-          <Card className="rounded-2xl border-border bg-surface p-6">
-            <p className="eyebrow">Creative readiness</p>
-            <h2 className="mt-2 font-display text-lg font-medium text-primary-text">{readiness.percent}% complete</h2>
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
+            <p className="eyebrow">Before you create it</p>
+            <h2 className="mt-2 font-display text-lg font-semibold text-primary-text">{readiness.percent}% complete</h2>
             <div className="mt-5 space-y-3">
-              <ReadinessRow complete={readiness.hasIdentity} label="Identity and destination" />
+              <ReadinessRow complete={readiness.hasIdentity} label="Title and link" />
               <ReadinessRow complete={readiness.hasSize} label="Ad size selected" />
-              <ReadinessRow complete={readiness.hasAsset} label="Creative payload ready" />
+              <ReadinessRow complete={readiness.hasAsset} label="Image or video added" />
             </div>
           </Card>
 
-          <Card className="rounded-2xl border-border bg-surface p-6">
-            <p className="eyebrow">Preview summary</p>
+          <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
+            <p className="eyebrow">Preview</p>
             <div className="mt-5 overflow-hidden rounded-lg border border-border bg-surface-secondary">
               {newAd.imageUrl ? (
-                <img src={newAd.imageUrl} alt={newAd.altText || newAd.title || "Creative preview"} className="aspect-video w-full object-cover" />
+                <img src={newAd.imageUrl} alt={newAd.altText || newAd.title || "Preview"} className="aspect-video w-full object-cover" />
               ) : (
                 <div className="grid aspect-video place-items-center">
                   <FormatIcon format={newAd.format} />
@@ -339,7 +339,7 @@ export default function CreateCampaignCreativePage() {
               )}
             </div>
             <div className="mt-5 space-y-3">
-              <SummaryTile label="Title" value={newAd.title || "Untitled creative"} />
+              <SummaryTile label="Title" value={newAd.title || "Untitled ad"} />
               <SummaryTile label="Format" value={newAd.format.toLowerCase()} />
               <SummaryTile label="Size" value={selectedAdSize ? `${selectedAdSize.displayName} (${selectedAdSize.width || "responsive"}x${selectedAdSize.height || "responsive"})` : "Not selected"} />
               <SummaryTile label="Destination" value={newAd.clickUrl || "Not set"} />
@@ -349,10 +349,10 @@ export default function CreateCampaignCreativePage() {
           <Button
             onClick={handleCreate}
             disabled={isCreating}
-            className="h-11 w-full rounded-full px-6 text-sm font-semibold"
+            className="h-11 w-full rounded-md px-6 text-sm font-semibold"
           >
             {isCreating ? <Spinner size="sm" /> : <IconCircleCheck className="size-4" stroke={1.75} />}
-            {isCreating ? "Creating creative" : "Create creative"}
+            {isCreating ? "Creating ad" : "Create ad"}
           </Button>
         </aside>
       </div>

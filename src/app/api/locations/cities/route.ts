@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cityLabel } from '@/lib/city-names';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
@@ -62,7 +63,10 @@ export async function GET(request: NextRequest) {
     ]);
 
     return NextResponse.json({
-      cities,
+      cities: cities.map((city) => ({
+        ...city,
+        label: cityLabel(city.state.country.code, city.state.code, city.name)
+      })),
       pagination: {
         page,
         limit,

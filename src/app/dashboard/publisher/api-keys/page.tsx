@@ -39,7 +39,7 @@ interface ApiCredentials {
 }
 
 const inputClass =
-  "h-12 rounded-xl border-border bg-background/40 px-4 font-mono text-xs backdrop-blur md:text-sm"
+  "h-12 rounded-xl border-border bg-surface px-4 font-mono text-xs md:text-sm"
 
 const troubleshooting = [
   "Confirm the ad space status is Active",
@@ -125,12 +125,12 @@ export default function ApiKeysPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <span className="eyebrow">Publisher · API keys</span>
-        <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+        <span className="eyebrow">Publisher</span>
+        <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
           API keys
         </h1>
         <p className="mt-1.5 text-sm text-secondary-text">
-          Credentials that power your programmatic inventory.
+          The keys your website uses to ask AdNet for ads.
         </p>
       </div>
 
@@ -149,7 +149,7 @@ export default function ApiKeysPage() {
         <div className="space-y-6 lg:col-span-2">
           {/* Key management */}
           <section className="rounded-2xl border border-border bg-surface p-6 md:p-8">
-            <h2 className="font-display text-lg font-medium text-primary-text">Production keys</h2>
+            <h2 className="font-display text-lg font-semibold text-primary-text">Production keys</h2>
 
             {credentials ? (
               <div className="mt-6 space-y-6">
@@ -199,13 +199,13 @@ export default function ApiKeysPage() {
                       </button>
                     </div>
                   </div>
-                  <p className="mt-1.5 text-xs text-brand">Server-side only — never ship this to the browser.</p>
+                  <p className="mt-1.5 text-xs text-brand">Keep this on your server. Never put it in a web page.</p>
                 </div>
 
                 {/* Meta + regenerate */}
                 <div className="flex flex-col gap-5 border-t border-border pt-6 md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[11px] font-medium text-brand">
+                    <span className="inline-flex items-center rounded-md border border-success/30 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
                       {credentials.isActive ? "Live" : "Inactive"}
                     </span>
                     <p className="text-xs text-muted-text">
@@ -218,7 +218,7 @@ export default function ApiKeysPage() {
                       <Button
                         variant="outline"
                         disabled={isRegenerating}
-                        className="h-11 rounded-full border-border px-5 text-sm font-medium"
+                        className="h-11 rounded-md border-border px-5 text-sm font-medium"
                       >
                         <RefreshCw className={cn("size-4", isRegenerating && "animate-spin")} />
                         Regenerate keys
@@ -229,7 +229,7 @@ export default function ApiKeysPage() {
                         <AlertDialogTitle>Regenerate API keys?</AlertDialogTitle>
                         <AlertDialogDescription>
                           This issues a new public key and secret immediately. Your current credentials stop
-                          working right away — any live integrations must be updated.
+                          working right away, so update any site that uses them.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -284,11 +284,11 @@ export default function ApiKeysPage() {
         <div className="space-y-6">
           <section className="rounded-2xl border border-border bg-surface p-6">
             <span className="eyebrow">Get started</span>
-            <h3 className="mt-3 font-display text-lg font-medium text-primary-text">Connect your inventory</h3>
+            <h3 className="mt-3 font-display text-lg font-semibold text-primary-text">Connect your site</h3>
             <p className="mt-2 text-sm leading-6 text-secondary-text">
               Use our SDK to place ad units. Works with React, Next.js, and plain HTML.
             </p>
-            <Button asChild className="mt-5 h-11 w-full rounded-full text-sm font-semibold">
+            <Button asChild className="mt-5 h-11 w-full rounded-md text-sm font-semibold">
               <Link href="/dashboard/publisher/ad-spaces">
                 Set up ad spaces
                 <ArrowRight className="size-4" />

@@ -21,11 +21,11 @@ import { LocationSelector } from "@/components/LocationSelector"
 import { CategorySelector } from "@/components/CategorySelector"
 
 const budgetRanges = [
-  { value: "1000", label: "₹500 – ₹1,000 / month" },
-  { value: "5000", label: "₹1,000 – ₹5,000 / month" },
-  { value: "10000", label: "₹5,000 – ₹10,000 / month" },
-  { value: "25000", label: "₹10,000 – ₹25,000 / month" },
-  { value: "50000", label: "₹25,000 – ₹50,000 / month" },
+  { value: "1000", label: "₹500 to ₹1,000 / month" },
+  { value: "5000", label: "₹1,000 to ₹5,000 / month" },
+  { value: "10000", label: "₹5,000 to ₹10,000 / month" },
+  { value: "25000", label: "₹10,000 to ₹25,000 / month" },
+  { value: "50000", label: "₹25,000 to ₹50,000 / month" },
   { value: "100000", label: "₹50,000+ / month" },
 ]
 
@@ -36,24 +36,22 @@ const shellSteps = [
 
 const stepHeaders = [
   {
-    eyebrow: "Step 01 — Company",
     title: "Tell us about your company.",
     description: "Accurate details help publishers understand your brand and place better-quality ads.",
   },
   {
-    eyebrow: "Step 02 — Campaign",
     title: "Set your campaign basics.",
-    description: "Your budget range helps us prioritize inventory. You can adjust everything later.",
+    description: "A rough monthly figure is fine. You can change it later.",
   },
 ]
 
 const tips: Record<number, { title: string; body: string }> = {
   1: { title: "Tip", body: "Accurate company details help publishers understand your brand and deliver better-quality ad placements." },
-  2: { title: "Good to know", body: "Your budget range helps us prioritize inventory allocation. You can always adjust your budget later from the dashboard." },
+  2: { title: "Good to know", body: "This is only a guide. You set the real budget on each campaign." },
 }
 
 const inputClass =
-  "h-12 rounded-xl border-border/70 bg-background/40 px-4 text-sm shadow-none backdrop-blur transition-colors focus-visible:border-brand"
+  "h-12 rounded-xl border-border bg-surface px-4 text-sm shadow-none transition-colors focus-visible:border-brand"
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const STORAGE_KEY = "adnet:onboarding:advertiser"
@@ -194,7 +192,7 @@ export default function AdvertiserOnboardingPage() {
         setCurrentStep(i + 1)
       }}
       footer={
-        <div className="rounded-2xl border border-border/60 bg-background/30 p-4 backdrop-blur">
+        <div className="rounded-2xl border border-border bg-surface-secondary p-4">
           <p className="eyebrow text-brand">{tip.title}</p>
           <p className="mt-2 text-sm leading-6 text-secondary-text">{tip.body}</p>
         </div>
@@ -210,8 +208,7 @@ export default function AdvertiserOnboardingPage() {
             transition={{ duration: 0.32, ease: EASE }}
           >
             <div className="mb-8 space-y-3">
-              <span className="eyebrow">{header.eyebrow}</span>
-              <h1 className="font-display text-3xl font-medium leading-[1.04] tracking-tight text-balance text-primary-text sm:text-4xl">
+              <h1 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-balance text-primary-text sm:text-4xl">
                 {header.title}
               </h1>
               <p className="text-base leading-7 text-secondary-text">{header.description}</p>
@@ -271,7 +268,7 @@ export default function AdvertiserOnboardingPage() {
                     onChange={(e) => handleInputChange("description", e.target.value)}
                     rows={4}
                     disabled={isLoading}
-                    className="resize-none rounded-xl border-border/70 bg-background/40 text-sm shadow-none backdrop-blur transition-colors focus-visible:border-brand"
+                    className="resize-none rounded-xl border-border bg-surface text-sm shadow-none transition-colors focus-visible:border-brand"
                   />
                 </div>
               </div>
@@ -300,7 +297,7 @@ export default function AdvertiserOnboardingPage() {
                     required
                     disabled={isLoading}
                   >
-                    <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
+                    <SelectTrigger className="h-12 rounded-xl border-border bg-surface text-sm">
                       <SelectValue placeholder="Select your monthly budget range" />
                     </SelectTrigger>
                     <SelectContent>
@@ -346,7 +343,7 @@ export default function AdvertiserOnboardingPage() {
             variant="ghost"
             onClick={prevStep}
             disabled={currentStep === 1 || isLoading}
-            className="h-12 rounded-full px-5 text-sm font-medium text-secondary-text hover:text-primary-text disabled:opacity-0"
+            className="h-12 rounded-md px-5 text-sm font-medium text-secondary-text hover:text-primary-text disabled:opacity-0"
           >
             <ChevronLeft className="size-4" />
             Back
@@ -355,7 +352,7 @@ export default function AdvertiserOnboardingPage() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-12 rounded-full bg-brand px-7 text-base font-semibold text-primary-foreground shadow-[0_14px_34px_-16px_var(--brand-glow)] transition-all hover:bg-brand-hover hover:-translate-y-0.5"
+            className="h-12 rounded-md bg-brand px-7 text-base font-semibold text-primary-foreground transition-all hover:bg-brand-hover hover:-translate-y-0.5"
           >
             {isLoading ? (
               <>

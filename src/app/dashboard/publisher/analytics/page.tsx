@@ -31,10 +31,10 @@ interface AnalyticsData {
 }
 
 const chartConfig = {
-  impressions: { label: "Impressions", color: "var(--brand)" },
-  clicks: { label: "Clicks", color: "var(--gold)" },
-  earnings: { label: "Revenue", color: "var(--brand)" },
-  ctr: { label: "CTR", color: "var(--brand)" },
+  impressions: { label: "Impressions", color: "var(--chart-1)" },
+  clicks: { label: "Clicks", color: "var(--chart-2)" },
+  earnings: { label: "Revenue", color: "var(--chart-1)" },
+  ctr: { label: "CTR", color: "var(--chart-1)" },
 }
 
 const metricOptions = [
@@ -95,7 +95,7 @@ export default function AnalyticsPage() {
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
 
-  const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
+  const formatNumber = (num: number) => new Intl.NumberFormat("en-IN").format(num)
 
   const exportCsv = () => {
     if (!analyticsData.length) return
@@ -114,7 +114,7 @@ export default function AnalyticsPage() {
     { label: "Revenue", value: formatCurrency(totalStats.earnings), icon: IndianRupee },
     { label: "Impressions", value: formatNumber(totalStats.impressions), icon: Eye },
     { label: "Clicks", value: formatNumber(totalStats.clicks), icon: MousePointer },
-    { label: "Avg CTR", value: `${(totalStats.ctr ?? 0).toFixed(2)}%`, icon: TrendingUp },
+    { label: "Click-through rate", value: `${(totalStats.ctr ?? 0).toFixed(2)}%`, icon: TrendingUp },
   ]
 
   return (
@@ -122,21 +122,21 @@ export default function AnalyticsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Publisher · Analytics</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Publisher</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Analytics
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
-            Performance across your inventory for the selected range.
+            How your ad spaces did in the chosen dates.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 rounded-full border-border px-4 text-sm font-medium">
+              <Button variant="outline" className="h-10 rounded-md border-border px-4 text-sm font-medium">
                 <CalendarIcon className="size-4" />
-                {format(dateRange.from, "LLL dd")} – {format(dateRange.to, "LLL dd, y")}
+                {format(dateRange.from, "LLL dd")} to {format(dateRange.to, "LLL dd, y")}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto rounded-2xl p-0" align="end">
@@ -157,7 +157,7 @@ export default function AnalyticsPage() {
             variant="outline"
             onClick={exportCsv}
             disabled={!analyticsData.length}
-            className="h-10 rounded-full border-border px-4 text-sm font-medium"
+            className="h-10 rounded-md border-border px-4 text-sm font-medium"
           >
             <Download className="size-4" />
             Export
@@ -190,11 +190,11 @@ export default function AnalyticsPage() {
       <section className="rounded-2xl border border-border bg-surface">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-5">
           <div>
-            <h2 className="font-display text-lg font-medium text-primary-text">Performance trend</h2>
+            <h2 className="font-display text-lg font-semibold text-primary-text">Performance trend</h2>
             <p className="mt-0.5 text-xs text-muted-text">Daily totals over the selected range</p>
           </div>
           <Select value={selectedMetric} onValueChange={setSelectedMetric}>
-            <SelectTrigger className="h-9 w-[150px] rounded-full border-border text-sm">
+            <SelectTrigger className="h-9 w-[150px] rounded-md border-border text-sm">
               <SelectValue placeholder="Metric" />
             </SelectTrigger>
             <SelectContent className="rounded-xl">
@@ -213,8 +213,8 @@ export default function AnalyticsPage() {
                 <AreaChart data={analyticsData} margin={{ left: -8, right: 8, top: 8 }}>
                   <defs>
                     <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="var(--brand)" stopOpacity={0} />
+                      <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -222,9 +222,10 @@ export default function AnalyticsPage() {
                   <YAxis axisLine={false} tickLine={false} tick={axisTick} width={56} />
                   <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
                   <Area
-                    type="monotone"
+                    isAnimationActive={false}
+                    type="linear"
                     dataKey={selectedMetric}
-                    stroke="var(--brand)"
+                    stroke="var(--chart-1)"
                     strokeWidth={2.5}
                     fill="url(#colorMetric)"
                     fillOpacity={1}
@@ -240,8 +241,8 @@ export default function AnalyticsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-surface">
           <header className="border-b border-border px-6 py-5">
-            <h2 className="font-display text-base font-medium text-primary-text">Impressions vs clicks</h2>
-            <p className="mt-0.5 text-xs text-muted-text">Reach and engagement by day</p>
+            <h2 className="font-display text-base font-semibold text-primary-text">Clicks</h2>
+            <p className="mt-0.5 text-xs text-muted-text">How many each day</p>
           </header>
           <div className="p-4 md:p-6">
             {analyticsData.length === 0 ? (
@@ -254,8 +255,7 @@ export default function AnalyticsPage() {
                     <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} />
                     <YAxis axisLine={false} tickLine={false} tick={axisTick} width={48} />
                     <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
-                    <Bar dataKey="impressions" fill="var(--brand)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="clicks" fill="var(--gold)" radius={[4, 4, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="clicks" maxBarSize={24} fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartContainer>
@@ -265,8 +265,8 @@ export default function AnalyticsPage() {
 
         <section className="rounded-2xl border border-border bg-surface">
           <header className="border-b border-border px-6 py-5">
-            <h2 className="font-display text-base font-medium text-primary-text">CTR over time</h2>
-            <p className="mt-0.5 text-xs text-muted-text">Average click-through rate</p>
+            <h2 className="font-display text-base font-semibold text-primary-text">Click-through rate</h2>
+            <p className="mt-0.5 text-xs text-muted-text">Clicks per 100 impressions, in %</p>
           </header>
           <div className="p-4 md:p-6">
             {analyticsData.length === 0 ? (
@@ -280,12 +280,13 @@ export default function AnalyticsPage() {
                     <YAxis axisLine={false} tickLine={false} tick={axisTick} width={48} />
                     <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
                     <Line
-                      type="monotone"
+                      isAnimationActive={false}
+                      type="linear"
                       dataKey="ctr"
-                      stroke="var(--brand)"
+                      stroke="var(--chart-1)"
                       strokeWidth={2.5}
                       dot={false}
-                      activeDot={{ r: 5, strokeWidth: 0, fill: "var(--brand)" }}
+                      activeDot={{ r: 5, strokeWidth: 0, fill: "var(--chart-1)" }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -310,7 +311,7 @@ function EmptyChart({ isLoading, height = "h-[360px]" }: { isLoading: boolean; h
     <div className={`flex ${height} flex-col items-center justify-center gap-2 text-center`}>
       <span className="eyebrow">No data yet</span>
       <p className="max-w-xs text-sm text-secondary-text">
-        There&apos;s no activity in this date range yet. Data appears as traffic flows.
+        There&apos;s no activity in this date range yet. Numbers appear once your ad spaces show ads.
       </p>
     </div>
   )

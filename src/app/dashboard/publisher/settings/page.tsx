@@ -41,7 +41,7 @@ const inputClass = "h-12 rounded-xl border-border bg-background px-4"
 
 const notifications = [
   { id: "emailNotifications", label: "Email updates", desc: "Important account and system alerts" },
-  { id: "performanceAlerts", label: "Performance alerts", desc: "Notify me about significant RPM shifts" },
+  { id: "performanceAlerts", label: "Performance alerts", desc: "When your earnings change a lot" },
   { id: "payoutNotifications", label: "Payout notifications", desc: "Confirmations when payouts are sent" },
 ] as const
 
@@ -132,15 +132,15 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Publisher · Settings</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Publisher</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Settings
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
             Manage your profile, payouts, and notification preferences.
           </p>
         </div>
-        <Button onClick={handleSave} disabled={isSaving} className="h-11 rounded-full px-6 text-sm font-semibold">
+        <Button onClick={handleSave} disabled={isSaving} className="h-11 rounded-md px-6 text-sm font-semibold">
           {isSaving ? <Spinner size="sm" /> : <Save className="size-4" />}
           Save changes
         </Button>
@@ -164,7 +164,7 @@ export default function SettingsPage() {
           <DomainVerificationComponent />
 
           {/* Website */}
-          <Section icon={Globe} title="Website" desc="How your inventory is described">
+          <Section icon={Globe} title="Website" desc="How your site is described to advertisers">
             <div className="grid gap-5 md:grid-cols-2">
               <Field label="Website name">
                 <Input value={settings.websiteName} onChange={(e) => handleInputChange("websiteName", e.target.value)} className={inputClass} />
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                 <AlertTriangle className="size-5" />
               </span>
               <div>
-                <h2 className="font-display text-lg font-medium text-primary-text">Danger zone</h2>
+                <h2 className="font-display text-lg font-semibold text-primary-text">Danger zone</h2>
                 <p className="text-xs text-muted-text">Irreversible actions</p>
               </div>
             </div>
@@ -279,7 +279,7 @@ export default function SettingsPage() {
               Deleting your account permanently removes your revenue history, domain reputation, and ad units. This
               cannot be undone.
             </p>
-            <Button variant="destructive" className="mt-5 h-11 w-full rounded-full text-sm font-semibold">
+            <Button variant="destructive" className="mt-5 h-11 w-full rounded-md text-sm font-semibold">
               <Trash2 className="size-4" />
               Delete account
             </Button>
@@ -308,7 +308,7 @@ function Section({
           <Icon className="size-5" />
         </span>
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">{title}</h2>
+          <h2 className="font-display text-lg font-semibold text-primary-text">{title}</h2>
           <p className="text-xs text-muted-text">{desc}</p>
         </div>
       </div>

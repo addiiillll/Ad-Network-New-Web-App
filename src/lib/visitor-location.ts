@@ -1,3 +1,4 @@
+import { cityRowNames } from "@/lib/city-names"
 import { prisma } from "@/lib/prisma"
 
 export interface VisitorGeo {
@@ -10,7 +11,8 @@ export interface VisitorGeo {
 export interface VisitorLocation {
   countryId?: string
   stateId?: string
-  cityId?: string
+  // More than one when a city covers several rows, e.g. Mumbai and Mumbai Suburban
+  cityIds?: string[]
   pincode?: string
 }
 
@@ -19,7 +21,7 @@ const REGION_ALIASES: Record<string, Record<string, string>> = {
   IN: { CT: "CG", OR: "OD", TG: "TS", UT: "UK", DD: "DH", DN: "DH" },
 }
 
-const MAX_CACHED_LOCATIONS = 1000
+const MAX_CACHED_LOCATIONS = 5000
 const locationCache = new Map<string, VisitorLocation>()
 
 /**
@@ -48,12 +50,12 @@ export async function resolveVisitorLocation(
   const { country, region, city, postalCode } = readVisitorGeo(headers)
   if (!country) return {}
 
-  const cacheKey = `${country}|${region}|${city?.toLowerCase()}`
+  const cacheKey = `${country}|${region}|${city?.toLowerCase()}|${postalCode}`
   let location = locationCache.get(cacheKey)
 
   if (!location) {
     try {
-      location = await findLocation(country, region, city)
+      location = await findLocation(country, region, city, postalCode)
     } catch (error) {
       console.error("Visitor location lookup failed:", error)
       return {}
@@ -64,31 +66,67 @@ export async function resolveVisitorLocation(
     locationCache.set(cacheKey, location)
   }
 
-  return { ...location, pincode: postalCode }
+  return location
 }
 
-async function findLocation(country: string, region?: string, city?: string): Promise<VisitorLocation> {
+async function findLocation(
+  country: string,
+  region?: string,
+  city?: string,
+  postalCode?: string
+): Promise<VisitorLocation> {
   const countryRow = await prisma.country.findUnique({
     where: { code: country },
     select: { id: true },
   })
   if (!countryRow) return {}
-  if (!region) return { countryId: countryRow.id }
 
-  const stateRow = await prisma.state.findUnique({
-    where: { countryId_code: { countryId: countryRow.id, code: region } },
-    select: { id: true },
-  })
-  if (!stateRow) return { countryId: countryRow.id }
+  const [stateRow, postalRows] = await Promise.all([
+    region
+      ? prisma.state.findUnique({
+          where: { countryId_code: { countryId: countryRow.id, code: region } },
+          select: { id: true },
+        })
+      : null,
+    // Only a code from the visitor's own country counts: 400050 is Mumbai in
+    // India, but other countries use six digit codes too.
+    postalCode
+      ? prisma.postalCode.findMany({
+          where: { pincode: postalCode, state: { countryId: countryRow.id } },
+          select: { stateId: true, cityId: true },
+          distinct: ["cityId"],
+        })
+      : [],
+  ])
 
-  const cityRow = city
-    ? await prisma.city.findFirst({
-        where: { stateId: stateRow.id, name: { equals: city, mode: "insensitive" } },
+  const location: VisitorLocation = {
+    countryId: countryRow.id,
+    pincode: postalRows.length ? postalCode : undefined,
+  }
+  if (!region || !stateRow) return location
+
+  const cityRows = city
+    ? await prisma.city.findMany({
+        where: {
+          stateId: stateRow.id,
+          OR: cityRowNames(country, region, city).map((name) => ({
+            name: { equals: name, mode: "insensitive" as const },
+          })),
+        },
         select: { id: true },
       })
-    : null
+    : []
 
-  return { countryId: countryRow.id, stateId: stateRow.id, cityId: cityRow?.id }
+  // The pincode finds the district even when the city name is one we don't know
+  const districtIds = postalRows.flatMap((row) =>
+    row.stateId === stateRow.id && row.cityId ? [row.cityId] : []
+  )
+
+  return {
+    ...location,
+    stateId: stateRow.id,
+    cityIds: [...new Set([...cityRows.map((row) => row.id), ...districtIds])],
+  }
 }
 
 function decodeHeader(value: string | null): string | undefined {

@@ -42,13 +42,11 @@ export default async function VerificationsPage() {
   const { publishers, advertisers } = await getPendingVerifications();
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-          Account <span className="text-balance">Verifications</span>
-        </h1>
-        <p className="text-xl text-muted-foreground leading-relaxed">
-          Review and approve publisher and advertiser account applications.
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">Verifications</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
+          New accounts waiting for your approval.
         </p>
       </div>
 
@@ -67,7 +65,7 @@ export default async function VerificationsPage() {
             <Card>
               <CardContent className="pt-6">
                 <p className="text-center text-muted-foreground">
-                  No pending publisher verifications
+                  No publishers are waiting.
                 </p>
               </CardContent>
             </Card>
@@ -90,7 +88,7 @@ export default async function VerificationsPage() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-sm font-medium">Website URL</p>
+                      <p className="text-sm font-medium">Website</p>
                       <p className="text-sm text-muted-foreground">
                         {publisher.websiteUrl}
                       </p>
@@ -102,9 +100,9 @@ export default async function VerificationsPage() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium">Monthly Traffic</p>
+                      <p className="text-sm font-medium">Monthly traffic</p>
                       <p className="text-sm text-muted-foreground">
-                        {publisher.monthlyTraffic.toLocaleString()}
+                        {publisher.monthlyTraffic.toLocaleString("en-IN")}
                       </p>
                     </div>
                     <div>
@@ -125,7 +123,7 @@ export default async function VerificationsPage() {
                   <div className="flex gap-2">
                     <Button variant="outline" asChild>
                       <a href={`/dashboard/admin/verifications/${publisher.id}`}>
-                        View Details
+                        View details
                       </a>
                     </Button>
                     <VerificationActions 
@@ -145,7 +143,7 @@ export default async function VerificationsPage() {
             <Card>
               <CardContent className="pt-6">
                 <p className="text-center text-muted-foreground">
-                  No pending advertiser verifications
+                  No advertisers are waiting.
                 </p>
               </CardContent>
             </Card>
@@ -191,7 +189,7 @@ export default async function VerificationsPage() {
                   <div className="flex gap-2">
                     <Button variant="outline" asChild>
                       <a href={`/dashboard/admin/verifications/${advertiser.id}`}>
-                        View Details
+                        View details
                       </a>
                     </Button>
                     <VerificationActions 

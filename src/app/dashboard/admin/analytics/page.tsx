@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart3, Users, Target, TrendingUp, Building2, Globe } from "lucide-react";
+import { BarChart3, TrendingUp, Building2, Globe } from "lucide-react";
 
 async function getAdminAnalytics() {
   const [totalPublishers, totalAdvertisers, totalCampaigns, totalRevenue] = await Promise.all([
@@ -46,107 +46,81 @@ export default async function AdminAnalyticsPage() {
   };
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num);
+    return new Intl.NumberFormat("en-IN").format(num);
   };
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-          Platform <span className="text-balance">Analytics</span>
-        </h1>
-        <p className="text-xl text-muted-foreground leading-relaxed">
-          Monitor platform performance and track key business metrics.
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">Analytics</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
+          Totals across all publishers and advertisers.
         </p>
       </div>
       
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/50 hover:border-border transition-colors">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <CardTitle className="text-base font-medium text-foreground">Total Revenue</CardTitle>
-            <TrendingUp className="h-6 w-6 text-muted-foreground" />
+            <CardTitle className="text-base font-medium text-foreground">Publisher earnings</CardTitle>
+            <TrendingUp className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light text-foreground mb-2">{formatCurrency(analytics.totalRevenue)}</div>
-            <p className="text-muted-foreground">Platform earnings</p>
+            <div className="font-display text-3xl font-semibold tracking-tight text-foreground mb-2">{formatCurrency(analytics.totalRevenue)}</div>
+            <p className="text-muted-foreground">Earned by publishers, all time</p>
           </CardContent>
         </Card>
         
-        <Card className="border-border/50 hover:border-border transition-colors">
+        <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="text-base font-medium text-foreground">Publishers</CardTitle>
-            <Globe className="h-6 w-6 text-muted-foreground" />
+            <Globe className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light text-foreground mb-2">{analytics.totalPublishers}</div>
-            <p className="text-muted-foreground">Active publishers</p>
+            <div className="font-display text-3xl font-semibold tracking-tight text-foreground mb-2">{analytics.totalPublishers}</div>
+            <p className="text-muted-foreground">Registered accounts</p>
           </CardContent>
         </Card>
         
-        <Card className="border-border/50 hover:border-border transition-colors">
+        <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <CardTitle className="text-base font-medium text-foreground">Advertisers</CardTitle>
-            <Building2 className="h-6 w-6 text-muted-foreground" />
+            <Building2 className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light text-foreground mb-2">{analytics.totalAdvertisers}</div>
-            <p className="text-muted-foreground">Active advertisers</p>
+            <div className="font-display text-3xl font-semibold tracking-tight text-foreground mb-2">{analytics.totalAdvertisers}</div>
+            <p className="text-muted-foreground">Registered accounts</p>
           </CardContent>
         </Card>
         
-        <Card className="border-border/50 hover:border-border transition-colors">
+        <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <CardTitle className="text-base font-medium text-foreground">Platform CTR</CardTitle>
-            <BarChart3 className="h-6 w-6 text-muted-foreground" />
+            <CardTitle className="text-base font-medium text-foreground">Click-through rate</CardTitle>
+            <BarChart3 className="size-4 text-muted-text" />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-light text-foreground mb-2">{analytics.platformCTR}%</div>
-            <p className="text-muted-foreground">Click-through rate</p>
+            <div className="font-display text-3xl font-semibold tracking-tight text-foreground mb-2">{analytics.platformCTR}%</div>
+            <p className="text-muted-foreground">Clicks for every 100 impressions</p>
           </CardContent>
         </Card>
       </div>
       
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card className="border-border/50 hover:border-border transition-colors">
-          <CardHeader className="pb-6">
-            <CardTitle className="text-2xl font-light text-foreground">Platform Metrics</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex justify-between">
-              <span className="text-base font-medium text-foreground">Total Campaigns</span>
-              <span className="text-base text-foreground">{analytics.totalCampaigns}</span>
+      <section className="rounded-2xl border border-border bg-surface">
+        <header className="border-b border-border px-6 py-5">
+          <h2 className="font-display text-base font-semibold text-primary-text">All-time totals</h2>
+        </header>
+        <dl className="divide-y divide-border">
+          {[
+            { label: "Campaigns", value: analytics.totalCampaigns },
+            { label: "Impressions", value: analytics.totalImpressions },
+            { label: "Clicks", value: analytics.totalClicks },
+          ].map((row) => (
+            <div key={row.label} className="flex items-center justify-between gap-4 px-6 py-4 text-sm">
+              <dt className="text-secondary-text">{row.label}</dt>
+              <dd className="font-medium text-primary-text">{formatNumber(row.value)}</dd>
             </div>
-            <div className="flex justify-between">
-              <span className="text-base font-medium text-foreground">Total Impressions</span>
-              <span className="text-base text-foreground">{formatNumber(analytics.totalImpressions)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-base font-medium text-foreground">Total Clicks</span>
-              <span className="text-base text-foreground">{formatNumber(analytics.totalClicks)}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/50 hover:border-border transition-colors">
-          <CardHeader className="pb-6">
-            <CardTitle className="text-2xl font-light text-foreground">System Health</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex justify-between">
-              <span className="text-base font-medium text-foreground">Database Status</span>
-              <span className="text-green-600 font-medium">Operational</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-base font-medium text-foreground">API Status</span>
-              <span className="text-green-600 font-medium">Healthy</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-base font-medium text-foreground">Cache Status</span>
-              <span className="text-green-600 font-medium">Active</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }

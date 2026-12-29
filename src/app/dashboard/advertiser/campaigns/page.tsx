@@ -29,7 +29,7 @@ import { Campaign, CampaignStatus } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const statusStyles: Record<string, string> = {
-  ACTIVE: "border-brand/30 bg-brand/10 text-brand",
+  ACTIVE: "border-success/30 bg-success/12 text-success",
   PAUSED: "border-warning/30 bg-warning/10 text-warning",
   DRAFT: "border-border bg-surface-secondary text-secondary-text",
   PENDING: "border-warning/30 bg-warning/10 text-warning",
@@ -107,10 +107,10 @@ export default function CampaignsPage() {
   if (error) {
     return (
       <AdvertiserStatePanel
-        title="Campaign flow interrupted"
+        title="We could not load your campaigns"
         description={error}
         action={
-          <Button onClick={fetchCampaigns} className="h-10 rounded-full px-5 text-sm font-semibold">
+          <Button onClick={fetchCampaigns} className="h-10 rounded-md px-5 text-sm font-semibold">
             Retry
           </Button>
         }
@@ -121,21 +121,21 @@ export default function CampaignsPage() {
   return (
     <div className="space-y-8">
       <AdvertiserPageHeader
-        eyebrow="Advertiser · Campaigns"
+        eyebrow="Advertiser"
         title="Campaigns"
-        description="Manage budget pacing and delivery health across every campaign."
+        description="Budgets, spend and status for every campaign."
         actions={
           <>
             <Button
               variant="outline"
               size="sm"
               onClick={fetchCampaigns}
-              className="h-9 rounded-full border-border px-4 text-sm font-medium"
+              className="h-9 rounded-md border-border px-4 text-sm font-medium"
             >
               <RefreshCw className="size-4" />
               Refresh
             </Button>
-            <Button asChild size="sm" className="h-9 rounded-full px-4 text-sm font-semibold">
+            <Button asChild size="sm" className="h-9 rounded-md px-4 text-sm font-semibold">
               <Link href="/dashboard/advertiser/campaigns/create">
                 <Plus className="size-4" />
                 New campaign
@@ -146,10 +146,10 @@ export default function CampaignsPage() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <AdvertiserMetricCard label="Active" value={summary.active} helper="Currently routing" icon={Play} />
-        <AdvertiserMetricCard label="Spend routed" value={formatCurrency(summary.spent)} helper="Cleared through placements" icon={Wallet} />
-        <AdvertiserMetricCard label="Requests" value={formatNumber(summary.impressions)} helper="Publisher requests reached" icon={Eye} />
-        <AdvertiserMetricCard label="Effective CTR" value={`${summary.ctr.toFixed(2)}%`} helper="Click efficiency" icon={Target} />
+        <AdvertiserMetricCard label="Active" value={summary.active} helper="Running now" icon={Play} />
+        <AdvertiserMetricCard label="Spent" value={formatCurrency(summary.spent)} helper="Across all campaigns" icon={Wallet} />
+        <AdvertiserMetricCard label="Impressions" value={formatNumber(summary.impressions)} helper="Times your ads were shown" icon={Eye} />
+        <AdvertiserMetricCard label="Click-through rate" value={`${summary.ctr.toFixed(2)}%`} helper="Clicks per 100 impressions" icon={Target} />
       </div>
 
       {/* Filters */}
@@ -160,11 +160,11 @@ export default function CampaignsPage() {
             placeholder="Search campaigns"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            className="h-11 rounded-full border-border bg-surface pl-10"
+            className="h-11 rounded-md border-border bg-surface pl-10"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-11 rounded-full border-border bg-surface md:w-52">
+          <SelectTrigger className="h-11 rounded-md border-border bg-surface md:w-52">
             <SlidersHorizontal className="mr-1 size-4 text-muted-text" />
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -182,7 +182,7 @@ export default function CampaignsPage() {
       {/* Table */}
       <section className="overflow-hidden rounded-2xl border border-border bg-surface">
         <header className="border-b border-border px-6 py-5">
-          <h2 className="font-display text-lg font-medium text-primary-text">Demand routes</h2>
+          <h2 className="font-display text-lg font-semibold text-primary-text">All campaigns</h2>
           <p className="mt-0.5 text-xs text-muted-text">Budget, reach, and engagement by campaign</p>
         </header>
 
@@ -201,7 +201,7 @@ export default function CampaignsPage() {
             title="No campaigns matched"
             description="Create a campaign or clear filters to restore the list."
             action={
-              <Button asChild className="h-10 rounded-full px-5 text-sm font-semibold">
+              <Button asChild className="h-10 rounded-md px-5 text-sm font-semibold">
                 <Link href="/dashboard/advertiser/campaigns/create">
                   <Plus className="size-4" />
                   Create campaign
@@ -232,7 +232,7 @@ function CampaignRow({ campaign, last }: { campaign: Campaign; last: boolean }) 
         <span
           className={cn(
             "size-2 shrink-0 rounded-full",
-            campaign.status === "ACTIVE" ? "bg-brand" : campaign.status === "PAUSED" ? "bg-warning" : "bg-muted-text"
+            campaign.status === "ACTIVE" ? "bg-success" : campaign.status === "PAUSED" ? "bg-warning" : "bg-muted-text"
           )}
         />
         <div className="min-w-0">
@@ -246,7 +246,7 @@ function CampaignRow({ campaign, last }: { campaign: Campaign; last: boolean }) 
             <StatusBadge status={campaign.status} />
           </div>
           <p className="mt-1 truncate text-xs text-muted-text">
-            {(campaign.targetRegions || []).slice(0, 3).join(", ") || "Global route"} · {campaign.pricingModel}
+            {(campaign.targetRegions || []).slice(0, 3).join(", ") || "Worldwide"} · {campaign.pricingModel}
           </p>
         </div>
       </div>
@@ -255,7 +255,7 @@ function CampaignRow({ campaign, last }: { campaign: Campaign; last: boolean }) 
       <div className="hidden md:block">
         <div className="flex items-center justify-between text-[11px] text-muted-text">
           <span>{formatCurrency(campaign.spent || 0)}</span>
-          <span className="font-mono">{spendShare}%</span>
+          <span>{spendShare}%</span>
         </div>
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border">
           <div className="h-full rounded-full bg-brand" style={{ width: `${spendShare}%` }} />
@@ -266,7 +266,7 @@ function CampaignRow({ campaign, last }: { campaign: Campaign; last: boolean }) 
       {/* Reach */}
       <div className="hidden md:block">
         <p className="text-sm font-semibold text-primary-text">{formatNumber(campaign.impressions || 0)}</p>
-        <p className="mt-1 text-[11px] text-muted-text">requests</p>
+        <p className="mt-1 text-[11px] text-muted-text">impressions</p>
       </div>
 
       {/* Engagement */}
@@ -294,7 +294,7 @@ function StatusBadge({ status }: { status: CampaignStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
         statusStyles[status] || "border-border bg-surface-secondary text-muted-text"
       )}
     >
@@ -312,5 +312,5 @@ function formatCurrency(amount: number) {
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(value || 0)
+  return new Intl.NumberFormat("en-IN").format(value || 0)
 }

@@ -147,15 +147,15 @@ export default function FrequencyDashboard() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Advertiser · Frequency</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Advertiser</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Frequency
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
             Control how often your ads are shown to the same users.
           </p>
         </div>
-        <Button onClick={fetchFrequencyAnalytics} variant="outline" className="h-10 rounded-full border-border px-5 text-sm font-medium">
+        <Button onClick={fetchFrequencyAnalytics} variant="outline" className="h-10 rounded-md border-border px-5 text-sm font-medium">
           <BarChart3 className="size-4" />
           Refresh
         </Button>
@@ -170,7 +170,7 @@ export default function FrequencyDashboard() {
               <BarChart3 className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">{analytics.summary.totalCampaigns}</div>
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">{analytics.summary.totalCampaigns}</div>
               <p className="text-muted-text">
                 {analytics.summary.activeCampaigns} active
               </p>
@@ -183,7 +183,7 @@ export default function FrequencyDashboard() {
               <Users className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">{analytics.summary.totalUsers.toLocaleString()}</div>
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">{analytics.summary.totalUsers.toLocaleString()}</div>
             </CardContent>
           </Card>
 
@@ -193,7 +193,7 @@ export default function FrequencyDashboard() {
               <Eye className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">{analytics.summary.averageFrequency.toFixed(1)}</div>
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">{analytics.summary.averageFrequency.toFixed(1)}</div>
             </CardContent>
           </Card>
 
@@ -203,7 +203,7 @@ export default function FrequencyDashboard() {
               <CheckCircle className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">
                 {analytics.summary.averageFrequency <= 5 ? "Good" : "High"}
               </div>
               <p className="text-muted-text">
@@ -228,7 +228,7 @@ export default function FrequencyDashboard() {
               <CardHeader className="pb-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-2xl font-display font-medium text-primary-text">{campaign.name}</CardTitle>
+                    <CardTitle className="text-2xl font-display font-semibold text-primary-text">{campaign.name}</CardTitle>
                     <CardDescription className="text-lg text-muted-text leading-relaxed">
                       Frequency Cap: {campaign.frequencyCap} per {campaign.frequencyPeriod.toLowerCase()}
                     </CardDescription>
@@ -315,7 +315,7 @@ export default function FrequencyDashboard() {
         <TabsContent value="settings" className="space-y-8">
           <Card className="rounded-2xl border-border bg-surface shadow-none">
             <CardHeader className="pb-8">
-              <CardTitle className="flex items-center text-2xl font-display font-medium text-primary-text">
+              <CardTitle className="flex items-center text-2xl font-display font-semibold text-primary-text">
                 <Settings className="h-7 w-7 mr-3" />
                 Frequency Configuration
               </CardTitle>
@@ -407,10 +407,10 @@ export default function FrequencyDashboard() {
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={fetchFrequencyAnalytics} className="h-10 rounded-full border-border px-5 text-sm font-medium">
+                <Button variant="outline" onClick={fetchFrequencyAnalytics} className="h-10 rounded-md border-border px-5 text-sm font-medium">
                   Reset
                 </Button>
-                <Button onClick={updateFrequencySettings} disabled={updating || !selectedCampaign} className="h-10 rounded-full px-6 text-sm font-semibold">
+                <Button onClick={updateFrequencySettings} disabled={updating || !selectedCampaign} className="h-10 rounded-md px-6 text-sm font-semibold">
                   {updating ? <Spinner size="sm" /> : null}
                   {updating ? "Saving" : "Save settings"}
                 </Button>
@@ -423,7 +423,7 @@ export default function FrequencyDashboard() {
           {selectedCampaignData && (
             <Card className="rounded-2xl border-border bg-surface shadow-none">
               <CardHeader className="pb-6">
-                <CardTitle className="text-2xl font-display font-medium text-primary-text">Detailed Analytics: {selectedCampaignData.campaign.name}</CardTitle>
+                <CardTitle className="text-2xl font-display font-semibold text-primary-text">Detailed Analytics: {selectedCampaignData.campaign.name}</CardTitle>
                 <CardDescription className="text-lg text-muted-text leading-relaxed">
                   In-depth frequency analysis and user behavior
                 </CardDescription>

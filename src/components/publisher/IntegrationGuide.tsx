@@ -345,17 +345,17 @@ add_action('init', 'register_adnetwork_block');
 
         <div className="mt-4 space-y-4">
           <div className="p-4 bg-muted/50 border border-border rounded-md">
-            <h5 className="font-medium mb-2 text-foreground">🔒 Security Features Enabled:</h5>
+            <h5 className="font-medium mb-2 text-foreground">How your code is protected</h5>
             <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
               <li><strong>Verified Domain Serving:</strong> Ad requests are accepted only from your verified website domain</li>
               <li><strong>Fraud Detection:</strong> Advanced bot and click fraud prevention</li>
               <li><strong>Rate Limiting:</strong> Prevents abuse and ensures fair usage</li>
-              <li><strong>Tracked Redirects:</strong> Clicks route through tracking before sending users to the advertiser</li>
+              <li><strong>Tracked Redirects:</strong> Clicks are counted, then the visitor goes to the advertiser&apos;s site</li>
             </ul>
           </div>
           
           <div className="p-4 bg-muted/50 border border-border rounded-md">
-            <h5 className="font-medium mb-2 text-foreground">📋 Integration Steps:</h5>
+            <h5 className="font-medium mb-2 text-foreground">What to do</h5>
             <ol className="text-sm space-y-1 list-decimal list-inside text-muted-foreground">
               <li>Copy the secure integration code for your platform above</li>
               <li>Paste it into your website where you want the ad to appear</li>
@@ -367,7 +367,7 @@ add_action('init', 'register_adnetwork_block');
           </div>
           
           <div className="p-4 bg-muted/50 border border-border rounded-md">
-            <h5 className="font-medium mb-2 text-foreground">⚠️ Important Notes:</h5>
+            <h5 className="font-medium mb-2 text-foreground">Good to know</h5>
             <ul className="text-sm space-y-1 list-disc list-inside text-muted-foreground">
               <li>Your publisher API key appears in the embed code; verified-domain checks prevent use from other websites</li>
               <li>Never expose your API secret in client-side code or WordPress templates</li>
