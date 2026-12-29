@@ -19,7 +19,7 @@ export interface BidRequest {
   // Geographic context
   countryId?: string
   stateId?: string
-  cityId?: string
+  cityIds?: string[]
   pincode?: string
 }
 
@@ -398,7 +398,7 @@ export class BiddingEngine {
         const geoContext: GeographicContext = {
           countryId: request.countryId,
           stateId: request.stateId,
-          cityId: request.cityId,
+          cityIds: request.cityIds,
           pincode: request.pincode,
           ipAddress: request.ipAddress,
           userAgent: request.userAgent

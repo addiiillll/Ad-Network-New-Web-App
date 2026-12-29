@@ -176,11 +176,9 @@ export interface CampaignPerformance {
   ctr: number
 }
 
-export interface RegionData {
-  region: string
-  spent: number
-  conversions: number
-  fill: string
+export interface ClickLocation {
+  place: string // "Maharashtra, India", or the country alone when the state is unknown
+  clicks: number
 }
 
 // Payment related interfaces

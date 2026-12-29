@@ -132,13 +132,13 @@ export function ImageUpload({ sizeType, onUploadSuccess, onUploadError, disabled
   return (
     <div className="space-y-4">
       {/* Requirements Info */}
-      <Card className="bg-blue-50 border-blue-200">
+      <Card className="bg-info/12 border-info/30">
         <CardContent className="pt-4">
           <div className="flex items-start gap-3">
-            <ImageIcon className="w-5 h-5 text-blue-600 mt-0.5" />
+            <ImageIcon className="w-5 h-5 text-info mt-0.5" />
             <div>
-              <h4 className="font-medium text-blue-900">Image Requirements</h4>
-              <div className="text-sm text-blue-700 mt-1 space-y-1">
+              <h4 className="font-medium text-info">Image Requirements</h4>
+              <div className="text-sm text-info mt-1 space-y-1">
                 {adSize && requirements.width > 0 ? (
                   <>
                     <p>Size: {formatAdSizeDisplay(adSize)} (±5% tolerance)</p>
@@ -162,7 +162,7 @@ export function ImageUpload({ sizeType, onUploadSuccess, onUploadError, disabled
         className={`border-2 border-dashed transition-colors ${
           dragActive 
             ? 'border-primary bg-primary/5' 
-            : 'border-gray-300 hover:border-gray-400'
+            : 'border-border hover:border-border'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
         onDrop={handleDrop}
         onDragOver={handleDragOver}
@@ -205,8 +205,8 @@ export function ImageUpload({ sizeType, onUploadSuccess, onUploadError, disabled
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="mx-auto w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
-                  <Upload className="w-6 h-6 text-gray-600" />
+                <div className="mx-auto w-12 h-12 bg-surface-secondary rounded-full flex items-center justify-center">
+                  <Upload className="w-6 h-6 text-secondary-text" />
                 </div>
                 <div>
                   <p className="text-lg font-medium">Drop your image here</p>

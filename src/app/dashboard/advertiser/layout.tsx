@@ -77,7 +77,7 @@ export default function AdvertiserDashboardLayout({
 }
 
 function ApprovalGate() {
-  const steps = ["Verification", "Billing readiness", "Operations approval"]
+  const steps = ["Verification", "Balance", "Approval"]
 
   return (
     <div className="space-y-6">
@@ -89,24 +89,23 @@ function ApprovalGate() {
             </span>
             <div>
               <span className="eyebrow text-warning">Approval required</span>
-              <h1 className="mt-2 font-display text-2xl font-medium tracking-tight text-primary-text md:text-3xl">
-                This module is locked
+              <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-primary-text md:text-3xl">
+                This page is locked
               </h1>
               <p className="mt-2.5 max-w-2xl text-sm leading-6 text-secondary-text">
-                Campaigns, ads, analytics, pacing, and frequency controls become available after operations approves
-                your advertiser account.
+                Campaigns, ads and analytics open once we approve your account.
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
-            <Button asChild className="h-11 rounded-full px-6 text-sm font-semibold">
+            <Button asChild className="h-11 rounded-md px-6 text-sm font-semibold">
               <Link href="/dashboard/advertiser">
                 <UserCheck className="size-4" />
                 Open verification
               </Link>
             </Button>
-            <Button asChild variant="outline" className="h-11 rounded-full border-border px-6 text-sm font-medium">
+            <Button asChild variant="outline" className="h-11 rounded-md border-border px-6 text-sm font-medium">
               <Link href="/dashboard/advertiser/billing">
                 <CreditCard className="size-4" />
                 Review billing
@@ -126,10 +125,7 @@ function ApprovalGate() {
                 index !== steps.length - 1 && "border-b border-border md:border-b-0 md:border-r"
               )}
             >
-              <span className="font-mono text-sm tabular-nums text-muted-text">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <p className="mt-3 text-sm font-medium text-primary-text">{item}</p>
+              <p className="text-sm font-medium text-primary-text">{item}</p>
             </div>
           ))}
         </div>

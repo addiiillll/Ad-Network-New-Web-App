@@ -53,12 +53,12 @@ export default function PublisherDetailPage() {
   };
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num);
+    return new Intl.NumberFormat("en-IN").format(num);
   };
 
   if (loading) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Loading publisher details...</p>
       </div>
     );
@@ -66,14 +66,14 @@ export default function PublisherDetailPage() {
 
   if (!data) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Publisher not found</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div className="flex items-center gap-4">
         <Button variant="outline" size="sm" asChild>
           <Link href="/dashboard/admin/publishers">
@@ -82,17 +82,17 @@ export default function PublisherDetailPage() {
           </Link>
         </Button>
         <div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-4">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             {data.publisher.websiteName}
           </h1>
-          <p className="text-xl text-muted-foreground leading-relaxed">
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
             Publisher details and performance metrics
           </p>
         </div>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card className="border-border/50">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-5 w-5" />
@@ -103,7 +103,7 @@ export default function PublisherDetailPage() {
             <div className="flex items-center gap-2">
               <span className="font-medium">Status:</span>
               {data.publisher.adminVerified ? (
-                <Badge className="bg-green-100 text-green-800">
+                <Badge className="bg-success/12 text-success">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Verified
                 </Badge>
@@ -135,7 +135,7 @@ export default function PublisherDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle>Performance Metrics</CardTitle>
           </CardHeader>
@@ -143,26 +143,26 @@ export default function PublisherDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-foreground">Total Impressions</p>
-                <p className="text-2xl font-light">{formatNumber(data.metrics.totalImpressions)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatNumber(data.metrics.totalImpressions)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Total Clicks</p>
-                <p className="text-2xl font-light">{formatNumber(data.metrics.totalClicks)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatNumber(data.metrics.totalClicks)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Total Revenue</p>
-                <p className="text-2xl font-light">{formatCurrency(data.metrics.totalRevenue)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatCurrency(data.metrics.totalRevenue)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">CTR</p>
-                <p className="text-2xl font-light">{data.metrics.ctr}%</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{data.metrics.ctr}%</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
@@ -205,7 +205,7 @@ export default function PublisherDetailPage() {
       </Card>
 
       {data.domainVerification && (
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CheckCircle className="h-5 w-5" />
@@ -251,7 +251,7 @@ export default function PublisherDetailPage() {
         </Card>
       )}
 
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle>Traffic Verification</CardTitle>
         </CardHeader>
@@ -281,7 +281,7 @@ export default function PublisherDetailPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle>Click Tracking & Fraud Detection</CardTitle>
         </CardHeader>
@@ -290,15 +290,15 @@ export default function PublisherDetailPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
                 <p className="text-sm font-medium">Total Clicks Tracked</p>
-                <p className="text-2xl font-light">{data.metrics.totalClickTracking || 0}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{data.metrics.totalClickTracking || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium">Fraudulent Clicks</p>
-                <p className="text-2xl font-light text-red-600">{data.metrics.fraudulentClicks || 0}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight text-danger">{data.metrics.fraudulentClicks || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium">Fraud Rate</p>
-                <p className="text-2xl font-light">
+                <p className="font-display text-2xl font-semibold tracking-tight">
                   {data.metrics.totalClickTracking > 0 
                     ? ((data.metrics.fraudulentClicks / data.metrics.totalClickTracking) * 100).toFixed(2)
                     : 0
@@ -307,7 +307,7 @@ export default function PublisherDetailPage() {
               </div>
               <div>
                 <p className="text-sm font-medium">Platform Revenue</p>
-                <p className="text-2xl font-light">
+                <p className="font-display text-2xl font-semibold tracking-tight">
                   {formatCurrency(
                     data.clickTracking?.reduce((sum: number, click: any) => sum + click.platformRevenue, 0) || 0
                   )}
@@ -344,7 +344,7 @@ export default function PublisherDetailPage() {
       </Card>
 
       {data.publisherPacing && (
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle>Pacing Configuration</CardTitle>
           </CardHeader>
@@ -381,7 +381,7 @@ export default function PublisherDetailPage() {
         </Card>
       )}
 
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle>Recent Activity</CardTitle>
         </CardHeader>

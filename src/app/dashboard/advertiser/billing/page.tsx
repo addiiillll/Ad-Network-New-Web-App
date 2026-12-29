@@ -9,7 +9,6 @@ import {
   Clock,
   CreditCard,
   RefreshCw,
-  ShieldCheck,
   Wallet,
 } from "lucide-react"
 
@@ -97,6 +96,11 @@ export default function BillingPage() {
         return
       }
 
+      if (!window.Razorpay) {
+        toast.error("The Razorpay window could not load. Check your connection or ad blocker, then reload the page.")
+        return
+      }
+
       setIsAddingFunds(true)
       const orderResponse = await fetch("/api/advertiser/payments/create-order", {
         method: "POST",
@@ -104,20 +108,20 @@ export default function BillingPage() {
         body: JSON.stringify({ amount, currency: "INR" }),
       })
       const orderData = await orderResponse.json()
-      if (!orderResponse.ok) throw new Error(orderData.message || "Failed to create payment order")
+      if (!orderResponse.ok) throw new Error(orderData.message || "We could not start your payment. You have not been charged.")
 
       const razorpay = new window.Razorpay({
         key: orderData.order.key,
         amount: orderData.razorpayOrder.amount,
         currency: orderData.razorpayOrder.currency,
-        name: "AdNet Exchange",
+        name: "AdNet",
         description: "Advertiser wallet top-up",
         order_id: orderData.razorpayOrder.id,
         handler: async (response: any) => {
           await verifyPayment(response, orderData.order.id)
         },
         prefill: { email: session?.user?.email, name: session?.user?.name },
-        theme: { color: "#1C7A45" },
+        theme: { color: "#14171A" },
         modal: {
           ondismiss: () => {
             setIsAddingFunds(false)
@@ -164,10 +168,10 @@ export default function BillingPage() {
     const monthlySpend = statistics?.monthlySpending ?? 0
 
     return [
-      { label: "Available balance", value: formatCurrency(balance), helper: "Capital ready for routing", icon: Wallet },
-      { label: "Funds added", value: formatCurrency(totalCredits), helper: "Lifetime wallet credits", icon: ArrowUpRight },
-      { label: "Spend routed", value: formatCurrency(totalDebits), helper: "Debits cleared through campaigns", icon: ArrowDownRight },
-      { label: "This month", value: formatCurrency(monthlySpend), helper: "Current month delivery spend", icon: Clock },
+      { label: "Available balance", value: formatCurrency(balance), helper: "Ready to spend", icon: Wallet },
+      { label: "Funds added", value: formatCurrency(totalCredits), helper: "Since you joined", icon: ArrowUpRight },
+      { label: "Spent", value: formatCurrency(totalDebits), helper: "Used by your campaigns", icon: ArrowDownRight },
+      { label: "This month", value: formatCurrency(monthlySpend), helper: "Spent since the 1st", icon: Clock },
     ]
   }, [balance, statistics, transactions])
 
@@ -176,10 +180,10 @@ export default function BillingPage() {
   if (error) {
     return (
       <AdvertiserStatePanel
-        title="Billing flow interrupted"
+        title="We could not load your billing"
         description={error}
         action={
-          <Button onClick={fetchWalletData} className="h-10 rounded-full px-5 text-sm font-semibold">
+          <Button onClick={fetchWalletData} className="h-10 rounded-md px-5 text-sm font-semibold">
             Retry
           </Button>
         }
@@ -190,15 +194,15 @@ export default function BillingPage() {
   return (
     <div className="space-y-8">
       <AdvertiserPageHeader
-        eyebrow="Advertiser · Billing"
+        eyebrow="Advertiser"
         title="Billing"
-        description="Manage wallet liquidity, gateway orders, and ledger movement for campaign delivery."
+        description="Add money to your wallet and see where it went."
         actions={
           <Button
             variant="outline"
             size="sm"
             onClick={fetchWalletData}
-            className="h-9 rounded-full border-border px-4 text-sm font-medium"
+            className="h-9 rounded-md border-border px-4 text-sm font-medium"
           >
             <RefreshCw className={cn("size-4", isLoading && "animate-spin")} />
             Refresh
@@ -217,16 +221,12 @@ export default function BillingPage() {
         <section className="rounded-2xl border border-border bg-surface p-6 md:p-8 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <span className="eyebrow">Wallet funding</span>
-              <h2 className="mt-2 font-display text-xl font-medium text-primary-text">Add campaign capital</h2>
+              <span className="eyebrow">Top up</span>
+              <h2 className="mt-2 font-display text-xl font-semibold text-primary-text">Add money</h2>
               <p className="mt-2 max-w-xl text-sm leading-6 text-secondary-text">
-                Funds are added through Razorpay and become available for delivery after payment verification.
+                You pay through Razorpay. The money shows in your wallet once the payment is confirmed.
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[11px] font-medium text-brand">
-              <ShieldCheck className="size-3.5" />
-              Gateway ready
-            </span>
           </div>
 
           <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -251,7 +251,7 @@ export default function BillingPage() {
                     type="button"
                     variant={addAmount === String(amount) ? "default" : "outline"}
                     className={cn(
-                      "h-10 rounded-full px-4 text-sm font-medium",
+                      "h-10 rounded-md px-4 text-sm font-medium",
                       addAmount !== String(amount) && "border-border"
                     )}
                     onClick={() => setAddAmount(String(amount))}
@@ -275,24 +275,24 @@ export default function BillingPage() {
               <Button
                 onClick={handleAddFunds}
                 disabled={isAddingFunds || !addAmount}
-                className="mt-5 h-12 w-full rounded-full text-sm font-semibold"
+                className="mt-5 h-12 w-full rounded-md text-sm font-semibold"
               >
                 {isAddingFunds ? <Spinner size="sm" /> : null}
-                {isAddingFunds ? "Opening gateway" : "Add funds"}
+                {isAddingFunds ? "Opening Razorpay" : "Add funds"}
               </Button>
             </div>
           </div>
         </section>
 
-        {/* Liquidity */}
+        {/* Balance */}
         <section className="rounded-2xl border border-border bg-surface p-6">
-          <span className="eyebrow">Liquidity</span>
+          <span className="eyebrow">Wallet</span>
           <p className="mt-3 font-display text-4xl font-semibold tracking-tight text-primary-text">
             {formatCurrency(balance)}
           </p>
           <p className="mt-1 text-sm text-secondary-text">Available wallet balance</p>
           <p className="mt-5 text-sm leading-6 text-secondary-text">
-            Campaign creation still follows operations approval and per-campaign budget checks.
+            New campaigns still need approval and enough balance to cover their budget.
           </p>
         </section>
       </div>
@@ -308,7 +308,7 @@ export default function BillingPage() {
 function LedgerCard({ transactions }: { transactions: WalletTransaction[] }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-      <SectionHeader title="Transaction ledger" description="Credits and campaign debits over time" />
+      <SectionHeader title="Transactions" description="Money in and money out" />
       {transactions.length ? (
         <ul>
           {transactions.slice(0, 10).map((transaction, idx, arr) => (
@@ -324,7 +324,7 @@ function LedgerCard({ transactions }: { transactions: WalletTransaction[] }) {
                   className={cn(
                     "grid size-9 shrink-0 place-items-center rounded-lg border",
                     transaction.type === "CREDIT"
-                      ? "border-brand/30 bg-brand/10 text-brand"
+                      ? "border-success/30 bg-success/10 text-success"
                       : "border-warning/30 bg-warning/10 text-warning"
                   )}
                 >
@@ -346,7 +346,7 @@ function LedgerCard({ transactions }: { transactions: WalletTransaction[] }) {
         </ul>
       ) : (
         <AdvertiserStatePanel
-          title="No ledger movement yet"
+          title="No transactions yet"
           description="Credits and delivery debits will appear here after wallet activity begins."
           embedded
         />
@@ -358,7 +358,7 @@ function LedgerCard({ transactions }: { transactions: WalletTransaction[] }) {
 function PaymentOrdersCard({ paymentOrders }: { paymentOrders: PaymentOrder[] }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-      <SectionHeader title="Payment records" description="Recent gateway orders and verification state" />
+      <SectionHeader title="Payment records" description="Your recent payments" />
       {paymentOrders.length ? (
         <ul>
           {paymentOrders.slice(0, 10).map((order, idx, arr) => (
@@ -390,7 +390,7 @@ function PaymentOrdersCard({ paymentOrders }: { paymentOrders: PaymentOrder[] })
       ) : (
         <AdvertiserStatePanel
           title="No payment records"
-          description="Gateway orders will appear here after your first wallet top-up."
+          description="Payments appear here after your first top-up."
           embedded
         />
       )}
@@ -401,7 +401,7 @@ function PaymentOrdersCard({ paymentOrders }: { paymentOrders: PaymentOrder[] })
 function SectionHeader({ title, description }: { title: string; description: string }) {
   return (
     <header className="border-b border-border px-6 py-5">
-      <h2 className="font-display text-lg font-medium text-primary-text">{title}</h2>
+      <h2 className="font-display text-lg font-semibold text-primary-text">{title}</h2>
       <p className="mt-0.5 text-xs text-muted-text">{description}</p>
     </header>
   )
@@ -409,8 +409,8 @@ function SectionHeader({ title, description }: { title: string; description: str
 
 function OrderStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    PAID: "border-brand/30 bg-brand/10 text-brand",
-    SUCCESS: "border-brand/30 bg-brand/10 text-brand",
+    PAID: "border-success/30 bg-success/10 text-success",
+    SUCCESS: "border-success/30 bg-success/10 text-success",
     FAILED: "border-danger/30 bg-danger/10 text-danger",
     CANCELLED: "border-danger/30 bg-danger/10 text-danger",
     CREATED: "border-warning/30 bg-warning/10 text-warning",
@@ -418,7 +418,7 @@ function OrderStatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+        "mt-1 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
         styles[status] || "border-border bg-surface-secondary text-muted-text"
       )}
     >

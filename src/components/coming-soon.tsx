@@ -1,49 +1,31 @@
+import Image from "next/image";
 import Link from "next/link";
-import { IconArrowLeft } from "@tabler/icons-react";
 
 import { Footer } from "@/components/footer";
-import { Button } from "@/components/ui/button";
+import { SellLink, BuyLink } from "@/components/home/cta-links";
 
-export function ComingSoon({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-}) {
+export function ComingSoon({ title, description }: { title: string; description: string }) {
   return (
-    <main className="bg-background text-primary-text">
-      <section className="relative flex min-h-[80vh] items-center overflow-hidden pt-28">
-        <div className="hero-spotlight pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div
-          className="flow-grid-soft pointer-events-none absolute inset-0 opacity-60"
-          aria-hidden="true"
-        />
-        <div className="page-container relative">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-[11px] uppercase tracking-[0.24em] text-muted-text">
-              {eyebrow}
-            </span>
-            <h1 className="mt-5 font-display text-4xl font-medium leading-[1.04] tracking-tight text-primary-text text-balance sm:text-6xl">
-              {title}
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-secondary-text sm:text-lg">
-              {description}
-            </p>
-            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button asChild className="h-12 rounded-full px-6 text-base font-semibold">
-                <Link href="/auth/signup">Get started</Link>
-              </Button>
-              <Button asChild variant="ghost" className="h-12 rounded-full px-5 text-base">
-                <Link href="/">
-                  <IconArrowLeft className="size-5" stroke={1.75} />
-                  Back home
-                </Link>
-              </Button>
-            </div>
-          </div>
+    <main className="bg-background pt-[72px] text-primary-text">
+      <section className="page-container pt-4">
+        <div className="relative aspect-[728/90] overflow-hidden rounded-md">
+          <Image
+            src="/images/hero/leaderboard-2.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+        </div>
+        <h1 className="section-title mt-14 max-w-[16ch] lg:mt-20">{title}</h1>
+        <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-secondary-text">{description}</p>
+        <div className="mt-8 mb-16 flex flex-wrap items-center gap-3 lg:mb-28">
+          <SellLink />
+          <BuyLink />
+          <Link href="/" className="inline-flex h-12 items-center px-3 font-medium underline underline-offset-4">
+            Back to home
+          </Link>
         </div>
       </section>
       <Footer />

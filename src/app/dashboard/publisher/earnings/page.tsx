@@ -36,13 +36,13 @@ interface PayoutHistory {
 }
 
 const chartConfig = {
-  earnings: { label: "Earnings", color: "var(--brand)" },
+  earnings: { label: "Earnings", color: "var(--chart-1)" },
 }
 
 const axisTick = { fill: "var(--muted-text)", fontSize: 11 }
 
 const statusStyles: Record<string, string> = {
-  completed: "border-brand/30 bg-brand/10 text-brand",
+  completed: "border-success/30 bg-success/10 text-success",
   processing: "border-border bg-surface-secondary text-secondary-text",
   pending: "border-warning/30 bg-warning/10 text-warning",
   failed: "border-danger/30 bg-danger/10 text-danger",
@@ -158,11 +158,11 @@ export default function EarningsPage() {
   }
 
   const stats = [
-    { label: "Available", value: formatCurrency(currentBalance), sub: "Liquid balance", icon: IndianRupee },
+    { label: "Available", value: formatCurrency(currentBalance), sub: "Ready to pay out", icon: IndianRupee },
     { label: "Earned in range", value: formatCurrency(totalEarnings), sub: "Selected period", icon: TrendingUp },
     {
       label: "Next payout",
-      value: nextPayoutDate ? format(nextPayoutDate, "MMM dd") : "—",
+      value: nextPayoutDate ? format(nextPayoutDate, "MMM dd") : "-",
       sub: "Scheduled",
       icon: CalendarIcon,
     },
@@ -174,8 +174,8 @@ export default function EarningsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Publisher · Earnings</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Publisher</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Earnings
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">Track revenue and manage payouts.</p>
@@ -184,9 +184,9 @@ export default function EarningsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 rounded-full border-border px-4 text-sm font-medium">
+              <Button variant="outline" className="h-10 rounded-md border-border px-4 text-sm font-medium">
                 <CalendarIcon className="size-4" />
-                {format(dateRange.from, "LLL dd")} – {format(dateRange.to, "LLL dd, y")}
+                {format(dateRange.from, "LLL dd")} to {format(dateRange.to, "LLL dd, y")}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto rounded-2xl p-0" align="end">
@@ -206,7 +206,7 @@ export default function EarningsPage() {
             variant="outline"
             onClick={exportCsv}
             disabled={!earningsData.length}
-            className="h-10 rounded-full border-border px-4 text-sm font-medium"
+            className="h-10 rounded-md border-border px-4 text-sm font-medium"
           >
             <Download className="size-4" />
             Export
@@ -238,7 +238,7 @@ export default function EarningsPage() {
           {/* Earnings trend */}
           <section className="rounded-2xl border border-border bg-surface">
             <header className="border-b border-border px-6 py-5">
-              <h2 className="font-display text-lg font-medium text-primary-text">Earnings trend</h2>
+              <h2 className="font-display text-lg font-semibold text-primary-text">Earnings trend</h2>
               <p className="mt-0.5 text-xs text-muted-text">Daily earnings over the selected range</p>
             </header>
             <div className="p-4 md:p-6">
@@ -256,15 +256,15 @@ export default function EarningsPage() {
                     <AreaChart data={earningsData} margin={{ left: -8, right: 8, top: 8 }}>
                       <defs>
                         <linearGradient id="colorEarn" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.25} />
-                          <stop offset="95%" stopColor="var(--brand)" stopOpacity={0} />
+                          <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.25} />
+                          <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                       <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} dy={8} />
                       <YAxis axisLine={false} tickLine={false} tick={axisTick} width={56} />
                       <ChartTooltip content={<ChartTooltipContent className="rounded-xl border-border bg-surface" />} />
-                      <Area type="monotone" dataKey="earnings" stroke="var(--brand)" strokeWidth={2.5} fill="url(#colorEarn)" fillOpacity={1} />
+                      <Area isAnimationActive={false} type="linear" dataKey="earnings" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#colorEarn)" fillOpacity={1} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </ChartContainer>
@@ -275,8 +275,8 @@ export default function EarningsPage() {
           {/* Payout history */}
           <section className="overflow-hidden rounded-2xl border border-border bg-surface">
             <header className="border-b border-border px-6 py-5">
-              <h2 className="font-display text-lg font-medium text-primary-text">Payout history</h2>
-              <p className="mt-0.5 text-xs text-muted-text">Your past and pending settlements</p>
+              <h2 className="font-display text-lg font-semibold text-primary-text">Payout history</h2>
+              <p className="mt-0.5 text-xs text-muted-text">Past and pending payouts</p>
             </header>
             {payoutHistory.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -290,11 +290,11 @@ export default function EarningsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="h-11 px-6 text-xs font-medium uppercase tracking-wider text-muted-text">Amount</TableHead>
-                      <TableHead className="h-11 text-xs font-medium uppercase tracking-wider text-muted-text">Status</TableHead>
-                      <TableHead className="h-11 text-xs font-medium uppercase tracking-wider text-muted-text">Method</TableHead>
-                      <TableHead className="h-11 text-xs font-medium uppercase tracking-wider text-muted-text">Requested</TableHead>
-                      <TableHead className="h-11 px-6 text-xs font-medium uppercase tracking-wider text-muted-text">Processed</TableHead>
+                      <TableHead className="h-11 px-6 text-xs font-medium text-muted-text">Amount</TableHead>
+                      <TableHead className="h-11 text-xs font-medium text-muted-text">Status</TableHead>
+                      <TableHead className="h-11 text-xs font-medium text-muted-text">Method</TableHead>
+                      <TableHead className="h-11 text-xs font-medium text-muted-text">Requested</TableHead>
+                      <TableHead className="h-11 px-6 text-xs font-medium text-muted-text">Processed</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -302,7 +302,7 @@ export default function EarningsPage() {
                       <TableRow key={payout.id} className="border-border transition-colors hover:bg-surface-secondary/40">
                         <TableCell className="px-6 py-4 text-sm font-semibold text-primary-text">{formatCurrency(payout.amount)}</TableCell>
                         <TableCell className="py-4">
-                          <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize", statusStyles[payout.status])}>
+                          <span className={cn("inline-flex items-center rounded-md border px-2.5 py-0.5 text-[11px] font-medium capitalize", statusStyles[payout.status])}>
                             {payout.status}
                           </span>
                         </TableCell>
@@ -342,7 +342,7 @@ export default function EarningsPage() {
             <Button
               onClick={requestPayout}
               disabled={!canRequestPayout || isRequesting}
-              className="mt-5 h-12 w-full rounded-full text-sm font-semibold"
+              className="mt-5 h-12 w-full rounded-md text-sm font-semibold"
             >
               {isRequesting ? <Spinner size="sm" /> : null}
               Request payout
@@ -355,7 +355,7 @@ export default function EarningsPage() {
             <div className="mt-4 flex items-center justify-between border-b border-border pb-3.5">
               <span className="text-sm text-secondary-text">Next run</span>
               <span className="text-sm font-medium text-primary-text">
-                {nextPayoutDate ? format(nextPayoutDate, "MMM dd, yyyy") : "—"}
+                {nextPayoutDate ? format(nextPayoutDate, "MMM dd, yyyy") : "-"}
               </span>
             </div>
             <p className="mt-4 text-sm leading-6 text-secondary-text">

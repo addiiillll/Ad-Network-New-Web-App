@@ -1,22 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Fraunces, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Mona_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers/providers";
 
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  variable: "--font-display",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
-});
-
+// Code snippets and API keys only.
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
@@ -24,10 +11,18 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
+// The one typeface. The width axis lets headlines run slightly expanded.
+const monaSans = Mona_Sans({
+  variable: "--font-sans",
+  subsets: ["latin"],
+  display: "swap",
+  axes: ["wdth"],
+});
+
 export const metadata: Metadata = {
-  title: "AdNet — Advertising Exchange Platform",
+  title: "AdNet: ad space, sold in the open",
   description:
-    "Route publisher traffic to advertiser demand with transparent revenue, performance, and operational control.",
+    "An ad exchange where publishers list their space, advertisers bid for it, and both sides see the numbers.",
 };
 
 export default function RootLayout({
@@ -38,7 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${fraunces.variable} ${jetbrainsMono.variable} font-sans antialiased`}
+        className={`${monaSans.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

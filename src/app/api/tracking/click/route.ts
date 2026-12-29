@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { fraudPrevention } from "@/lib/fraud-prevention"
 import { clickTrackingLimiter, getClientIP } from "@/lib/rate-limiter"
+import { readVisitorGeo, type VisitorGeo } from "@/lib/visitor-location"
 import {
   verifyTrackingId,
   isFallbackTrackingId,
@@ -166,6 +167,7 @@ interface ClickData extends TrackingData {
   ipAddress: string
   userAgent: string
   referrer: string
+  geo: VisitorGeo
   clickedAt: Date
 }
 
@@ -181,6 +183,7 @@ function toClickData(trackingId: string, trackingData: TrackingData, request: Ne
     ipAddress: getClientIP(request),
     userAgent: sanitizeUserAgent(request.headers.get("user-agent") || ""),
     referrer: sanitizeReferrer(request.headers.get("referer") || ""),
+    geo: readVisitorGeo(request.headers),
     clickedAt: new Date(),
   }
 }
@@ -332,6 +335,9 @@ async function recordClick(data: ClickData): Promise<ClickResult> {
           bidAmount: campaign.bidAmount,
           publisherRevenue,
           platformRevenue,
+          country: data.geo.country,
+          region: data.geo.region,
+          city: data.geo.city,
           deviceType: getDeviceType(data.userAgent),
         }
       }),

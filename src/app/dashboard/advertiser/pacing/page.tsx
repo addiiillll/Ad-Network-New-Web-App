@@ -3,7 +3,7 @@ import PacingDashboard from "@/components/advertiser/PacingDashboard"
 
 export const metadata: Metadata = {
   title: "Pacing Dashboard - Advertiser",
-  description: "Monitor and optimize your campaign performance with intelligent pacing",
+  description: "How fast each campaign is spending its budget",
 }
 
 export default function AdvertiserPacingPage() {

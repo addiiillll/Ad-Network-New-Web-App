@@ -53,15 +53,15 @@ export default function AdvertiserDetailPage() {
   };
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num);
+    return new Intl.NumberFormat("en-IN").format(num);
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return <Badge className="bg-green-100 text-green-800">Active</Badge>;
+        return <Badge className="bg-success/12 text-success">Active</Badge>;
       case "PAUSED":
-        return <Badge className="bg-yellow-100 text-yellow-800">Paused</Badge>;
+        return <Badge className="bg-warning/12 text-warning">Paused</Badge>;
       case "DRAFT":
         return <Badge variant="secondary">Draft</Badge>;
       case "PENDING_APPROVAL":
@@ -73,7 +73,7 @@ export default function AdvertiserDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Loading advertiser details...</p>
       </div>
     );
@@ -81,28 +81,28 @@ export default function AdvertiserDetailPage() {
 
   if (!data) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Advertiser not found</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div className="flex items-center gap-4">
         <div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-tight text-foreground mb-4">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             {data.advertiser.companyName}
           </h1>
-          <p className="text-xl text-muted-foreground leading-relaxed">
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
             Advertiser details and campaign performance
           </p>
         </div>
       </div>
 
       {/* Advertiser Info */}
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card className="border-border/50">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5" />
@@ -113,7 +113,7 @@ export default function AdvertiserDetailPage() {
             <div className="flex items-center gap-2">
               <span className="font-medium">Status:</span>
               {data.advertiser.adminVerified ? (
-                <Badge className="bg-green-100 text-green-800">
+                <Badge className="bg-success/12 text-success">
                   <CheckCircle className="h-3 w-3 mr-1" />
                   Verified
                 </Badge>
@@ -142,7 +142,7 @@ export default function AdvertiserDetailPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle>Performance Metrics</CardTitle>
           </CardHeader>
@@ -150,19 +150,19 @@ export default function AdvertiserDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm font-medium text-foreground">Total Spent</p>
-                <p className="text-2xl font-light">{formatCurrency(data.metrics.totalSpent)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatCurrency(data.metrics.totalSpent)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Total Impressions</p>
-                <p className="text-2xl font-light">{formatNumber(data.metrics.totalImpressions)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatNumber(data.metrics.totalImpressions)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">Total Clicks</p>
-                <p className="text-2xl font-light">{formatNumber(data.metrics.totalClicks)}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{formatNumber(data.metrics.totalClicks)}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">CTR</p>
-                <p className="text-2xl font-light">{data.metrics.ctr}%</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{data.metrics.ctr}%</p>
               </div>
             </div>
           </CardContent>
@@ -170,7 +170,7 @@ export default function AdvertiserDetailPage() {
       </div>
 
       {/* Campaigns */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
@@ -215,7 +215,7 @@ export default function AdvertiserDetailPage() {
       </Card>
 
       {/* Click Tracking & Fraud Detection */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle>Click Tracking & Fraud Detection</CardTitle>
         </CardHeader>
@@ -224,15 +224,15 @@ export default function AdvertiserDetailPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
                 <p className="text-sm font-medium">Total Clicks Tracked</p>
-                <p className="text-2xl font-light">{data.metrics.totalClickTracking || 0}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight">{data.metrics.totalClickTracking || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium">Fraudulent Clicks</p>
-                <p className="text-2xl font-light text-red-600">{data.metrics.fraudulentClicks || 0}</p>
+                <p className="font-display text-2xl font-semibold tracking-tight text-danger">{data.metrics.fraudulentClicks || 0}</p>
               </div>
               <div>
                 <p className="text-sm font-medium">Fraud Rate</p>
-                <p className="text-2xl font-light">
+                <p className="font-display text-2xl font-semibold tracking-tight">
                   {data.metrics.totalClickTracking > 0 
                     ? ((data.metrics.fraudulentClicks / data.metrics.totalClickTracking) * 100).toFixed(2)
                     : 0
@@ -241,7 +241,7 @@ export default function AdvertiserDetailPage() {
               </div>
               <div>
                 <p className="text-sm font-medium">Platform Revenue</p>
-                <p className="text-2xl font-light">
+                <p className="font-display text-2xl font-semibold tracking-tight">
                   {formatCurrency(
                     data.clickTracking?.reduce((sum: number, click: any) => sum + click.platformRevenue, 0) || 0
                   )}
@@ -254,7 +254,7 @@ export default function AdvertiserDetailPage() {
 
       {/* Advertiser Pacing */}
       {data.advertiserPacing && (
-        <Card className="border-border/50">
+        <Card className="border-border">
           <CardHeader>
             <CardTitle>Pacing Configuration</CardTitle>
           </CardHeader>
@@ -292,7 +292,7 @@ export default function AdvertiserDetailPage() {
       )}
 
       {/* Payment Orders */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IndianRupee className="h-5 w-5" />
@@ -322,7 +322,7 @@ export default function AdvertiserDetailPage() {
       </Card>
 
       {/* Wallet Transactions */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <IndianRupee className="h-5 w-5" />
@@ -341,7 +341,7 @@ export default function AdvertiserDetailPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className={`font-medium ${transaction.type === "CREDIT" ? "text-green-600" : "text-red-600"}`}>
+                  <p className={`font-medium ${transaction.type === "CREDIT" ? "text-success" : "text-danger"}`}>
                     {transaction.type === "CREDIT" ? "+" : "-"}{formatCurrency(transaction.amount)}
                   </p>
                   <p className="text-xs text-muted-foreground">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "next-auth/next"
 import { authOptions } from "@/lib/auth"
+import { findGeoTargetProblem, getTargetNames } from "@/lib/campaign-targeting"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
 import { PricingModel } from "@prisma/client"
@@ -148,14 +149,7 @@ export async function GET(
     const targetCategoryNameMap = new Map(targetCategoryRecords.map((category) => [category.id, category.name]))
     const targetCategoryNames = campaign.targetCategories.map((id) => targetCategoryNameMap.get(id) || id)
 
-    const targetRegionNames = await resolveTargetRegionNames({
-      geoTargetingType: campaign.geoTargetingType,
-      targetCountries: campaign.targetCountries,
-      targetStates: campaign.targetStates,
-      targetCities: campaign.targetCities,
-      targetPincodes: campaign.targetPincodes,
-      fallbackRegions: campaign.targetRegions,
-    })
+    const targetRegionNames = await getTargetNames(campaign)
 
     const campaignWithMetrics = {
       ...campaign,
@@ -195,55 +189,6 @@ export async function GET(
       { status: 500 }
     )
   }
-}
-
-async function resolveTargetRegionNames({
-  geoTargetingType,
-  targetCountries,
-  targetStates,
-  targetCities,
-  targetPincodes,
-  fallbackRegions,
-}: {
-  geoTargetingType: string
-  targetCountries: string[]
-  targetStates: string[]
-  targetCities: string[]
-  targetPincodes: string[]
-  fallbackRegions: string[]
-}) {
-  if (geoTargetingType === "GLOBAL") return ["Global"]
-
-  if (geoTargetingType === "COUNTRY" && targetCountries.length) {
-    const countries = await prisma.country.findMany({
-      where: { id: { in: targetCountries } },
-      select: { id: true, name: true },
-    })
-    const names = new Map(countries.map((country) => [country.id, country.name]))
-    return targetCountries.map((id) => names.get(id) || id)
-  }
-
-  if (geoTargetingType === "STATE" && targetStates.length) {
-    const states = await prisma.state.findMany({
-      where: { id: { in: targetStates } },
-      select: { id: true, name: true },
-    })
-    const names = new Map(states.map((state) => [state.id, state.name]))
-    return targetStates.map((id) => names.get(id) || id)
-  }
-
-  if (geoTargetingType === "CITY" && targetCities.length) {
-    const cities = await prisma.city.findMany({
-      where: { id: { in: targetCities } },
-      select: { id: true, name: true },
-    })
-    const names = new Map(cities.map((city) => [city.id, city.name]))
-    return targetCities.map((id) => names.get(id) || id)
-  }
-
-  if (geoTargetingType === "PINCODE" && targetPincodes.length) return targetPincodes
-
-  return fallbackRegions.length ? fallbackRegions : ["Global"]
 }
 
 // PUT /api/advertiser/campaigns/[id] - Update campaign
@@ -307,22 +252,17 @@ export async function PUT(
       )
     }
 
-    const geoTargetingType = validatedData.geoTargetingType || campaign.geoTargetingType || "GLOBAL"
-
-    if (geoTargetingType === "COUNTRY" && !validatedData.targetCountries?.length) {
-      return NextResponse.json({ message: "Select at least one country" }, { status: 400 })
+    // Places left out of the request stay as they are
+    const geoTargets = {
+      geoTargetingType: validatedData.geoTargetingType || campaign.geoTargetingType || "GLOBAL",
+      targetCountries: validatedData.targetCountries ?? campaign.targetCountries,
+      targetStates: validatedData.targetStates ?? campaign.targetStates,
+      targetCities: validatedData.targetCities ?? campaign.targetCities,
+      targetPincodes: validatedData.targetPincodes ?? campaign.targetPincodes,
     }
-
-    if (geoTargetingType === "STATE" && !validatedData.targetStates?.length) {
-      return NextResponse.json({ message: "Select at least one state" }, { status: 400 })
-    }
-
-    if (geoTargetingType === "CITY" && !validatedData.targetCities?.length) {
-      return NextResponse.json({ message: "Select at least one city" }, { status: 400 })
-    }
-
-    if (geoTargetingType === "PINCODE" && !validatedData.targetPincodes?.length) {
-      return NextResponse.json({ message: "Select at least one pincode" }, { status: 400 })
+    const geoProblem = await findGeoTargetProblem(geoTargets)
+    if (geoProblem) {
+      return NextResponse.json({ message: geoProblem }, { status: 400 })
     }
 
     if (validatedData.targetCategories?.length) {
@@ -341,15 +281,6 @@ export async function PUT(
       }
     }
 
-    const targetRegions = await resolveTargetRegionNames({
-      geoTargetingType,
-      targetCountries: validatedData.targetCountries ?? campaign.targetCountries,
-      targetStates: validatedData.targetStates ?? campaign.targetStates,
-      targetCities: validatedData.targetCities ?? campaign.targetCities,
-      targetPincodes: validatedData.targetPincodes ?? campaign.targetPincodes,
-      fallbackRegions: validatedData.targetRegions ?? campaign.targetRegions,
-    })
-
     // Update campaign
     const updatedCampaign = await prisma.campaign.update({
       where: { id },
@@ -360,17 +291,13 @@ export async function PUT(
         ...(validatedData.dailyBudget && { dailyBudget: validatedData.dailyBudget }),
         ...(validatedData.pricingModel && { pricingModel: validatedData.pricingModel as PricingModel }),
         ...(validatedData.bidAmount && { bidAmount: validatedData.bidAmount }),
-        ...(validatedData.targetRegions && { targetRegions }),
+        ...geoTargets,
+        targetRegions: await getTargetNames(geoTargets),
         ...(validatedData.targetCategories && { targetCategories: validatedData.targetCategories }),
         ...(validatedData.startDate && { startDate: new Date(validatedData.startDate) }),
         ...(validatedData.endDate !== undefined && { endDate: validatedData.endDate ? new Date(validatedData.endDate) : null }),
         ...(validatedData.frequencyCap && { frequencyCap: validatedData.frequencyCap }),
         ...(validatedData.frequencyPeriod && { frequencyPeriod: validatedData.frequencyPeriod }),
-        ...(validatedData.geoTargetingType && { geoTargetingType }),
-        ...(validatedData.targetCountries && { targetCountries: validatedData.targetCountries }),
-        ...(validatedData.targetStates && { targetStates: validatedData.targetStates }),
-        ...(validatedData.targetCities && { targetCities: validatedData.targetCities }),
-        ...(validatedData.targetPincodes && { targetPincodes: validatedData.targetPincodes }),
         updatedAt: new Date(),
       },
     })

@@ -27,7 +27,7 @@ export function AdvertiserPageHeader({
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <span className="eyebrow">{eyebrow}</span>
-        <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+        <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
           {title}
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-secondary-text">{description}</p>
@@ -90,7 +90,7 @@ export function AdvertiserStatePanel({
       )}
     >
       {Icon ? <Icon className="size-6 text-muted-text" /> : null}
-      <h2 className={cn("font-display text-xl font-medium text-primary-text", Icon && "mt-4")}>{title}</h2>
+      <h2 className={cn("font-display text-xl font-semibold text-primary-text", Icon && "mt-4")}>{title}</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-secondary-text">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
@@ -107,7 +107,7 @@ export function AdvertiserFilterCard({ children }: { children: React.ReactNode }
 
 export function RetryButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button onClick={onClick} className="h-10 rounded-full px-5 text-sm font-semibold">
+    <Button onClick={onClick} className="h-10 rounded-md px-5 text-sm font-semibold">
       Retry
     </Button>
   )

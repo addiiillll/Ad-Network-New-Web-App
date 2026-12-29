@@ -152,15 +152,15 @@ export default function PacingDashboard() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Advertiser · Pacing</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Advertiser</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Pacing
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
-            Monitor and optimize campaign performance with intelligent pacing.
+            How fast each campaign is spending its budget.
           </p>
         </div>
-        <Button onClick={triggerOptimization} variant="outline" className="h-10 rounded-full border-border px-5 text-sm font-medium">
+        <Button onClick={triggerOptimization} variant="outline" className="h-10 rounded-md border-border px-5 text-sm font-medium">
           <TrendingUp className="size-4" />
           Optimize now
         </Button>
@@ -175,7 +175,7 @@ export default function PacingDashboard() {
               <BarChart3 className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">
                 {insights.overallPerformance.impressions.toLocaleString()}
               </div>
             </CardContent>
@@ -187,7 +187,7 @@ export default function PacingDashboard() {
               <Target className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">
                 {insights.overallPerformance.averageCTR.toFixed(2)}%
               </div>
             </CardContent>
@@ -199,7 +199,7 @@ export default function PacingDashboard() {
               <IndianRupee className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">
                 ₹{insights.overallPerformance.cost.toFixed(2)}
               </div>
             </CardContent>
@@ -211,7 +211,7 @@ export default function PacingDashboard() {
               <TrendingDown className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-display font-medium text-primary-text mb-2">
+              <div className="text-3xl font-display font-semibold text-primary-text mb-2">
                 ₹{insights.overallPerformance.averageCPA.toFixed(2)}
               </div>
             </CardContent>
@@ -231,7 +231,7 @@ export default function PacingDashboard() {
               <CardHeader className="pb-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-2xl font-display font-medium text-primary-text">{campaign.campaignName}</CardTitle>
+                    <CardTitle className="text-2xl font-display font-semibold text-primary-text">{campaign.campaignName}</CardTitle>
                     <CardDescription className="text-lg text-muted-text leading-relaxed">
                       Campaign ID: {campaign.campaignId}
                     </CardDescription>
@@ -296,7 +296,7 @@ export default function PacingDashboard() {
         <TabsContent value="settings" className="space-y-8">
           <Card className="rounded-2xl border-border bg-surface shadow-none">
             <CardHeader className="pb-8">
-              <CardTitle className="flex items-center text-2xl font-display font-medium text-primary-text">
+              <CardTitle className="flex items-center text-2xl font-display font-semibold text-primary-text">
                 <Settings className="h-7 w-7 mr-3" />
                 Pacing Configuration
               </CardTitle>
@@ -430,10 +430,10 @@ export default function PacingDashboard() {
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={fetchPacingInsights} className="h-10 rounded-full border-border px-5 text-sm font-medium">
+                <Button variant="outline" onClick={fetchPacingInsights} className="h-10 rounded-md border-border px-5 text-sm font-medium">
                   Reset
                 </Button>
-                <Button onClick={updatePacingSettings} disabled={updating} className="h-10 rounded-full px-6 text-sm font-semibold">
+                <Button onClick={updatePacingSettings} disabled={updating} className="h-10 rounded-md px-6 text-sm font-semibold">
                   {updating ? <Spinner size="sm" /> : null}
                   {updating ? "Saving" : "Save settings"}
                 </Button>

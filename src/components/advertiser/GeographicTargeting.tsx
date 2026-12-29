@@ -28,8 +28,8 @@ interface GeographicTargetingProps {
 
 interface LocationData {
   countries: Array<{ id: string; name: string; code: string }>
-  states: Array<{ id: string; name: string; countryId: string; country: { name: string } }>
-  cities: Array<{ id: string; name: string; stateId: string; pincode?: string; state: { name: string; country: { name: string } } }>
+  states: Array<{ id: string; name: string; country: { id: string } }>
+  cities: Array<{ id: string; name: string; label: string; state: { id: string } }>
 }
 
 type CountryOption = LocationData['countries'][number]
@@ -42,6 +42,13 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
   const [selectedCountry, setSelectedCountry] = useState('')
   const [selectedState, setSelectedState] = useState('')
   const [pincodeInput, setPincodeInput] = useState('')
+  const [pincodeError, setPincodeError] = useState('')
+  const [checkingPincode, setCheckingPincode] = useState(false)
+
+  // Every place loaded so far is kept, so chosen ones keep their names when
+  // another country or state is opened. The lists show only the open one.
+  const states = data.states.filter(state => state.country.id === selectedCountry).sort(byName)
+  const cities = data.cities.filter(city => city.state.id === selectedState).sort(byName)
 
   useEffect(() => {
     fetchCountries()
@@ -69,7 +76,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
       const response = await fetch('/api/locations/countries?limit=250')
       if (response.ok) {
         const result = await response.json()
-        setData(prev => ({ ...prev, countries: result.countries || [] }))
+        setData(prev => ({ ...prev, countries: mergeById(prev.countries, result.countries || []).sort(byName) }))
       }
     } catch (error) {
       console.error('Failed to fetch countries:', error)
@@ -106,7 +113,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
       const response = await fetch(`/api/locations/states?countryId=${countryId}&limit=100`)
       if (response.ok) {
         const result = await response.json()
-        setData(prev => ({ ...prev, states: result.states || [] }))
+        setData(prev => ({ ...prev, states: mergeById(prev.states, result.states || []) }))
       }
     } catch (error) {
       console.error('Failed to fetch states:', error)
@@ -118,10 +125,10 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
   const fetchCities = async (stateId: string) => {
     setLoading(prev => ({ ...prev, cities: true }))
     try {
-      const response = await fetch(`/api/locations/cities?stateId=${stateId}&limit=500`)
+      const response = await fetch(`/api/locations/cities?stateId=${stateId}&limit=100`)
       if (response.ok) {
         const result = await response.json()
-        setData(prev => ({ ...prev, cities: result.cities || [] }))
+        setData(prev => ({ ...prev, cities: mergeById(prev.cities, result.cities || []) }))
       }
     } catch (error) {
       console.error('Failed to fetch cities:', error)
@@ -190,13 +197,35 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
     })
   }
 
-  const addPincode = () => {
-    if (pincodeInput.trim() && !value.targetPincodes.includes(pincodeInput.trim())) {
-      onChange({
-        ...value,
-        targetPincodes: [...value.targetPincodes, pincodeInput.trim()]
-      })
+  const openCountry = (countryId: string) => {
+    setSelectedCountry(countryId)
+    setSelectedState('')
+  }
+
+  const addPincode = async () => {
+    const pincode = pincodeInput.trim()
+    if (!pincode || checkingPincode) return
+    if (value.targetPincodes.includes(pincode)) {
       setPincodeInput('')
+      return
+    }
+
+    setCheckingPincode(true)
+    setPincodeError('')
+    try {
+      const response = await fetch(`/api/locations/pincodes?pincode=${encodeURIComponent(pincode)}&limit=1`)
+      if (!response.ok) throw new Error()
+      const result = await response.json()
+      if (!result.postalCodes?.length) {
+        setPincodeError(`${pincode} is not an Indian pincode we know. Check the number and try again.`)
+        return
+      }
+      onChange({ ...value, targetPincodes: [...value.targetPincodes, pincode] })
+      setPincodeInput('')
+    } catch {
+      setPincodeError('We could not check that pincode. Please try again.')
+    } finally {
+      setCheckingPincode(false)
     }
   }
 
@@ -222,45 +251,45 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
   return (
     <div className="space-y-6">
         <div className="space-y-4">
-          <span className="eyebrow">Geographic targeting</span>
+          <p className="text-sm font-medium text-primary-text">Where your ads can appear</p>
           <RadioGroup
             value={value.geoTargetingType}
             onValueChange={handleTargetingTypeChange}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            className="flex flex-wrap gap-2"
           >
-            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
+            <div className="flex items-center gap-2 min-h-11 rounded-lg border border-border bg-surface-secondary/40 px-3">
               <RadioGroupItem value="GLOBAL" id="global" />
               <div className="flex items-center gap-2">
                 <Globe className="h-4 w-4" />
-                <Label htmlFor="global">Global</Label>
+                <Label htmlFor="global">Worldwide</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
+            <div className="flex items-center gap-2 min-h-11 rounded-lg border border-border bg-surface-secondary/40 px-3">
               <RadioGroupItem value="COUNTRY" id="country" />
               <div className="flex items-center gap-2">
                 <MapIcon className="h-4 w-4" />
                 <Label htmlFor="country">Country</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
+            <div className="flex items-center gap-2 min-h-11 rounded-lg border border-border bg-surface-secondary/40 px-3">
               <RadioGroupItem value="STATE" id="state" />
               <div className="flex items-center gap-2">
                 <Building className="h-4 w-4" />
-                <Label htmlFor="state">State/Province</Label>
+                <Label htmlFor="state">State</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
+            <div className="flex items-center gap-2 min-h-11 rounded-lg border border-border bg-surface-secondary/40 px-3">
               <RadioGroupItem value="CITY" id="city" />
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4" />
                 <Label htmlFor="city">City</Label>
               </div>
             </div>
-            <div className="flex items-center space-x-2 rounded-xl border border-border bg-surface-secondary/40 p-4">
+            <div className="flex items-center gap-2 min-h-11 rounded-lg border border-border bg-surface-secondary/40 px-3">
               <RadioGroupItem value="PINCODE" id="pincode" />
               <div className="flex items-center gap-2">
                 <Navigation className="h-4 w-4" />
-                <Label htmlFor="pincode">Pincode/ZIP</Label>
+                <Label htmlFor="pincode">Pincode</Label>
               </div>
             </div>
           </RadioGroup>
@@ -269,7 +298,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
         {value.geoTargetingType === 'COUNTRY' && (
           <div className="space-y-4">
             <div className="flex gap-2">
-              <Select value={selectedCountry} onValueChange={setSelectedCountry}>
+              <Select value={selectedCountry} onValueChange={openCountry}>
                 <SelectTrigger className="flex-1">
                   <SelectValue placeholder="Select country to add" />
                 </SelectTrigger>
@@ -286,7 +315,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
               <Button
                 onClick={() => selectedCountry && addCountry(selectedCountry)}
                 disabled={!selectedCountry}
-                className="h-10 rounded-full px-5 text-sm font-semibold"
+                className="h-10 rounded-md px-5 text-sm font-semibold"
               >
                 Add
               </Button>
@@ -295,10 +324,14 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
               {value.targetCountries.map(countryId => (
                 <Badge key={countryId} variant="secondary" className="flex items-center gap-1">
                   {getCountryName(countryId)}
-                  <X 
-                    className="h-3 w-3 cursor-pointer" 
+                  <button
+                    type="button"
+                    aria-label={`Remove ${getCountryName(countryId)}`}
                     onClick={() => removeCountry(countryId)}
-                  />
+                    className="text-muted-text hover:text-danger"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
@@ -308,7 +341,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
         {value.geoTargetingType === 'STATE' && (
           <div className="space-y-4">
             <div className="flex gap-2">
-              <Select value={selectedCountry} onValueChange={setSelectedCountry}>
+              <Select value={selectedCountry} onValueChange={openCountry}>
                 <SelectTrigger className="flex-1">
                   <SelectValue placeholder="Select country first" />
                 </SelectTrigger>
@@ -329,7 +362,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
                   <SelectValue placeholder="Select state to add" />
                 </SelectTrigger>
                 <SelectContent>
-                  {data.states
+                  {states
                     .filter(state => !value.targetStates.includes(state.id))
                     .map(state => (
                       <SelectItem key={state.id} value={state.id}>
@@ -341,7 +374,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
               <Button
                 onClick={() => selectedState && addState(selectedState)}
                 disabled={!selectedState}
-                className="h-10 rounded-full px-5 text-sm font-semibold"
+                className="h-10 rounded-md px-5 text-sm font-semibold"
               >
                 Add
               </Button>
@@ -350,10 +383,14 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
               {value.targetStates.map(stateId => (
                 <Badge key={stateId} variant="secondary" className="flex items-center gap-1">
                   {getStateName(stateId)}
-                  <X 
-                    className="h-3 w-3 cursor-pointer" 
+                  <button
+                    type="button"
+                    aria-label={`Remove ${getStateName(stateId)}`}
                     onClick={() => removeState(stateId)}
-                  />
+                    className="text-muted-text hover:text-danger"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
@@ -363,7 +400,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
         {value.geoTargetingType === 'CITY' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-              <Select value={selectedCountry} onValueChange={setSelectedCountry}>
+              <Select value={selectedCountry} onValueChange={openCountry}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select country" />
                 </SelectTrigger>
@@ -384,7 +421,7 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
                   <SelectValue placeholder="Select state" />
                 </SelectTrigger>
                 <SelectContent>
-                  {data.states.map(state => (
+                  {states.map(state => (
                     <SelectItem key={state.id} value={state.id}>
                       {state.name}
                     </SelectItem>
@@ -400,11 +437,11 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
                   <SelectValue placeholder="Select city to add" />
                 </SelectTrigger>
                 <SelectContent>
-                  {data.cities
+                  {cities
                     .filter(city => !value.targetCities.includes(city.id))
                     .map(city => (
                       <SelectItem key={city.id} value={city.id}>
-                        {city.name}
+                        {city.label}
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -414,10 +451,14 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
               {value.targetCities.map(cityId => (
                 <Badge key={cityId} variant="secondary" className="flex items-center gap-1">
                   {getCityName(cityId)}
-                  <X 
-                    className="h-3 w-3 cursor-pointer" 
+                  <button
+                    type="button"
+                    aria-label={`Remove ${getCityName(cityId)}`}
                     onClick={() => removeCity(cityId)}
-                  />
+                    className="text-muted-text hover:text-danger"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
@@ -428,23 +469,34 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
           <div className="space-y-4">
             <div className="flex gap-2">
               <Input
-                placeholder="Enter pincode/ZIP code"
+                aria-label="Indian pincode"
+                aria-invalid={Boolean(pincodeError)}
+                inputMode="numeric"
+                placeholder="Indian pincode, e.g. 400050"
                 value={pincodeInput}
-                onChange={(e) => setPincodeInput(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && addPincode()}
+                onChange={(e) => {
+                  setPincodeInput(e.target.value)
+                  setPincodeError('')
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && addPincode()}
               />
-              <Button onClick={addPincode} disabled={!pincodeInput.trim()} className="h-10 rounded-full px-5 text-sm font-semibold">
+              <Button onClick={addPincode} disabled={!pincodeInput.trim() || checkingPincode} className="h-10 rounded-md px-5 text-sm font-semibold">
                 Add
               </Button>
             </div>
+            {pincodeError ? <p role="alert" className="text-sm text-danger">{pincodeError}</p> : null}
             <div className="flex flex-wrap gap-2">
               {value.targetPincodes.map(pincode => (
                 <Badge key={pincode} variant="secondary" className="flex items-center gap-1">
                   {pincode}
-                  <X 
-                    className="h-3 w-3 cursor-pointer" 
+                  <button
+                    type="button"
+                    aria-label={`Remove ${pincode}`}
                     onClick={() => removePincode(pincode)}
-                  />
+                    className="text-muted-text hover:text-danger"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
@@ -452,6 +504,10 @@ export function GeographicTargeting({ value, onChange }: GeographicTargetingProp
         )}
     </div>
   )
+}
+
+function byName(a: { name: string }, b: { name: string }) {
+  return a.name.localeCompare(b.name)
 }
 
 function mergeById<T extends { id: string }>(current: T[], incoming: T[]) {

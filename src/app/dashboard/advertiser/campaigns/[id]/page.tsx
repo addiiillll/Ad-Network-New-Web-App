@@ -113,7 +113,7 @@ export default function CampaignDetailsPage() {
     if (!campaign) return
 
     if (newStatus === "ACTIVE" && ads.filter((ad) => ad.isActive).length === 0) {
-      toast.error("Create and activate at least one creative before activating this campaign")
+      toast.error("Create and activate at least one ad before activating this campaign")
       return
     }
 
@@ -144,12 +144,12 @@ export default function CampaignDetailsPage() {
         body: JSON.stringify({ isActive }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || "Failed to update creative")
+      if (!response.ok) throw new Error(data.message || "Failed to update ad")
 
       setAds((current) => current.map((ad) => ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad))
-      toast.success(`Creative ${isActive ? "activated" : "paused"}`)
+      toast.success(`Ad ${isActive ? "activated" : "paused"}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update creative")
+      toast.error(error instanceof Error ? error.message : "Failed to update ad")
     }
   }
 
@@ -163,7 +163,7 @@ export default function CampaignDetailsPage() {
   if (error) {
     return (
       <AdvertiserStatePanel
-        title="Campaign flow interrupted"
+        title="We could not load this campaign"
         description={error}
         action={<Button onClick={fetchCampaignDetails}>Retry</Button>}
       />
@@ -174,7 +174,7 @@ export default function CampaignDetailsPage() {
     return (
       <AdvertiserStatePanel
         title="Campaign not found"
-        description="The requested campaign route is unavailable or no longer belongs to this workspace."
+        description="This campaign does not exist, or it belongs to another account."
         action={<Button asChild><Link href="/dashboard/advertiser/campaigns">Back to campaigns</Link></Button>}
       />
     )
@@ -187,12 +187,12 @@ export default function CampaignDetailsPage() {
   return (
     <div className="space-y-6">
       <AdvertiserPageHeader
-        eyebrow="Campaign Detail"
+        eyebrow="Campaigns"
         title={campaign.name}
-        description="Inspect delivery state, creative readiness, spend pacing, and publisher placement flow."
+        description="Status, ads, spend and where it is running."
         actions={
           <>
-            <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
+            <Button asChild variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium">
               <Link href="/dashboard/advertiser/campaigns">
                 <IconArrowLeft className="size-4" stroke={1.75} />
                 Campaigns
@@ -204,16 +204,16 @@ export default function CampaignDetailsPage() {
               isUpdating={isUpdatingStatus}
               onStatusChange={handleStatusChange}
             />
-            <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
+            <Button asChild variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium">
               <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/edit`}>
                 <IconEdit className="size-4" stroke={1.75} />
                 Edit
               </Link>
             </Button>
-            <Button asChild className="h-11 rounded-full px-6 text-sm font-semibold">
+            <Button asChild className="h-11 rounded-md px-6 text-sm font-semibold">
               <Link href={`/dashboard/advertiser/campaigns/${campaign.id}/ads/create`}>
                 <IconPlus className="size-4" stroke={1.75} />
-                Create creative
+                Create ad
               </Link>
             </Button>
           </>
@@ -223,9 +223,9 @@ export default function CampaignDetailsPage() {
       <ReadinessPanel campaign={campaign} activeAds={activeAds} totalAds={ads.length} spendShare={spendShare} />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AdvertiserMetricCard label="Spend Routed" value={formatCurrency(campaign.spent || 0)} helper={`of ${formatCurrency(campaign.budget)} budget`} icon={IconWallet} />
-        <AdvertiserMetricCard label="Requests Reached" value={formatNumber(campaign.impressions || 0)} helper="Publisher requests reached" icon={IconEye} delay={0.04} />
-        <AdvertiserMetricCard label="Verified Clicks" value={formatNumber(campaign.clicks || 0)} helper={`${(campaign.ctr || 0).toFixed(2)}% effective CTR`} icon={IconMouse} delay={0.08} />
+        <AdvertiserMetricCard label="Spent" value={formatCurrency(campaign.spent || 0)} helper={`of ${formatCurrency(campaign.budget)} budget`} icon={IconWallet} />
+        <AdvertiserMetricCard label="Impressions" value={formatNumber(campaign.impressions || 0)} helper="Times your ads were shown" icon={IconEye} delay={0.04} />
+        <AdvertiserMetricCard label="Clicks" value={formatNumber(campaign.clicks || 0)} helper={`${(campaign.ctr || 0).toFixed(2)}% click-through rate`} icon={IconMouse} delay={0.08} />
         <AdvertiserMetricCard label="Conversions" value={formatNumber(campaign.conversions || 0)} helper={`${formatCurrency(campaign.costPerConversion || 0)} CPA`} icon={IconTargetArrow} delay={0.12} />
       </section>
 
@@ -263,7 +263,7 @@ function StatusAction({
 }) {
   if (canPause) {
     return (
-      <Button variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium" onClick={() => onStatusChange("PAUSED")} disabled={isUpdating}>
+      <Button variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium" onClick={() => onStatusChange("PAUSED")} disabled={isUpdating}>
         {isUpdating ? <Spinner size="sm" /> : <IconPlayerPause className="size-4" stroke={1.75} />}
         Pause
       </Button>
@@ -272,7 +272,7 @@ function StatusAction({
 
   if (canActivate) {
     return (
-      <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={() => onStatusChange("ACTIVE")} disabled={isUpdating}>
+      <Button className="h-11 rounded-md px-6 text-sm font-semibold" onClick={() => onStatusChange("ACTIVE")} disabled={isUpdating}>
         {isUpdating ? <Spinner size="sm" /> : <IconPlayerPlay className="size-4" stroke={1.75} />}
         Activate
       </Button>
@@ -300,7 +300,7 @@ function ReadinessPanel({
   const complete = [hasCreatives, hasActiveCreative, hasBudget, isDelivering].filter(Boolean).length
 
   return (
-    <Card className="rounded-2xl border-border bg-surface p-5 md:p-6">
+    <Card className="gap-0 rounded-2xl border-border bg-surface p-5 md:p-6">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex gap-4">
           <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-surface-secondary">
@@ -308,11 +308,11 @@ function ReadinessPanel({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-lg font-medium text-primary-text">Delivery readiness</h2>
+              <h2 className="font-display text-lg font-semibold text-primary-text">Is it ready to run?</h2>
               <StatusBadge status={campaign.status} />
             </div>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-text">
-              Creatives, active assets, budget, and campaign status determine whether this route can send demand into the exchange.
+              A campaign runs once it is approved, active, has budget left and has at least one active ad.
             </p>
           </div>
         </div>
@@ -327,10 +327,10 @@ function ReadinessPanel({
 
       <div className="mt-6 grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
         {[
-          { label: "Creative added", complete: hasCreatives, value: `${totalAds} total` },
-          { label: "Active creative", complete: hasActiveCreative, value: `${activeAds} active` },
+          { label: "Ad added", complete: hasCreatives, value: `${totalAds} total` },
+          { label: "Active ad", complete: hasActiveCreative, value: `${activeAds} active` },
           { label: "Budget available", complete: hasBudget, value: formatCurrency(campaign.remainingBudget || 0) },
-          { label: "Delivery state", complete: isDelivering, value: campaign.status.toLowerCase().replaceAll("_", " ") },
+          { label: "Status", complete: isDelivering, value: campaign.status.toLowerCase().replaceAll("_", " ") },
         ].map((item) => (
           <div key={item.label} className="bg-surface p-4">
             <div className="flex items-center justify-between gap-3">
@@ -347,10 +347,10 @@ function ReadinessPanel({
 
 function CampaignInfoCard({ campaign, spendShare }: { campaign: CampaignDetails; spendShare: number }) {
   return (
-    <Card className="rounded-2xl border-border bg-surface p-6">
+    <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
       <div className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-start md:justify-between">
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">Campaign information</h2>
+          <h2 className="font-display text-lg font-semibold text-primary-text">Campaign information</h2>
           <p className="mt-1 text-sm leading-6 text-muted-text">
             {campaign.description || "No campaign description provided."}
           </p>
@@ -369,7 +369,7 @@ function CampaignInfoCard({ campaign, spendShare }: { campaign: CampaignDetails;
 
       <div className="mt-6 rounded-lg border border-border bg-surface-secondary p-4">
         <div className="flex justify-between eyebrow">
-          <span>Budget pacing</span>
+          <span>Budget</span>
           <span>{spendShare}%</span>
         </div>
         <Progress value={spendShare} className="mt-3 h-2 bg-surface" />
@@ -388,16 +388,16 @@ function CreativeList({
   onToggle: (id: string, isActive: boolean) => void
 }) {
   return (
-    <Card className="overflow-hidden rounded-2xl border-border bg-surface">
+    <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-surface py-0">
       <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">Creatives</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-text">Assets attached to this campaign route.</p>
+          <h2 className="font-display text-lg font-semibold text-primary-text">Ads</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">The ads in this campaign.</p>
         </div>
-        <Button asChild className="h-11 rounded-full px-6 text-sm font-semibold">
+        <Button asChild className="h-11 rounded-md px-6 text-sm font-semibold">
           <Link href={`/dashboard/advertiser/campaigns/${campaignId}/ads/create`}>
             <IconPlus className="size-4" stroke={1.75} />
-            Create creative
+            Create ad
           </Link>
         </Button>
       </div>
@@ -411,13 +411,13 @@ function CreativeList({
       ) : (
         <AdvertiserStatePanel
           icon={IconPhoto}
-          title="No creatives attached"
-          description="Create the first creative for this campaign before activation."
+          title="No ads yet"
+          description="Create an ad before you activate this campaign."
           action={
             <Button asChild>
               <Link href={`/dashboard/advertiser/campaigns/${campaignId}/ads/create`}>
                 <IconPlus className="size-4" stroke={1.75} />
-                Create creative
+                Create ad
               </Link>
             </Button>
           }
@@ -466,7 +466,7 @@ function CreativeRow({
       </div>
 
       <div>
-        <p className="text-sm font-semibold text-primary-text">{formatNumber(ad.impressions || 0)} requests</p>
+        <p className="text-sm font-semibold text-primary-text">{formatNumber(ad.impressions || 0)} impressions</p>
         <p className="mt-1 text-xs text-muted-text">{(ad.ctr || 0).toFixed(2)}% CTR</p>
       </div>
 
@@ -479,20 +479,20 @@ function CreativeRow({
 
 function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails["placements"]> }) {
   return (
-    <Card className="overflow-hidden rounded-2xl border-border bg-surface">
+    <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-surface py-0">
       <div className="border-b border-border p-5">
-        <h2 className="font-display text-lg font-medium text-primary-text">Publisher placements</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-text">Where this campaign has routed delivery.</p>
+        <h2 className="font-display text-lg font-semibold text-primary-text">Where it ran</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-text">The sites this campaign has appeared on.</p>
       </div>
 
       {placements.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px]">
+          <table className="w-full min-w-[560px]">
             <thead className="h-12 border-b border-border bg-surface-secondary text-left eyebrow">
               <tr>
                 <th className="px-5">Placement</th>
                 <th className="px-5">Publisher</th>
-                <th className="px-5">Requests</th>
+                <th className="px-5">Impressions</th>
                 <th className="px-5">Clicks</th>
                 <th className="px-5 text-right">Cost</th>
               </tr>
@@ -514,7 +514,7 @@ function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails
         <AdvertiserStatePanel
           icon={IconMapPin}
           title="No placements yet"
-          description="Publisher placement rows appear after the campaign starts routing through inventory."
+          description="Sites appear here once the campaign starts running."
           embedded
         />
       )}
@@ -524,11 +524,11 @@ function PlacementCard({ placements }: { placements: NonNullable<CampaignDetails
 
 function ScheduleCard({ campaign }: { campaign: CampaignDetails }) {
   return (
-    <Card className="rounded-2xl border-border bg-surface p-6">
+    <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">Schedule</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-text">Route timing and creation date.</p>
+          <h2 className="font-display text-lg font-semibold text-primary-text">Schedule</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Start, end and created dates.</p>
         </div>
         <IconCalendar className="size-5 text-brand" stroke={1.75} />
       </div>
@@ -543,20 +543,18 @@ function ScheduleCard({ campaign }: { campaign: CampaignDetails }) {
 
 function TargetingCard({ campaign }: { campaign: CampaignDetails }) {
   return (
-    <Card className="rounded-2xl border-border bg-surface p-6">
+    <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-medium text-primary-text">Targeting</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-text">Audience and geography constraints.</p>
+          <h2 className="font-display text-lg font-semibold text-primary-text">Targeting</h2>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Who can see this campaign.</p>
         </div>
         <IconTargetArrow className="size-5 text-brand" stroke={1.75} />
       </div>
 
       <div className="mt-5 space-y-4">
-        <BadgeList title="Regions" items={campaign.targetRegionNames || campaign.targetRegions || []} />
+        <BadgeList title="Locations" items={campaign.targetRegionNames || campaign.targetRegions || []} />
         <BadgeList title="Categories" items={campaign.targetCategoryNames || campaign.targetCategories || []} />
-        <InfoTile label="Geo level" value={(campaign.geoTargetingType || "GLOBAL").toLowerCase()} />
-        {campaign.targetPincodes?.length ? <BadgeList title="Pincodes" items={campaign.targetPincodes} /> : null}
       </div>
     </Card>
   )
@@ -564,8 +562,8 @@ function TargetingCard({ campaign }: { campaign: CampaignDetails }) {
 
 function QuickActions({ campaignId }: { campaignId: string }) {
   return (
-    <Card className="rounded-2xl border-border bg-surface p-6">
-      <h2 className="font-display text-lg font-medium text-primary-text">Quick actions</h2>
+    <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
+      <h2 className="font-display text-lg font-semibold text-primary-text">Shortcuts</h2>
       <div className="mt-5 space-y-3">
         <ActionLink href={`/dashboard/advertiser/campaigns/${campaignId}/edit`} label="Edit campaign" icon={IconEdit} />
         <ActionLink href={`/dashboard/advertiser/analytics?campaignId=${campaignId}`} label="Open analytics" icon={IconChartBar} />

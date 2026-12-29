@@ -4,7 +4,7 @@ import type React from "react"
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { IconMailCheck, IconMailForward, IconShieldCheck } from "@tabler/icons-react"
+import { IconMailCheck, IconMailForward } from "@tabler/icons-react"
 
 import { FormError, SubmitButton } from "@/components/auth/auth-form"
 import { AuthShell } from "@/components/auth/auth-shell"
@@ -35,15 +35,14 @@ function EmailVerificationContent() {
 
   return (
     <AuthShell
-      eyebrow="Email verification"
-      title={verified ? "Email route confirmed." : "Verify your email."}
-      description="Keep exchange workspaces accountable by confirming the email tied to every operator."
+      title="Confirm your email"
+      description="We use this address for approvals, receipts and payouts."
       compact
     >
       <div className="space-y-6 rounded-lg border border-border bg-surface p-6">
         <div className="grid size-12 place-items-center rounded-md border border-border bg-surface-secondary">
           {verified ? (
-            <IconShieldCheck className="size-6 text-success" stroke={1.75} />
+            <IconMailCheck className="size-6 text-warning" stroke={1.75} />
           ) : (
             <IconMailCheck className="size-6 text-brand" stroke={1.75} />
           )}
@@ -51,20 +50,20 @@ function EmailVerificationContent() {
 
         {verified ? (
           <div className="space-y-2">
-            <h2 className="text-xl font-semibold text-primary-text">Verification state ready</h2>
+            <h2 className="text-xl font-semibold text-primary-text">Confirmation links are not working yet</h2>
             <p className="text-sm leading-6 text-secondary-text">
-              A token is present in the route. Connect the verification endpoint to mark the account email as confirmed.
+              Your email has not been marked as confirmed. You can still sign in and use your account.
             </p>
           </div>
         ) : (
           <>
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold text-primary-text">Pending confirmation</h2>
+              <h2 className="text-xl font-semibold text-primary-text">Not confirmed yet</h2>
               <p className="text-sm leading-6 text-secondary-text">
-                Use the verification link from your inbox. If the link expired, request a fresh route below.
+                You can sign in and use your account without this step.
               </p>
             </div>
-            <FormError>{resent ? "Email delivery is not connected to an API yet. The resend state is ready for integration." : ""}</FormError>
+            <FormError>{resent ? "Confirmation emails are not working yet, so nothing was sent." : ""}</FormError>
             <form onSubmit={handleResend}>
               <SubmitButton loading={isResending} loadingLabel="Preparing resend">
                 <IconMailForward className="size-5" stroke={1.75} />
@@ -85,9 +84,8 @@ function EmailVerificationContent() {
 function EmailVerificationFallback() {
   return (
     <AuthShell
-      eyebrow="Email verification"
-      title="Verify your email."
-      description="Keep exchange workspaces accountable by confirming the email tied to every operator."
+      title="Confirm your email"
+      description="We use this address for approvals, receipts and payouts."
       compact
     >
       <div className="space-y-6 rounded-lg border border-border bg-surface p-6">
@@ -95,8 +93,8 @@ function EmailVerificationFallback() {
           <IconMailCheck className="size-6 text-brand" stroke={1.75} />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-semibold text-primary-text">Checking route</h2>
-          <p className="text-sm leading-6 text-secondary-text">Preparing the verification state.</p>
+          <h2 className="text-xl font-semibold text-primary-text">Checking your link</h2>
+          <p className="text-sm leading-6 text-secondary-text">This takes a moment.</p>
         </div>
       </div>
     </AuthShell>

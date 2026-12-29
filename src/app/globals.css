@@ -4,37 +4,52 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   FOREST & POMELO — editorial palette
-   Dark  = deep forest green ground + pomelo-white ink
-   Light = pomelo cream ground + forest-green ink
+   AdNet palette
+   The interface is black, white and grey. Photography and data
+   bring the colour. Yellow (--open) means "this space is open" or
+   "you are here". It is only ever a filled block with --on-open
+   text on it: on a light page, yellow text or hairlines would be
+   about 1.4:1 and unreadable.
    ============================================================ */
 
 :root {
-  --radius: 12px;
+  --radius: 4px;
 
-  /* Light — pomelo cream */
-  --background: #F2EEE1;
-  --foreground: #0B1610;
-  --surface: #FBF8EE;
-  --surface-secondary: #EAE5D4;
-  --border: #D8D1BD;
-  --primary-text: #0B1610;
-  --secondary-text: #44503F;
-  --muted-text: #6E786A;
-  --brand: #1C7A45;
-  --brand-hover: #155E34;
-  --brand-glow: color-mix(in srgb, var(--brand) 18%, transparent);
-  --gold: #9A7B33;
-  --success: #1C7A45;
-  --warning: #A9750F;
-  --danger: #C2453C;
+  --background: #F2F4F5;
+  --foreground: #14171A;
+  --surface: #FFFFFF;
+  --surface-secondary: #E8ECEE;
+  --border: #D5DADD;
+  --primary-text: #14171A;
+  --secondary-text: #535B63;
+  --muted-text: #616A73;
+
+  --brand: #14171A;
+  --brand-hover: #2B3036;
+  --brand-glow: rgb(20 23 26 / 0.14);
+  --open: #FFC629;
+  --on-open: #14171A;
+  --mark: var(--primary-text);
+  --mark-slot: var(--open);
+
+  --success: #17693C;
+  --warning: #855300;
+  --danger: #B3261E;
+  --info: #1F5FC4;
+
+  /* Data colours. The order is what keeps neighbours apart for colour-blind readers. */
+  --chart-1: #1F5FC4;
+  --chart-2: #B07A00;
+  --chart-3: #00907A;
+  --chart-4: #D2452F;
+  --chart-5: #7A4FC4;
 
   --card: var(--surface);
   --card-foreground: var(--primary-text);
   --popover: var(--surface);
   --popover-foreground: var(--primary-text);
   --primary: var(--brand);
-  --primary-foreground: #F8F5EA;
+  --primary-foreground: var(--background);
   --secondary: var(--surface-secondary);
   --secondary-foreground: var(--primary-text);
   --muted: var(--surface-secondary);
@@ -45,16 +60,10 @@
   --input: var(--border);
   --ring: var(--brand);
 
-  --chart-1: var(--brand);
-  --chart-2: var(--gold);
-  --chart-3: var(--warning);
-  --chart-4: var(--danger);
-  --chart-5: var(--secondary-text);
-
   --sidebar: var(--surface);
   --sidebar-foreground: var(--primary-text);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: #F8F5EA;
+  --sidebar-primary-foreground: var(--background);
   --sidebar-accent: var(--surface-secondary);
   --sidebar-accent-foreground: var(--primary-text);
   --sidebar-border: var(--border);
@@ -62,53 +71,32 @@
 }
 
 .dark {
-  /* Dark — deep forest */
-  --background: #0A140E;
-  --foreground: #F1ECDD;
-  --surface: #0F1C14;
-  --surface-secondary: #15281B;
-  --border: #21372A;
-  --primary-text: #F1ECDD;
-  --secondary-text: #B5C2B0;
-  --muted-text: #7C8A7B;
-  --brand: #5FCB87;
-  --brand-hover: #7CDDA0;
-  --brand-glow: color-mix(in srgb, var(--brand) 26%, transparent);
-  --gold: #CBA96B;
-  --success: #5FCB87;
-  --warning: #DBAE4D;
-  --danger: #E5736B;
+  --background: #15181B;
+  --foreground: #F2F4F5;
+  --surface: #1B1F23;
+  --surface-secondary: #252A2F;
+  --border: #2D3237;
+  --primary-text: #F2F4F5;
+  --secondary-text: #A3ACB4;
+  --muted-text: #8E98A1;
 
-  --card: var(--surface);
-  --card-foreground: var(--primary-text);
-  --popover: var(--surface);
-  --popover-foreground: var(--primary-text);
-  --primary: var(--brand);
-  --primary-foreground: #08140C;
-  --secondary: var(--surface-secondary);
-  --secondary-foreground: var(--primary-text);
-  --muted: var(--surface-secondary);
-  --muted-foreground: var(--muted-text);
-  --accent: var(--surface-secondary);
-  --accent-foreground: var(--primary-text);
-  --destructive: var(--danger);
-  --input: var(--border);
-  --ring: var(--brand);
+  --brand: #F2F4F5;
+  --brand-hover: #D5DADD;
+  --brand-glow: rgb(0 0 0 / 0.45);
+  /* Yellow on white is unreadable, so on dark the mark itself turns yellow. */
+  --mark: var(--open);
+  --mark-slot: var(--background);
 
-  --chart-1: var(--brand);
-  --chart-2: var(--gold);
-  --chart-3: var(--warning);
-  --chart-4: var(--danger);
-  --chart-5: var(--secondary-text);
+  --success: #5CC98A;
+  --warning: #E3A93C;
+  --danger: #F28B82;
+  --info: #6BA8F5;
 
-  --sidebar: var(--surface);
-  --sidebar-foreground: var(--primary-text);
-  --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: #08140C;
-  --sidebar-accent: var(--surface-secondary);
-  --sidebar-accent-foreground: var(--primary-text);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--brand);
+  --chart-1: #3F8CEB;
+  --chart-2: #C98F0A;
+  --chart-3: #0FA68B;
+  --chart-4: #E2682F;
+  --chart-5: #9A83EE;
 }
 
 @theme inline {
@@ -146,7 +134,10 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-glow: var(--brand-glow);
-  --color-gold: var(--gold);
+  --color-open: var(--open);
+  --color-on-open: var(--on-open);
+  --color-mark: var(--mark);
+  --color-mark-slot: var(--mark-slot);
   --color-surface: var(--surface);
   --color-surface-secondary: var(--surface-secondary);
   --color-primary-text: var(--primary-text);
@@ -155,18 +146,35 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-info: var(--info);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-display: var(--font-display);
 
   --animate-marquee: marquee var(--duration, 40s) linear infinite;
   --animate-marquee-vertical: marquee-vertical var(--duration, 40s) linear infinite;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --animate-slot-open: slot-open 700ms cubic-bezier(0.65, 0, 0.35, 1) 300ms both;
+  --animate-slot-fill: slot-fill 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
+
+  /* One corner language: ad units are square, so everything stays close to it. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+}
+
+/* An open ad slot rises into place; when it sells, the panel lifts away. */
+@keyframes slot-open {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes slot-fill {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 0 100% 0); }
 }
 
 @layer base {
@@ -195,8 +203,8 @@
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--brand) 26%, transparent);
-    color: var(--primary-text);
+    background-color: var(--open);
+    color: var(--on-open);
   }
 
   :focus-visible {
@@ -204,7 +212,7 @@
     outline-offset: 2px;
   }
 
-  /* ---- Scrollbars: match the Forest & Pomelo surface system ---- */
+  /* ---- Scrollbars ---- */
   /* Firefox */
   html {
     scrollbar-width: thin;
@@ -237,32 +245,41 @@
     background: transparent;
   }
 
-  /* Editorial type rhythm */
-  .font-display {
-    font-feature-settings: "ss01" 1, "liga" 1, "dlig" 1;
-  }
 }
 
 @layer utilities {
   .page-container {
-    width: min(100% - 32px, 1320px);
+    width: 100%;
+    max-width: 1600px;
     margin-inline: auto;
+    padding-inline: 16px;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 640px) {
     .page-container {
-      width: min(100% - 56px, 1320px);
+      padding-inline: 28px;
     }
   }
 
   @media (min-width: 1024px) {
     .page-container {
-      width: min(100% - 80px, 1320px);
+      padding-inline: 40px;
     }
   }
 
+  /* Section headings on the public pages */
+  .section-title {
+    font-size: clamp(2.25rem, 5vw, 4.5rem);
+    font-stretch: 108%;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
   .font-display {
-    font-family: var(--font-display), ui-serif, Georgia, serif;
+    font-stretch: 108%;
+    letter-spacing: -0.03em;
   }
 
   .text-balance {
@@ -273,13 +290,11 @@
     text-wrap: pretty;
   }
 
-  /* Eyebrow / label tracking */
+  /* Small label above a heading or value */
   .eyebrow {
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 11px;
-    line-height: 1;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
     color: var(--muted-text);
   }
 
@@ -287,159 +302,6 @@
   .rule-flex {
     height: 1px;
     background: var(--border);
-  }
-
-  .hairline-grid {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--foreground) 6%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 6%, transparent) 1px, transparent 1px);
-    background-size: 64px 64px;
-  }
-
-  .flow-grid {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--brand) 13%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--brand) 11%, transparent) 1px, transparent 1px);
-    background-size: 48px 48px;
-  }
-
-  .flow-grid-soft {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--foreground) 4%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 4%, transparent) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 100% 70% at 50% 0%, #000 35%, transparent 80%);
-  }
-
-  /* ---- Brand light / glow ---- */
-  .glow-brand {
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--brand) 30%, transparent),
-      0 0 48px -10px var(--brand-glow);
-  }
-
-  .hero-spotlight {
-    background: radial-gradient(60% 50% at 18% 0%, var(--brand-glow), transparent 70%);
-  }
-
-  .brand-underline {
-    background-image: linear-gradient(to right, var(--brand), color-mix(in srgb, var(--brand) 30%, transparent));
-  }
-
-  .gold-underline {
-    background-image: linear-gradient(to right, var(--gold), color-mix(in srgb, var(--gold) 25%, transparent));
-  }
-
-  /* Awwwards-style outline / stroke display type */
-  .text-stroke {
-    -webkit-text-stroke: 1.5px var(--primary-text);
-    color: transparent;
-  }
-
-  .text-stroke-brand {
-    -webkit-text-stroke: 1.5px var(--brand);
-    color: transparent;
-  }
-
-  @media (min-width: 1024px) {
-    .text-stroke,
-    .text-stroke-brand {
-      -webkit-text-stroke-width: 2px;
-    }
-  }
-
-  .marquee-band {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
-    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
-  }
-
-  /* ---- Photographic treatment — forest duotone, editorial ---- */
-  .img-rich {
-    filter: grayscale(0.5) contrast(1.06) brightness(0.82) saturate(0.85);
-    object-fit: cover;
-  }
-
-  /* Forest duotone: desaturated, pushed toward deep green */
-  .img-forest {
-    filter: grayscale(1) brightness(0.7) contrast(1.1) sepia(0.55) hue-rotate(78deg) saturate(2.6);
-    object-fit: cover;
-  }
-
-  /* Tint overlay (place a div with this class over an image) */
-  .forest-veil {
-    background:
-      linear-gradient(to top, var(--background) 3%, color-mix(in srgb, var(--background) 30%, transparent) 55%, transparent),
-      radial-gradient(120% 90% at 80% 8%, var(--brand-glow), transparent 60%);
-  }
-
-  .forest-tint {
-    background: color-mix(in srgb, var(--brand) 30%, transparent);
-    mix-blend-mode: color;
-  }
-
-  .img-duotone::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to top, var(--background) 4%, color-mix(in srgb, var(--background) 35%, transparent) 55%, transparent),
-      radial-gradient(120% 90% at 80% 10%, var(--brand-glow), transparent 60%);
-  }
-
-  /* Fine film grain for tactile, premium depth */
-  .grain {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-  }
-
-  .exchange-screen {
-    background: var(--surface);
-  }
-
-  .exchange-rail {
-    background: color-mix(in srgb, var(--brand) 18%, transparent);
-  }
-
-  /* ---- Animated exchange / metric details ---- */
-  .metric-sparkline {
-    stroke-dasharray: 420;
-    animation: metric-sparkline 5s ease-out infinite;
-  }
-
-  .flow-path {
-    stroke-dasharray: 8 12;
-    animation: flow-path 18s linear infinite;
-  }
-
-  .flow-packet {
-    animation: flow-packet 8s ease-in-out infinite;
-  }
-
-  .flow-packet-delayed {
-    animation: flow-packet 8s ease-in-out infinite;
-    animation-delay: -3s;
-  }
-
-  .flow-packet-slow {
-    animation: flow-packet 11s ease-in-out infinite;
-    animation-delay: -6s;
-  }
-
-  .packet-route-one {
-    offset-path: path("M40 80 C160 80 160 180 260 180 C365 180 370 70 480 70");
-    animation: flow-packet 7s ease-in-out infinite;
-  }
-
-  .packet-route-two {
-    offset-path: path("M40 180 C150 180 170 132 260 132 C350 132 365 180 480 180");
-    animation: flow-packet 8s ease-in-out infinite;
-    animation-delay: -2.5s;
-  }
-
-  .packet-route-three {
-    offset-path: path("M40 280 C160 280 172 230 260 230 C358 230 374 292 480 292");
-    animation: flow-packet 9s ease-in-out infinite;
-    animation-delay: -5s;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -460,23 +322,6 @@
 @keyframes marquee-vertical {
   from { transform: translateY(0); }
   to { transform: translateY(calc(-100% - var(--gap))); }
-}
-
-@keyframes flow-path {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -160; }
-}
-
-@keyframes flow-packet {
-  0% { offset-distance: 0%; opacity: 0; }
-  8% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { offset-distance: 100%; opacity: 0; }
-}
-
-@keyframes metric-sparkline {
-  0% { stroke-dashoffset: 420; opacity: 0.45; }
-  35%, 100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

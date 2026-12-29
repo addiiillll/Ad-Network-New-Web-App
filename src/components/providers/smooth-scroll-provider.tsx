@@ -3,8 +3,13 @@
 import * as React from "react";
 import Lenis from "lenis";
 
-export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
+/** Eased wheel scrolling for the public pages. The app itself (dashboard, sign-in, onboarding) scrolls natively. */
+export function SmoothScrollProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
   React.useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     const isDesktop = window.matchMedia("(min-width: 768px)").matches;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -32,7 +37,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       cancelAnimationFrame(frame);
       lenis.destroy();
     };
-  }, []);
+  }, [enabled]);
 
   return children;
 }

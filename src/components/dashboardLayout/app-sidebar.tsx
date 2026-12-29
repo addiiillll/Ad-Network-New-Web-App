@@ -11,6 +11,8 @@ import {
   Settings,
   Target,
   TrendingUp,
+  Image as ImageIcon,
+  PanelsTopLeft,
   Users,
   Zap,
   Shield,
@@ -48,7 +50,7 @@ const publisherData = {
     {
       title: "Ad Spaces",
       url: "/dashboard/publisher/ad-spaces",
-      icon: Target,
+      icon: PanelsTopLeft,
     },
     {
       title: "Analytics",
@@ -96,7 +98,7 @@ const advertiserData = {
     {
       title: "Ads",
       url: "/dashboard/advertiser/ads",
-      icon: Users,
+      icon: ImageIcon,
     },
     {
       title: "Analytics",

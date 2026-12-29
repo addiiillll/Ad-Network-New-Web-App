@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 interface LocationData {
   countries: Array<{ id: string; name: string; code: string }>
   states: Array<{ id: string; name: string; countryId: string }>
-  cities: Array<{ id: string; name: string; stateId: string; pincode?: string }>
+  cities: Array<{ id: string; name: string; label: string; pincode?: string }>
 }
 
 interface LocationSelectorProps {
@@ -84,7 +84,7 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
   const fetchCities = async (stateId: string) => {
     setLoading(prev => ({ ...prev, cities: true }))
     try {
-      const response = await fetch(`/api/locations/cities?stateId=${stateId}&limit=500`)
+      const response = await fetch(`/api/locations/cities?stateId=${stateId}&limit=100`)
       if (response.ok) {
         const data = await response.json()
         setData(prev => ({ ...prev, cities: data.cities || [] }))
@@ -116,13 +116,13 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <div className="space-y-2">
-        <Label htmlFor="country" className="text-sm font-medium text-primary-text">Country *</Label>
+        <Label htmlFor="country" className="text-sm font-medium text-primary-text">Country</Label>
         <Select
           value={value.countryId || ''}
           onValueChange={handleCountryChange}
           disabled={disabled || loading.countries}
         >
-          <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
+          <SelectTrigger className="h-12 rounded-xl border-border bg-surface text-sm">
             <SelectValue placeholder={loading.countries ? "Loading..." : "Select country"} />
           </SelectTrigger>
           <SelectContent>
@@ -136,13 +136,13 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="state" className="text-sm font-medium text-primary-text">State/Province *</Label>
+        <Label htmlFor="state" className="text-sm font-medium text-primary-text">State</Label>
         <Select
           value={value.stateId || ''}
           onValueChange={handleStateChange}
           disabled={disabled || loading.states || !value.countryId}
         >
-          <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
+          <SelectTrigger className="h-12 rounded-xl border-border bg-surface text-sm">
             <SelectValue placeholder={loading.states ? "Loading..." : "Select state"} />
           </SelectTrigger>
           <SelectContent>
@@ -156,19 +156,19 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="city" className="text-sm font-medium text-primary-text">City *</Label>
+        <Label htmlFor="city" className="text-sm font-medium text-primary-text">City or district</Label>
         <Select
           value={value.cityId || ''}
           onValueChange={handleCityChange}
           disabled={disabled || loading.cities || !value.stateId}
         >
-          <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur">
+          <SelectTrigger className="h-12 rounded-xl border-border bg-surface text-sm">
             <SelectValue placeholder={loading.cities ? "Loading..." : "Select city"} />
           </SelectTrigger>
           <SelectContent>
             {data.cities.map((city) => (
               <SelectItem key={city.id} value={city.id}>
-                {city.name}
+                {city.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -176,14 +176,14 @@ export function LocationSelector({ value, onChange, disabled }: LocationSelector
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="pincode" className="text-sm font-medium text-primary-text">Pincode/ZIP</Label>
+        <Label htmlFor="pincode" className="text-sm font-medium text-primary-text">Pincode</Label>
         <Input
           id="pincode"
           placeholder="Enter pincode"
           value={value.pincode || ''}
           onChange={(e) => handlePincodeChange(e.target.value)}
           disabled={disabled}
-          className="h-12 rounded-xl border-border/70 bg-background/40 text-sm backdrop-blur"
+          className="h-12 rounded-xl border-border bg-surface text-sm"
         />
       </div>
     </div>

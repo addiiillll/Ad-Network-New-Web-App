@@ -164,7 +164,7 @@ export default function AdsPage() {
       setIsCreateDialogOpen(false)
       setNewAd(emptyAd)
       setSelectedAdSize(undefined)
-      toast.success("Creative created")
+      toast.success("Ad created")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create ad")
     }
@@ -180,21 +180,21 @@ export default function AdsPage() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || "Failed to update ad status")
       setAds(ads.map((ad) => (ad.id === id ? { ...ad, isActive: data.ad?.isActive ?? isActive } : ad)))
-      toast.success(`Creative ${isActive ? "activated" : "paused"}`)
+      toast.success(`Ad ${isActive ? "activated" : "paused"}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update creative")
+      toast.error(error instanceof Error ? error.message : "Failed to update ad")
     }
   }
 
-  if (isLoading) return <Loader label="Loading creatives" fullscreen />
+  if (isLoading) return <Loader label="Loading ads" fullscreen />
 
   if (error) {
     return (
       <AdvertiserStatePanel
-        title="Creative flow interrupted"
+        title="Could not load your ads"
         description={error}
         action={
-          <Button onClick={fetchAds} className="h-10 rounded-full px-5 text-sm font-semibold">
+          <Button onClick={fetchAds} className="h-10 rounded-md px-5 text-sm font-semibold">
             Retry
           </Button>
         }
@@ -205,16 +205,16 @@ export default function AdsPage() {
   return (
     <div className="space-y-8">
       <AdvertiserPageHeader
-        eyebrow="Advertiser · Creatives"
+        eyebrow="Advertiser"
         title="Ads"
-        description="Review creative assets, activation state, and response signals before delivery."
+        description="Every ad you have made, and how it is doing."
         actions={
           <>
             <Button
               variant="outline"
               size="sm"
               onClick={fetchAds}
-              className="h-9 rounded-full border-border px-4 text-sm font-medium"
+              className="h-9 rounded-md border-border px-4 text-sm font-medium"
             >
               <RefreshCw className="size-4" />
               Refresh
@@ -234,10 +234,10 @@ export default function AdsPage() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <AdvertiserMetricCard label="Creatives" value={ads.length} helper="Registered for delivery" icon={ImageIcon} />
-        <AdvertiserMetricCard label="Active" value={summary.active} helper="Currently eligible" icon={Target} />
-        <AdvertiserMetricCard label="Requests" value={formatNumber(summary.impressions)} helper="Impressions logged" icon={Eye} />
-        <AdvertiserMetricCard label="Verified clicks" value={formatNumber(summary.clicks)} helper="Creative click signals" icon={MousePointer} />
+        <AdvertiserMetricCard label="Ads" value={ads.length} helper="Across all campaigns" icon={ImageIcon} />
+        <AdvertiserMetricCard label="Active" value={summary.active} helper="Switched on" icon={Target} />
+        <AdvertiserMetricCard label="Impressions" value={formatNumber(summary.impressions)} helper="All-time" icon={Eye} />
+        <AdvertiserMetricCard label="Clicks" value={formatNumber(summary.clicks)} helper="All-time clicks" icon={MousePointer} />
       </div>
 
       {/* Filters */}
@@ -245,14 +245,14 @@ export default function AdsPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-text" />
           <Input
-            placeholder="Search creatives or campaigns"
+            placeholder="Search ads or campaigns"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            className="h-11 rounded-full border-border bg-surface pl-10"
+            className="h-11 rounded-md border-border bg-surface pl-10"
           />
         </div>
         <Select value={formatFilter} onValueChange={setFormatFilter}>
-          <SelectTrigger className="h-11 rounded-full border-border bg-surface md:w-52">
+          <SelectTrigger className="h-11 rounded-md border-border bg-surface md:w-52">
             <SlidersHorizontal className="mr-1 size-4 text-muted-text" />
             <SelectValue placeholder="Format" />
           </SelectTrigger>
@@ -274,8 +274,8 @@ export default function AdsPage() {
         </section>
       ) : (
         <AdvertiserStatePanel
-          title="No creatives matched"
-          description="Create a creative or adjust filters to restore the asset list."
+          title="No ads found"
+          description="Create an ad, or change the filters."
         />
       )}
     </div>
@@ -304,16 +304,16 @@ function CreateAdDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" className="h-9 rounded-full px-4 text-sm font-semibold">
+        <Button size="sm" className="h-9 rounded-md px-4 text-sm font-semibold">
           <Plus className="size-4" />
-          New creative
+          New ad
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-surface sm:max-w-[720px]">
         <DialogHeader>
-          <DialogTitle className="font-display text-xl font-medium text-primary-text">Create creative</DialogTitle>
+          <DialogTitle className="font-display text-xl font-semibold text-primary-text">Create ad</DialogTitle>
           <DialogDescription className="text-secondary-text">
-            Attach a creative asset to an approved campaign route.
+            Add an ad to an approved campaign.
           </DialogDescription>
         </DialogHeader>
 
@@ -353,7 +353,7 @@ function CreateAdDialog({
             </FormField>
           </div>
 
-          <FormField label="Creative title">
+          <FormField label="Ad title">
             <Input value={newAd.title} onChange={(event) => setNewAd({ ...newAd, title: event.target.value })} className={dialogInput} />
           </FormField>
 
@@ -402,8 +402,8 @@ function CreateAdDialog({
         </div>
 
         <DialogFooter>
-          <Button onClick={onCreate} className="h-11 rounded-full px-6 text-sm font-semibold">
-            Create creative
+          <Button onClick={onCreate} className="h-11 rounded-md px-6 text-sm font-semibold">
+            Create ad
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -432,7 +432,7 @@ function CreativeCard({ ad, onToggle }: { ad: Ad; onToggle: (id: string, isActiv
         ) : ad.videoUrl ? (
           <div className="flex h-full flex-col items-center justify-center gap-2">
             <Video className="size-9 text-brand" />
-            <span className="eyebrow">Video creative</span>
+            <span className="eyebrow">Video ad</span>
           </div>
         ) : (
           <div className="flex h-full items-center justify-center">
@@ -440,7 +440,7 @@ function CreativeCard({ ad, onToggle }: { ad: Ad; onToggle: (id: string, isActiv
           </div>
         )}
         <div className="absolute left-4 top-4">
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary-text">
+          <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-primary-text">
             <FormatIcon className="size-3" />
             {ad.format.toLowerCase()}
           </span>
@@ -458,8 +458,8 @@ function CreativeCard({ ad, onToggle }: { ad: Ad; onToggle: (id: string, isActiv
           </div>
           <span
             className={cn(
-              "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
-              ad.isActive ? "border-brand/30 bg-brand/10 text-brand" : "border-border bg-surface-secondary text-muted-text"
+              "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-medium",
+              ad.isActive ? "border-success/30 bg-success/10 text-success" : "border-border bg-surface-secondary text-muted-text"
             )}
           >
             {ad.isActive ? "active" : "paused"}
@@ -493,5 +493,5 @@ function getFormatIcon(format: AdFormat) {
 }
 
 function formatNumber(value: number) {
-  return new Intl.NumberFormat("en-US").format(value || 0)
+  return new Intl.NumberFormat("en-IN").format(value || 0)
 }

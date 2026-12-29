@@ -3,7 +3,7 @@ import PacingDashboard from "@/components/publisher/PacingDashboard"
 
 export const metadata: Metadata = {
   title: "Revenue Pacing Dashboard - Publisher",
-  description: "Optimize your ad space performance and revenue with intelligent pacing",
+  description: "How your ad spaces are earning against your targets",
 }
 
 export default function PublisherPacingPage() {

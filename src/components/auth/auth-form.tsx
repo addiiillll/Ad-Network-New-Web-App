@@ -98,7 +98,7 @@ export function SubmitButton({
       type="submit"
       disabled={loading || props.disabled}
       className={cn(
-        "h-12 w-full rounded-full bg-brand text-base font-semibold text-primary-foreground shadow-[0_14px_34px_-16px_var(--brand-glow)] transition-all hover:bg-brand-hover hover:-translate-y-0.5",
+        "h-12 w-full rounded-md bg-brand text-base font-semibold text-primary-foreground transition-all hover:bg-brand-hover hover:-translate-y-0.5",
         className
       )}
       {...props}

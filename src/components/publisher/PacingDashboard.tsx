@@ -31,14 +31,14 @@ interface PublisherPacingInsights {
 }
 
 const statusStyles: Record<string, string> = {
-  HIGH_PERFORMING: "border-brand/30 bg-brand/10 text-brand",
-  EXCELLENT_CTR: "border-brand/30 bg-brand/10 text-brand",
+  HIGH_PERFORMING: "border-success/30 bg-success/10 text-success",
+  EXCELLENT_CTR: "border-success/30 bg-success/10 text-success",
   NEEDS_ATTENTION: "border-danger/30 bg-danger/10 text-danger",
   LOW_FILL_RATE: "border-warning/30 bg-warning/10 text-warning",
 }
 
-const inputClass = "h-12 rounded-xl border-border bg-background/40 px-4 backdrop-blur"
-const selectClass = "h-12 rounded-xl border-border bg-background/40 backdrop-blur"
+const inputClass = "h-12 rounded-xl border-border bg-surface px-4"
+const selectClass = "h-12 rounded-xl border-border bg-surface "
 
 export default function PublisherPacingDashboard() {
   const [insights, setInsights] = useState<PublisherPacingInsights | null>(null)
@@ -177,15 +177,15 @@ export default function PublisherPacingDashboard() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Publisher · Pacing</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Publisher</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Revenue pacing
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
             Tune ad-serving strategy and revenue targets to optimize yield.
           </p>
         </div>
-        <Button onClick={triggerOptimization} className="h-11 rounded-full px-6 text-sm font-semibold">
+        <Button onClick={triggerOptimization} className="h-11 rounded-md px-6 text-sm font-semibold">
           <TrendingUp className="size-4" />
           Run optimization
         </Button>
@@ -208,14 +208,14 @@ export default function PublisherPacingDashboard() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Tabs defaultValue="adspaces" className="space-y-6">
-            <TabsList className="h-auto rounded-full border border-border bg-surface p-1">
-              <TabsTrigger value="adspaces" className="rounded-full px-4 py-2 text-sm data-[state=active]:bg-brand data-[state=active]:text-[#08140C]">
+            <TabsList className="h-auto rounded-md border border-border bg-surface p-1">
+              <TabsTrigger value="adspaces" className="rounded-md px-4 py-2 text-sm data-[state=active]:bg-brand data-[state=active]:text-primary-foreground">
                 Ad spaces
               </TabsTrigger>
-              <TabsTrigger value="settings" className="rounded-full px-4 py-2 text-sm data-[state=active]:bg-brand data-[state=active]:text-[#08140C]">
+              <TabsTrigger value="settings" className="rounded-md px-4 py-2 text-sm data-[state=active]:bg-brand data-[state=active]:text-primary-foreground">
                 Settings
               </TabsTrigger>
-              <TabsTrigger value="tips" className="rounded-full px-4 py-2 text-sm data-[state=active]:bg-brand data-[state=active]:text-[#08140C]">
+              <TabsTrigger value="tips" className="rounded-md px-4 py-2 text-sm data-[state=active]:bg-brand data-[state=active]:text-primary-foreground">
                 Tips
               </TabsTrigger>
             </TabsList>
@@ -227,14 +227,14 @@ export default function PublisherPacingDashboard() {
                   <div key={adSpace.adSpace.id} className="rounded-2xl border border-border bg-surface p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h4 className="font-display text-base font-medium text-primary-text">{adSpace.adSpace.name}</h4>
+                        <h4 className="font-display text-base font-semibold text-primary-text">{adSpace.adSpace.name}</h4>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-text">
                           <span className="capitalize">{adSpace.adSpace.format?.toLowerCase?.() ?? adSpace.adSpace.format}</span>
                           <span className="size-1 rounded-full bg-border" />
                           <span>{adSpace.adSpace.position}</span>
                         </div>
                       </div>
-                      <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium", statusStyles[adSpace.status] || "border-border bg-surface-secondary text-secondary-text")}>
+                      <span className={cn("inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium", statusStyles[adSpace.status] || "border-border bg-surface-secondary text-secondary-text")}>
                         {statusIcon(adSpace.status)}
                         {adSpace.status.replace(/_/g, " ").toLowerCase()}
                       </span>
@@ -314,12 +314,12 @@ export default function PublisherPacingDashboard() {
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-primary-text">Minimum fill rate</Label>
                     <Input type="number" step="0.01" value={settings.minFillRate} onChange={(e) => setSettings({ ...settings, minFillRate: parseFloat(e.target.value) })} className={inputClass} />
-                    <p className="text-xs text-muted-text">Lowest acceptable fill rate (0–1).</p>
+                    <p className="text-xs text-muted-text">Lowest acceptable fill rate (0 to 1).</p>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-primary-text">Minimum quality score</Label>
                     <Input type="number" step="0.01" value={settings.minAdQualityScore} onChange={(e) => setSettings({ ...settings, minAdQualityScore: parseFloat(e.target.value) })} className={inputClass} />
-                    <p className="text-xs text-muted-text">Filter ads below this quality (0–1).</p>
+                    <p className="text-xs text-muted-text">Filter ads below this quality (0 to 1).</p>
                   </div>
                 </div>
 
@@ -332,10 +332,10 @@ export default function PublisherPacingDashboard() {
                 </div>
 
                 <div className="mt-6 flex justify-end gap-2 border-t border-border pt-6">
-                  <Button variant="outline" onClick={fetchPacingInsights} className="h-11 rounded-full border-border px-5 text-sm font-medium">
+                  <Button variant="outline" onClick={fetchPacingInsights} className="h-11 rounded-md border-border px-5 text-sm font-medium">
                     Reset
                   </Button>
-                  <Button onClick={updatePacingSettings} disabled={updating} className="h-11 rounded-full px-6 text-sm font-semibold">
+                  <Button onClick={updatePacingSettings} disabled={updating} className="h-11 rounded-md px-6 text-sm font-semibold">
                     {updating ? <Spinner size="sm" /> : <Save className="size-4" />}
                     Save settings
                   </Button>
@@ -358,7 +358,7 @@ export default function PublisherPacingDashboard() {
                   </div>
                 ) : (
                   <p className="mt-4 text-sm text-secondary-text">
-                    No tips right now — we&apos;re still analyzing your traffic patterns.
+                    No tips yet. They appear once your site has had some traffic.
                   </p>
                 )}
               </div>

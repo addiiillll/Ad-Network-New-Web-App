@@ -93,16 +93,16 @@ export default function PublisherDashboardPage() {
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
 
-  const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
+  const formatNumber = (num: number) => new Intl.NumberFormat("en-IN").format(num)
 
   const activityMeta = (type: string) => {
     switch (type) {
       case "earning":
-        return { icon: IndianRupee, label: "Payout generated" }
+        return { icon: IndianRupee, label: "Earning added" }
       case "click":
-        return { icon: MousePointer, label: "Campaign click" }
+        return { icon: MousePointer, label: "Click" }
       default:
-        return { icon: Eye, label: "Ad impression" }
+        return { icon: Eye, label: "Impression" }
     }
   }
 
@@ -121,7 +121,7 @@ export default function PublisherDashboardPage() {
     { label: "Total earnings", value: formatCurrency(stats.totalEarnings), sub: `${formatCurrency(stats.todayEarnings)} today`, icon: IndianRupee },
     { label: "Impressions", value: formatNumber(stats.totalImpressions), sub: `${formatNumber(stats.todayImpressions)} today`, icon: Eye },
     { label: "Clicks", value: formatNumber(stats.totalClicks), sub: `${formatNumber(stats.todayClicks)} today`, icon: MousePointer },
-    { label: "Overall CTR", value: `${stats.ctr}%`, sub: "Click-through rate", icon: TrendingUp },
+    { label: "Click-through rate", value: `${stats.ctr}%`, sub: "Clicks per 100 impressions", icon: TrendingUp },
   ]
 
   const earningsRows = [
@@ -137,21 +137,21 @@ export default function PublisherDashboardPage() {
       {/* ── Header ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Publisher · Overview</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Publisher</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Welcome back, {firstName}.
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
-            Tracking {stats.activeAdSpaces} active ad {stats.activeAdSpaces === 1 ? "space" : "spaces"}.
+            {stats.activeAdSpaces} ad {stats.activeAdSpaces === 1 ? "space is" : "spaces are"} live.
           </p>
         </div>
         <div className="flex items-center gap-4">
-          <span className="hidden font-mono text-xs text-muted-text sm:inline">{today}</span>
+          <span className="hidden text-sm text-muted-text sm:inline">{today}</span>
           <Button
             variant="outline"
             size="sm"
             onClick={fetchDashboardData}
-            className="h-9 rounded-full border-border px-4 text-sm font-medium"
+            className="h-9 rounded-md border-border px-4 text-sm font-medium"
           >
             <RefreshCw className={cn("size-4", isLoading && "animate-spin")} />
             Refresh
@@ -194,12 +194,12 @@ export default function PublisherDashboardPage() {
         <section className="overflow-hidden rounded-2xl border border-border bg-surface lg:col-span-8">
           <header className="flex items-center justify-between border-b border-border px-6 py-5">
             <div>
-              <h2 className="font-display text-lg font-medium text-primary-text">Recent activity</h2>
+              <h2 className="font-display text-lg font-semibold text-primary-text">Recent activity</h2>
               <p className="mt-0.5 text-xs text-muted-text">
                 Events across {stats.activeAdSpaces} ad {stats.activeAdSpaces === 1 ? "space" : "spaces"}
               </p>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-8 rounded-full px-3 text-xs font-medium text-brand hover:text-brand">
+            <Button asChild variant="ghost" size="sm" className="h-8 rounded-md px-3 text-xs font-medium text-brand hover:text-brand">
               <Link href="/dashboard/publisher/analytics">View all</Link>
             </Button>
           </header>
@@ -231,10 +231,10 @@ export default function PublisherDashboardPage() {
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 font-mono text-xs text-muted-text">
+                    <span className="shrink-0 text-xs text-muted-text">
                       {activity.timestamp instanceof Date && !isNaN(activity.timestamp.getTime())
                         ? activity.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                        : "—"}
+                        : "-"}
                     </span>
                   </li>
                 )
@@ -244,9 +244,9 @@ export default function PublisherDashboardPage() {
             <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
               <span className="eyebrow">No activity yet</span>
               <p className="mt-3 max-w-xs text-sm leading-6 text-secondary-text">
-                Live impressions, clicks, and payouts will appear here as traffic flows through your ad spaces.
+                Views, clicks and earnings appear here once your ad spaces start showing ads.
               </p>
-              <Button asChild className="mt-6 h-10 rounded-full px-5 text-sm font-semibold">
+              <Button asChild className="mt-6 h-10 rounded-md px-5 text-sm font-semibold">
                 <Link href="/dashboard/publisher/ad-spaces">Set up an ad space</Link>
               </Button>
             </div>
@@ -269,7 +269,7 @@ export default function PublisherDashboardPage() {
                 </div>
               ))}
             </dl>
-            <Button asChild variant="outline" className="mt-6 h-11 w-full rounded-full border-border font-medium">
+            <Button asChild variant="outline" className="mt-6 h-11 w-full rounded-md border-border font-medium">
               <Link href="/dashboard/publisher/earnings">
                 View earnings
                 <ArrowUpRight className="size-4" />
@@ -277,14 +277,14 @@ export default function PublisherDashboardPage() {
             </Button>
           </div>
 
-          {/* Quick actions */}
+          {/* Shortcuts */}
           <div className="rounded-2xl border border-border bg-surface p-6">
-            <span className="eyebrow">Quick actions</span>
+            <span className="eyebrow">Shortcuts</span>
             <div className="mt-4 space-y-3">
-              <Button asChild className="h-11 w-full rounded-full text-sm font-semibold">
-                <Link href="/dashboard/publisher/ad-spaces">Open ad inventory</Link>
+              <Button asChild className="h-11 w-full rounded-md text-sm font-semibold">
+                <Link href="/dashboard/publisher/ad-spaces">Manage ad spaces</Link>
               </Button>
-              <Button asChild variant="outline" className="h-11 w-full rounded-full border-border text-sm font-medium">
+              <Button asChild variant="outline" className="h-11 w-full rounded-md border-border text-sm font-medium">
                 <Link href="/dashboard/publisher/settings">Manage settings</Link>
               </Button>
             </div>

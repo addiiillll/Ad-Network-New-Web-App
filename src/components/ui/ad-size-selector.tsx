@@ -20,7 +20,7 @@ import {
   getRecommendedSizes
 } from "@/lib/ad-sizes"
 import { AdSizeType } from "@/lib/types"
-import { Monitor, Smartphone, Star, Zap } from "lucide-react"
+import { Monitor, Smartphone } from "lucide-react"
 
 interface AdSizeSelectorProps {
   selectedSize?: AdSize
@@ -67,83 +67,69 @@ export function AdSizeSelector({
     }
   }
 
-  const SizeCard = ({ size, isRecommended = false }: { size: AdSize, isRecommended?: boolean }) => (
-    <Card 
-      className={`cursor-pointer transition-all hover:shadow-md ${
-        selectedSize?.id === size.id ? 'ring-2 ring-primary' : ''
-      }`}
-      onClick={() => onSizeSelect(size)}
-    >
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium">{size.displayName}</CardTitle>
-          <div className="flex gap-1">
-            {size.isPopular && <Badge variant="secondary" className="text-xs"><Star className="w-3 h-3 mr-1" />Popular</Badge>}
-            {isRecommended && <Badge variant="default" className="text-xs"><Zap className="w-3 h-3 mr-1" />Recommended</Badge>}
-            {size.isMobile && <Badge variant="outline" className="text-xs"><Smartphone className="w-3 h-3 mr-1" />Mobile</Badge>}
-          </div>
-        </div>
-        <CardDescription className="text-xs">
-          {size.width > 0 ? `${size.width}×${size.height}` : size.aspectRatio} • {size.description}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {size.width > 0 && (
-          <div 
-            className="border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center text-xs text-gray-500"
-            style={{
-              width: Math.min(size.width / 4, 120),
-              height: Math.min(size.height / 4, 60),
-              minHeight: 20
-            }}
-          >
-            {size.width}×{size.height}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  )
+  const SizeCard = ({ size }: { size: AdSize }) => {
+    const isSelected = selectedSize?.id === size.id
+    const isFixed = size.width > 0
+    // Every shape is drawn at the same scale, so sizes can be compared by eye
+    const scale = isFixed ? Math.min(0.2, 160 / size.width, 72 / size.height) : 0
+
+    return (
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        onClick={() => onSizeSelect(size)}
+        className={`flex flex-col justify-between gap-4 rounded-lg border p-4 text-left transition-colors ${
+          isSelected ? "border-brand bg-surface-secondary" : "border-border bg-surface hover:border-brand/50"
+        }`}
+      >
+        <span className="flex h-[72px] items-end">
+          {isFixed ? (
+            <span
+              aria-hidden
+              className={`block rounded-[2px] border ${isSelected ? "border-mark bg-open" : "border-border bg-surface-secondary"}`}
+              style={{ width: size.width * scale, height: Math.max(size.height * scale, 6) }}
+            />
+          ) : (
+            <span className="text-xs text-muted-text">Fits the space</span>
+          )}
+        </span>
+        <span>
+          <span className="block text-sm font-semibold text-primary-text">{size.displayName}</span>
+          <span className="mt-0.5 block text-xs text-muted-text">
+            {isFixed ? `${size.width} × ${size.height}` : size.aspectRatio}
+            {size.isMobile ? ", for phones" : ""}
+          </span>
+        </span>
+      </button>
+    )
+  }
 
   return (
     <div className="space-y-4">
       <Tabs defaultValue="recommended" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList>
           <TabsTrigger value="recommended">Recommended</TabsTrigger>
           <TabsTrigger value="popular">Popular</TabsTrigger>
-          <TabsTrigger value="all">All Sizes</TabsTrigger>
+          <TabsTrigger value="all">All sizes</TabsTrigger>
           {showCustomSize && <TabsTrigger value="custom">Custom</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="recommended" className="space-y-4">
-          <div className="text-sm text-muted-foreground">
-            {placement ? `Recommended sizes for ${placement} placement` : 'Most popular ad sizes'}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
             {recommendedSizes.map((size) => (
-              <SizeCard key={size.id} size={size} isRecommended />
+              <SizeCard key={size.id} size={size} />
             ))}
           </div>
         </TabsContent>
 
         <TabsContent value="popular" className="space-y-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Monitor className="w-4 h-4" />
-              <span className="text-sm font-medium">Desktop</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Smartphone className="w-4 h-4" />
-              <span className="text-sm font-medium">Mobile</span>
-            </div>
-          </div>
-          
           <div className="space-y-6">
             <div>
               <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
                 <Monitor className="w-4 h-4" />
-                Desktop Sizes
+                Desktop
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
                 {DESKTOP_AD_SIZES.filter(size => size.isPopular).map((size) => (
                   <SizeCard key={size.id} size={size} />
                 ))}
@@ -153,9 +139,9 @@ export function AdSizeSelector({
             <div>
               <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
                 <Smartphone className="w-4 h-4" />
-                Mobile Sizes
+                Phones
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
                 {MOBILE_AD_SIZES.filter(size => size.isPopular).map((size) => (
                   <SizeCard key={size.id} size={size} />
                 ))}
@@ -166,26 +152,26 @@ export function AdSizeSelector({
 
         <TabsContent value="all" className="space-y-4">
           <div className="flex items-center gap-4">
-            <Label htmlFor="category">Filter by category:</Label>
+            <Label htmlFor="category">Show</Label>
             <Select value={selectedCategory} onValueChange={(value) => setSelectedCategory(value as AdCategory | "ALL")}>
               <SelectTrigger className="w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Categories</SelectItem>
+                <SelectItem value="ALL">All kinds</SelectItem>
                 <SelectItem value={AdCategory.BANNER}>Banners</SelectItem>
                 <SelectItem value={AdCategory.RECTANGLE}>Rectangles</SelectItem>
                 <SelectItem value={AdCategory.SKYSCRAPER}>Skyscrapers</SelectItem>
                 <SelectItem value={AdCategory.MOBILE}>Mobile</SelectItem>
                 <SelectItem value={AdCategory.VIDEO}>Video</SelectItem>
-                <SelectItem value={AdCategory.RICH_MEDIA}>Rich Media</SelectItem>
+                <SelectItem value={AdCategory.RICH_MEDIA}>Rich media</SelectItem>
                 <SelectItem value={AdCategory.NATIVE}>Native</SelectItem>
                 <SelectItem value={AdCategory.POPUP}>Popup</SelectItem>
               </SelectContent>
             </Select>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
             {filteredSizes.map((size) => (
               <SizeCard key={size.id} size={size} />
             ))}
@@ -196,9 +182,9 @@ export function AdSizeSelector({
           <TabsContent value="custom" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Custom Ad Size</CardTitle>
+                <CardTitle className="text-lg">Custom size</CardTitle>
                 <CardDescription>
-                  Create a custom ad size. Note: Standard IAB sizes perform better.
+                  Advertisers mostly make ads in standard sizes, so a custom size may be harder to fill.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -229,7 +215,7 @@ export function AdSizeSelector({
                   <div className="p-4 border rounded-lg bg-muted">
                     <div className="text-sm font-medium mb-2">Preview:</div>
                     <div 
-                      className="border-2 border-dashed border-gray-400 bg-white flex items-center justify-center text-sm text-gray-600"
+                      className="border-2 border-dashed border-border bg-surface flex items-center justify-center text-sm text-secondary-text"
                       style={{
                         width: Math.min(parseInt(customWidth) / 2, 200),
                         height: Math.min(parseInt(customHeight) / 2, 100),
@@ -246,7 +232,7 @@ export function AdSizeSelector({
                   disabled={!customWidth || !customHeight}
                   className="w-full"
                 >
-                  Use Custom Size
+                  Use this size
                 </Button>
               </CardContent>
             </Card>
@@ -255,8 +241,8 @@ export function AdSizeSelector({
       </Tabs>
 
       {selectedSize && (
-        <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="pt-4">
+        <Card className="bg-surface-secondary py-4">
+          <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-medium">{formatAdSizeDisplay(selectedSize)}</div>

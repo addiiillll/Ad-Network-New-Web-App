@@ -67,6 +67,7 @@ type StateOption = {
 type CityOption = {
   id: string
   name: string
+  label: string
   pincode?: string
   state: {
     id: string
@@ -112,9 +113,9 @@ type CampaignFormData = {
 }
 
 const steps = [
-  { id: 1, title: "Campaign", description: "Name, offer, and creative format", icon: IconTargetArrow },
-  { id: 2, title: "Budget", description: "Spend, bid, and frequency controls", icon: IconWallet },
-  { id: 3, title: "Audience", description: "Categories and real location data", icon: IconFilterPin },
+  { id: 1, title: "Campaign", description: "Name, offer and ad format", icon: IconTargetArrow },
+  { id: 2, title: "Budget", description: "Budget, bid and frequency", icon: IconWallet },
+  { id: 3, title: "Audience", description: "Categories and locations", icon: IconFilterPin },
   { id: 4, title: "Schedule", description: "Dates and final review", icon: IconCalendar },
 ]
 
@@ -153,6 +154,8 @@ export default function CreateCampaignPage() {
   const [selectedCountry, setSelectedCountry] = useState("")
   const [selectedState, setSelectedState] = useState("")
   const [pincodeSearch, setPincodeSearch] = useState("")
+  // Names of chosen places, kept when another country or state is opened
+  const [pickedNames, setPickedNames] = useState<Record<string, string>>({})
   const [loadingLocations, setLoadingLocations] = useState({
     states: false,
     cities: false,
@@ -190,13 +193,7 @@ export default function CreateCampaignPage() {
     return () => window.clearTimeout(timeout)
   }, [pincodeSearch, selectedState])
 
-  const locationNameMap = useMemo(() => {
-    return {
-      countries: new Map(countries.map((country) => [country.id, country.name])),
-      states: new Map(states.map((state) => [state.id, state.name])),
-      cities: new Map(cities.map((city) => [city.id, city.name])),
-    }
-  }, [cities, countries, states])
+  const placeNames = useMemo(() => new Map(Object.entries(pickedNames)), [pickedNames])
 
   const selectedCategoryNames = useMemo(
     () => categories.filter((category) => formData.targetCategories.includes(category.id)).map((category) => category.name),
@@ -204,8 +201,8 @@ export default function CreateCampaignPage() {
   )
 
   const geoLabels = useMemo(
-    () => buildRegionLabels(formData, locationNameMap),
-    [formData, locationNameMap]
+    () => buildRegionLabels(formData, placeNames),
+    [formData, placeNames]
   )
 
   const estimatedDuration = Math.ceil(formData.budget / Math.max(formData.dailyBudget, 1))
@@ -257,7 +254,7 @@ export default function CreateCampaignPage() {
   const fetchCities = async (stateId: string) => {
     try {
       setLoadingLocations((current) => ({ ...current, cities: true }))
-      const response = await fetch(`/api/locations/cities?stateId=${stateId}&limit=500`)
+      const response = await fetch(`/api/locations/cities?stateId=${stateId}&limit=100`)
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Failed to load cities")
       setCities(data.cities || [])
@@ -410,6 +407,8 @@ export default function CreateCampaignPage() {
 
   const addUnique = (field: "targetCountries" | "targetStates" | "targetCities" | "targetPincodes", id: string) => {
     if (!id || formData[field].includes(id)) return
+    const place = [...countries, ...states, ...cities].find((option) => option.id === id)
+    if (place) setPickedNames((current) => ({ ...current, [id]: place.name }))
     updateForm(field, [...formData[field], id] as CampaignFormData[typeof field])
   }
 
@@ -422,7 +421,7 @@ export default function CreateCampaignPage() {
   if (bootError) {
     return (
       <AdvertiserStatePanel
-        title="Campaign setup interrupted"
+        title="We could not open the campaign form"
         description={bootError}
         action={<Button onClick={fetchBootData}>Retry</Button>}
       />
@@ -432,11 +431,11 @@ export default function CreateCampaignPage() {
   return (
     <div className="space-y-6">
       <AdvertiserPageHeader
-        eyebrow="Campaign Setup"
+        eyebrow="Campaigns"
         title="Create campaign"
-        description="Build a demand route using verified categories, seeded location data, and precise pincode targeting."
+        description="Choose what to advertise, where it should appear and how much to spend."
         actions={
-          <Button asChild variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium">
+          <Button asChild variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium">
             <Link href="/dashboard/advertiser/campaigns">
               <IconArrowLeft className="size-4" stroke={1.75} />
               Back to campaigns
@@ -448,10 +447,10 @@ export default function CreateCampaignPage() {
       <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)_340px]">
         <StepRail currentStep={currentStep} setCurrentStep={setCurrentStep} />
 
-        <Card className="rounded-2xl border-border bg-surface p-6">
+        <Card className="gap-0 rounded-2xl border-border bg-surface p-6">
           <div className="border-b border-border pb-5">
             <p className="eyebrow">Step {currentStep} of {steps.length}</p>
-            <h2 className="mt-2 font-display text-xl font-medium text-primary-text">{steps[currentStep - 1].title}</h2>
+            <h2 className="mt-2 font-display text-xl font-semibold text-primary-text">{steps[currentStep - 1].title}</h2>
             <p className="mt-1 text-sm leading-6 text-muted-text">{steps[currentStep - 1].description}</p>
           </div>
 
@@ -485,7 +484,7 @@ export default function CreateCampaignPage() {
                 setPincodeSearch={setPincodeSearch}
                 addUnique={addUnique}
                 removeValue={removeValue}
-                locationNameMap={locationNameMap}
+                placeNames={placeNames}
               />
             ) : (
               <ScheduleAndReview
@@ -499,17 +498,17 @@ export default function CreateCampaignPage() {
           </motion.div>
 
           <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <Button variant="outline" className="h-11 rounded-full border-border px-5 text-sm font-medium" onClick={handlePrevious} disabled={currentStep === 1}>
+            <Button variant="outline" className="h-11 rounded-md border-border px-5 text-sm font-medium" onClick={handlePrevious} disabled={currentStep === 1}>
               <IconArrowLeft className="size-4" stroke={1.75} />
               Previous
             </Button>
             {currentStep < steps.length ? (
-              <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={handleNext}>
+              <Button className="h-11 rounded-md px-6 text-sm font-semibold" onClick={handleNext}>
                 Continue
                 <IconArrowRight className="size-4" stroke={1.75} />
               </Button>
             ) : (
-              <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={handleSubmit} disabled={isSubmitting}>
+              <Button className="h-11 rounded-md px-6 text-sm font-semibold" onClick={handleSubmit} disabled={isSubmitting}>
                 {isSubmitting ? <Spinner size="sm" /> : <IconCircleCheck className="size-4" stroke={1.75} />}
                 {isSubmitting ? "Creating" : "Create campaign"}
               </Button>
@@ -531,8 +530,8 @@ export default function CreateCampaignPage() {
 
 function StepRail({ currentStep, setCurrentStep }: { currentStep: number; setCurrentStep: (step: number) => void }) {
   return (
-    <Card className="h-fit rounded-2xl border-border bg-surface p-4">
-      <p className="px-2 eyebrow">Build flow</p>
+    <Card className="gap-0 h-fit rounded-2xl border-border bg-surface p-4">
+      <p className="px-2 eyebrow">Steps</p>
       <div className="mt-4 space-y-2">
         {steps.map((step) => {
           const Icon = step.icon
@@ -571,10 +570,10 @@ function CampaignBasics({
   updateForm: <K extends keyof CampaignFormData>(field: K, value: CampaignFormData[K]) => void
 }) {
   const formats: { value: AdFormat; label: string; description: string; icon: typeof IconPhoto }[] = [
-    { value: "BANNER", label: "Banner", description: "Display inventory and standard IAB units", icon: IconPhoto },
-    { value: "VIDEO", label: "Video", description: "Motion creative for video placements", icon: IconPhoto },
-    { value: "NATIVE", label: "Native", description: "Contextual in-feed creative", icon: IconPhoto },
-    { value: "POPUP", label: "Popup", description: "Interruptive placement format", icon: IconPhoto },
+    { value: "BANNER", label: "Banner", description: "Images in standard ad sizes", icon: IconPhoto },
+    { value: "VIDEO", label: "Video", description: "Video ads", icon: IconPhoto },
+    { value: "NATIVE", label: "Native", description: "Ads that match the page around them", icon: IconPhoto },
+    { value: "POPUP", label: "Popup", description: "Opens over the page", icon: IconPhoto },
   ]
 
   return (
@@ -583,7 +582,7 @@ function CampaignBasics({
         <Input
           value={formData.name}
           onChange={(event) => updateForm("name", event.target.value)}
-          placeholder="e.g. Monsoon acquisition route"
+          placeholder="e.g. Monsoon sale"
           className="h-12 rounded-xl border-border bg-background"
         />
       </FormField>
@@ -596,18 +595,18 @@ function CampaignBasics({
         />
       </FormField>
       <div className="space-y-3">
-        <Label className="text-sm font-medium text-primary-text">Primary creative format</Label>
+        <Label className="text-sm font-medium text-primary-text">Main ad format</Label>
         <RadioGroup value={formData.adFormat} onValueChange={(value) => updateForm("adFormat", value as AdFormat)} className="grid gap-3 md:grid-cols-2">
           {formats.map((formatOption) => {
             const Icon = formatOption.icon
             return (
-              <label key={formatOption.value} htmlFor={formatOption.value} className="flex min-h-24 cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface-secondary p-4 transition-colors hover:border-brand/50">
+              <label key={formatOption.value} htmlFor={formatOption.value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-4 transition-colors hover:border-brand/50 has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-surface-secondary">
                 <RadioGroupItem value={formatOption.value} id={formatOption.value} className="mt-1" />
-                <span className="grid size-10 place-items-center rounded-md border border-border bg-surface">
-                  <Icon className="size-5 text-brand" stroke={1.75} />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-primary-text">{formatOption.label}</span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-primary-text">
+                    <Icon className="size-4 text-secondary-text" stroke={1.75} />
+                    {formatOption.label}
+                  </span>
                   <span className="mt-1 block text-sm leading-6 text-muted-text">{formatOption.description}</span>
                 </span>
               </label>
@@ -712,7 +711,7 @@ function BudgetControls({
 
       <div className="grid gap-4 rounded-lg border border-border bg-surface-secondary p-4 md:grid-cols-3">
         <SummaryTile label="Estimated duration" value={`${estimatedDuration} days`} />
-        <SummaryTile label="Daily pacing" value={`${budgetPacing}%`} />
+        <SummaryTile label="Daily budget" value={`${budgetPacing}%`} />
         <SummaryTile label="Bid model" value={formData.pricingModel} />
       </div>
     </div>
@@ -737,7 +736,7 @@ function AudienceControls({
   setPincodeSearch,
   addUnique,
   removeValue,
-  locationNameMap,
+  placeNames,
 }: {
   categories: CategoryOption[]
   formData: CampaignFormData
@@ -756,18 +755,14 @@ function AudienceControls({
   setPincodeSearch: (value: string) => void
   addUnique: (field: "targetCountries" | "targetStates" | "targetCities" | "targetPincodes", id: string) => void
   removeValue: (field: "targetCountries" | "targetStates" | "targetCities" | "targetPincodes", id: string) => void
-  locationNameMap: {
-    countries: Map<string, string>
-    states: Map<string, string>
-    cities: Map<string, string>
-  }
+  placeNames: Map<string, string>
 }) {
   return (
     <div className="space-y-8">
       <div className="space-y-3">
         <div>
           <Label className="text-sm font-medium text-primary-text">Categories</Label>
-          <p className="mt-1 text-sm leading-6 text-muted-text">Loaded from the seeded category table.</p>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Pick the kinds of sites that suit your ad.</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {categories.map((category) => {
@@ -787,19 +782,19 @@ function AudienceControls({
 
       <div className="space-y-4">
         <div>
-          <Label className="text-sm font-medium text-primary-text">Geographic targeting</Label>
-          <p className="mt-1 text-sm leading-6 text-muted-text">Use country, state, city, and India pincode data from the seeded location tables.</p>
+          <Label className="text-sm font-medium text-primary-text">Where your ads can appear</Label>
+          <p className="mt-1 text-sm leading-6 text-muted-text">Choose one level. Cities are listed under their district, with the everyday name beside it.</p>
         </div>
 
-        <RadioGroup value={formData.geoTargetingType} onValueChange={(value) => setGeoType(value as CampaignFormData["geoTargetingType"])} className="grid gap-3 md:grid-cols-4">
+        <RadioGroup value={formData.geoTargetingType} onValueChange={(value) => setGeoType(value as CampaignFormData["geoTargetingType"])} className="flex flex-wrap gap-2">
           {[
-            { value: "GLOBAL", label: "Global" },
+            { value: "GLOBAL", label: "Worldwide" },
             { value: "COUNTRY", label: "Country" },
             { value: "STATE", label: "State" },
             { value: "CITY", label: "City" },
             { value: "PINCODE", label: "Pincode" },
           ].map((option) => (
-            <label key={option.value} htmlFor={`geo-${option.value}`} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-secondary px-3 hover:border-brand/40">
+            <label key={option.value} htmlFor={`geo-${option.value}`} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-secondary px-3 hover:border-brand/40">
               <RadioGroupItem value={option.value} id={`geo-${option.value}`} />
               <span className="text-sm font-medium text-primary-text">{option.label}</span>
             </label>
@@ -808,7 +803,7 @@ function AudienceControls({
 
         {formData.geoTargetingType !== "GLOBAL" ? (
           <div className="rounded-xl border border-border bg-surface p-4">
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Select value={selectedCountry} onValueChange={setSelectedCountry}>
                 <SelectTrigger className="h-12 rounded-xl border-border bg-background">
                   <SelectValue placeholder="Select country" />
@@ -840,20 +835,20 @@ function AudienceControls({
                   </SelectTrigger>
                   <SelectContent>
                     {cities.filter((city) => !formData.targetCities.includes(city.id)).map((city) => (
-                      <SelectItem key={city.id} value={city.id}>{city.name}</SelectItem>
+                      <SelectItem key={city.id} value={city.id}>{city.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               ) : null}
 
               {formData.geoTargetingType === "COUNTRY" ? (
-                <Button className="h-11 rounded-full px-6 text-sm font-semibold" disabled={!selectedCountry} onClick={() => addUnique("targetCountries", selectedCountry)}>
+                <Button className="h-11 rounded-md px-6 text-sm font-semibold" disabled={!selectedCountry} onClick={() => addUnique("targetCountries", selectedCountry)}>
                   Add country
                 </Button>
               ) : null}
 
               {formData.geoTargetingType === "STATE" ? (
-                <Button className="h-11 rounded-full px-6 text-sm font-semibold" disabled={!selectedState} onClick={() => addUnique("targetStates", selectedState)}>
+                <Button className="h-11 rounded-md px-6 text-sm font-semibold" disabled={!selectedState} onClick={() => addUnique("targetStates", selectedState)}>
                   Add state
                 </Button>
               ) : null}
@@ -892,7 +887,7 @@ function AudienceControls({
                     ))
                   ) : (
                     <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-text">
-                      Type at least 3 characters to search the seeded pincode dataset.
+                      {pincodeSearch.trim().length < 3 ? "Type at least 3 characters to search Indian pincodes." : "No pincode found. Check the number or try the area name."}
                     </p>
                   )}
                 </div>
@@ -904,13 +899,13 @@ function AudienceControls({
             <div className="flex gap-3">
               <IconGlobe className="size-5 text-brand" stroke={1.75} />
               <p className="text-sm leading-6 text-muted-text">
-                Global targeting keeps the campaign eligible for all available locations.
+                Your ads can be shown to people in any country.
               </p>
             </div>
           </div>
         )}
 
-        <SelectedGeoBadges formData={formData} locationNameMap={locationNameMap} removeValue={removeValue} />
+        <SelectedGeoBadges formData={formData} placeNames={placeNames} removeValue={removeValue} />
       </div>
     </div>
   )
@@ -918,27 +913,22 @@ function AudienceControls({
 
 function SelectedGeoBadges({
   formData,
-  locationNameMap,
+  placeNames,
   removeValue,
 }: {
   formData: CampaignFormData
-  locationNameMap: {
-    countries: Map<string, string>
-    states: Map<string, string>
-    cities: Map<string, string>
-  }
+  placeNames: Map<string, string>
   removeValue: (field: "targetCountries" | "targetStates" | "targetCities" | "targetPincodes", id: string) => void
 }) {
-  const items =
-    formData.geoTargetingType === "COUNTRY"
-      ? formData.targetCountries.map((id) => ({ id, label: locationNameMap.countries.get(id) || id, field: "targetCountries" as const }))
-      : formData.geoTargetingType === "STATE"
-        ? formData.targetStates.map((id) => ({ id, label: locationNameMap.states.get(id) || id, field: "targetStates" as const }))
-        : formData.geoTargetingType === "CITY"
-          ? formData.targetCities.map((id) => ({ id, label: locationNameMap.cities.get(id) || id, field: "targetCities" as const }))
-          : formData.geoTargetingType === "PINCODE"
-            ? formData.targetPincodes.map((id) => ({ id, label: id, field: "targetPincodes" as const }))
-            : []
+  const chosen = {
+    GLOBAL: null,
+    COUNTRY: { field: "targetCountries", ids: formData.targetCountries },
+    STATE: { field: "targetStates", ids: formData.targetStates },
+    CITY: { field: "targetCities", ids: formData.targetCities },
+    PINCODE: { field: "targetPincodes", ids: formData.targetPincodes },
+  } as const
+  const selection = chosen[formData.geoTargetingType]
+  const items = selection?.ids.map((id) => ({ id, label: placeNames.get(id) || id, field: selection.field })) ?? []
 
   if (!items.length) return null
 
@@ -986,7 +976,7 @@ function ScheduleAndReview({
           <SummaryTile label="Campaign" value={formData.name || "Not named"} />
           <SummaryTile label="Budget" value={`${formatCurrency(formData.budget)} total`} />
           <SummaryTile label="Categories" value={selectedCategoryNames.length ? selectedCategoryNames.join(", ") : "None selected"} />
-          <SummaryTile label="Regions" value={geoLabels.length ? geoLabels.join(", ") : "Global"} />
+          <SummaryTile label="Locations" value={geoLabels.length ? geoLabels.join(", ") : "None selected"} />
           <SummaryTile label="Schedule" value={formData.endDate ? `${format(formData.startDate, "MMM d")} - ${format(formData.endDate, "MMM d, yyyy")}` : `Starts ${format(formData.startDate, "MMM d, yyyy")}`} />
           <SummaryTile label="Estimated duration" value={`${estimatedDuration} days at daily budget`} />
         </div>
@@ -1009,27 +999,27 @@ function ReviewPanel({
   budgetPacing: number
 }) {
   return (
-    <Card className="h-fit rounded-2xl border-border bg-surface p-5">
-      <p className="eyebrow">Live summary</p>
-      <h2 className="mt-2 font-display text-lg font-medium text-primary-text">{formData.name || "Untitled campaign"}</h2>
+    <Card className="gap-0 h-fit rounded-2xl border-border bg-surface p-5">
+      <p className="eyebrow">Summary</p>
+      <h2 className="mt-2 font-display text-lg font-semibold text-primary-text">{formData.name || "Untitled campaign"}</h2>
       <p className="mt-2 text-sm leading-6 text-muted-text">
-        {formData.description || "Campaign details will appear here as you build the route."}
+        {formData.description || "Your campaign description will appear here."}
       </p>
 
       <div className="mt-5 space-y-3">
         <SummaryTile label="Budget" value={formatCurrency(formData.budget)} />
-        <SummaryTile label="Daily pacing" value={`${budgetPacing}% of total`} />
+        <SummaryTile label="Daily budget" value={`${budgetPacing}% of total`} />
         <SummaryTile label="Estimated run" value={`${estimatedDuration} days`} />
         <SummaryTile label="Bid" value={`${formatCurrency(formData.bidAmount)} ${formData.pricingModel}`} />
         <SummaryTile label="Categories" value={selectedCategoryNames.length ? `${selectedCategoryNames.length} selected` : "Required"} />
-        <SummaryTile label="Geo route" value={geoLabels.length ? `${geoLabels.length} target${geoLabels.length === 1 ? "" : "s"}` : "Global"} />
+        <SummaryTile label="Location" value={geoLabels.length > 2 ? `${geoLabels.length} places` : geoLabels.join(", ") || "Required"} />
       </div>
 
       <div className="mt-5 rounded-lg border border-border bg-surface-secondary p-4">
         <div className="flex gap-3">
           <IconCreditCard className="size-5 text-brand" stroke={1.75} />
           <p className="text-sm leading-6 text-muted-text">
-            Creating a campaign checks wallet balance and sends the route for approval.
+            We check your wallet balance, then review the campaign before it runs.
           </p>
         </div>
       </div>
@@ -1074,18 +1064,12 @@ function SummaryTile({ label, value }: { label: string; value: string }) {
   )
 }
 
-function buildRegionLabels(
-  formData: CampaignFormData,
-  locationNameMap: {
-    countries: Map<string, string>
-    states: Map<string, string>
-    cities: Map<string, string>
-  }
-) {
-  if (formData.geoTargetingType === "GLOBAL") return ["Global"]
-  if (formData.geoTargetingType === "COUNTRY") return formData.targetCountries.map((id) => locationNameMap.countries.get(id) || id)
-  if (formData.geoTargetingType === "STATE") return formData.targetStates.map((id) => locationNameMap.states.get(id) || id)
-  if (formData.geoTargetingType === "CITY") return formData.targetCities.map((id) => locationNameMap.cities.get(id) || id)
+function buildRegionLabels(formData: CampaignFormData, placeNames: Map<string, string>) {
+  const nameOf = (id: string) => placeNames.get(id) || id
+  if (formData.geoTargetingType === "GLOBAL") return ["Worldwide"]
+  if (formData.geoTargetingType === "COUNTRY") return formData.targetCountries.map(nameOf)
+  if (formData.geoTargetingType === "STATE") return formData.targetStates.map(nameOf)
+  if (formData.geoTargetingType === "CITY") return formData.targetCities.map(nameOf)
   return formData.targetPincodes
 }
 

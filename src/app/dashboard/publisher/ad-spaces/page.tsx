@@ -56,7 +56,7 @@ const formatLabels: Record<string, string> = {
   POPUP: "Pop-up",
 }
 
-const dialogInput = "h-12 rounded-xl border-border bg-background/40 px-4 backdrop-blur"
+const dialogInput = "h-12 rounded-xl border-border bg-surface px-4"
 
 export default function AdSpacesPage() {
   const dispatch = useAppDispatch()
@@ -242,7 +242,7 @@ export default function AdSpacesPage() {
 
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
-  const formatNumber = (num: number) => new Intl.NumberFormat("en-US").format(num)
+  const formatNumber = (num: number) => new Intl.NumberFormat("en-IN").format(num)
 
   const totalImpressions = adSpaces.reduce((sum: number, s: any) => sum + (s.impressions || 0), 0)
   const totalClicks = adSpaces.reduce((sum: number, s: any) => sum + (s.clicks || 0), 0)
@@ -260,12 +260,12 @@ export default function AdSpacesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="eyebrow">Publisher · Ad spaces</span>
-          <h1 className="mt-2.5 font-display text-3xl font-medium tracking-tight text-primary-text md:text-4xl">
+          <span className="eyebrow">Publisher</span>
+          <h1 className="mt-2.5 font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">
             Ad spaces
           </h1>
           <p className="mt-1.5 text-sm text-secondary-text">
-            Manage your inventory and optimize placements for revenue.
+            The places on your site where ads can appear.
           </p>
         </div>
 
@@ -273,14 +273,14 @@ export default function AdSpacesPage() {
           {/* Scan dialog */}
           <Dialog open={isScanDialogOpen} onOpenChange={(open) => dispatch(setScanDialogOpen(open))}>
             <DialogTrigger asChild>
-              <Button variant="outline" disabled={!isVerified} className="h-10 rounded-full border-border px-4 text-sm font-medium">
+              <Button variant="outline" disabled={!isVerified} className="h-10 rounded-md border-border px-4 text-sm font-medium">
                 <Scan className="size-4" />
                 Scan website
               </Button>
             </DialogTrigger>
             <DialogContent className="rounded-2xl sm:max-w-[600px]">
               <DialogHeader>
-                <DialogTitle className="font-display text-xl font-medium">Scan your website</DialogTitle>
+                <DialogTitle className="font-display text-xl font-semibold">Scan your website</DialogTitle>
                 <DialogDescription>
                   Analyze your site to discover optimal ad placements automatically.
                 </DialogDescription>
@@ -293,10 +293,10 @@ export default function AdSpacesPage() {
                       We&apos;ll identify the best-performing spots based on IAB standards.
                     </p>
                     <div className="mt-6 flex justify-center gap-2">
-                      <Button onClick={() => handleScanWebsite(false)} disabled={isScanning} className="h-10 rounded-full px-5 text-sm font-semibold">
+                      <Button onClick={() => handleScanWebsite(false)} disabled={isScanning} className="h-10 rounded-md px-5 text-sm font-semibold">
                         {isScanning ? "Scanning…" : "Scan & preview"}
                       </Button>
-                      <Button onClick={() => handleScanWebsite(true)} disabled={isScanning} variant="outline" className="h-10 rounded-full border-border px-5 text-sm font-medium">
+                      <Button onClick={() => handleScanWebsite(true)} disabled={isScanning} variant="outline" className="h-10 rounded-md border-border px-5 text-sm font-medium">
                         {isScanning ? "Scanning…" : "Scan & auto-create"}
                       </Button>
                     </div>
@@ -324,7 +324,7 @@ export default function AdSpacesPage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <h5 className="truncate text-sm font-medium text-primary-text">{suggestion.name}</h5>
-                                <span className="rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-text">
+                                <span className="rounded-md border border-border bg-surface-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-text">
                                   {formatLabels[suggestion.format] || suggestion.format}
                                 </span>
                                 {suggestion.confidence >= 0.8 ? (
@@ -337,7 +337,7 @@ export default function AdSpacesPage() {
                                 {suggestion.width} × {suggestion.height} · {suggestion.reasoning}
                               </p>
                             </div>
-                            <Button size="sm" onClick={() => createAdSpaceFromSuggestion(suggestion)} className="h-8 shrink-0 rounded-full px-4 text-xs font-semibold">
+                            <Button size="sm" onClick={() => createAdSpaceFromSuggestion(suggestion)} className="h-8 shrink-0 rounded-md px-4 text-xs font-semibold">
                               Create
                             </Button>
                           </div>
@@ -371,14 +371,14 @@ export default function AdSpacesPage() {
             }}
           >
             <DialogTrigger asChild>
-              <Button disabled={!isVerified} onClick={resetForm} className="h-10 rounded-full px-5 text-sm font-semibold">
+              <Button disabled={!isVerified} onClick={resetForm} className="h-10 rounded-md px-5 text-sm font-semibold">
                 <Plus className="size-4" />
                 New ad space
               </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-[720px]">
               <DialogHeader>
-                <DialogTitle className="font-display text-xl font-medium">
+                <DialogTitle className="font-display text-xl font-semibold">
                   {editingId ? "Edit ad space" : "Create ad space"}
                 </DialogTitle>
                 <DialogDescription>
@@ -408,7 +408,7 @@ export default function AdSpacesPage() {
                         setSelectedAdSize(undefined)
                       }}
                     >
-                      <SelectTrigger className="h-12 rounded-xl border-border bg-background/40 backdrop-blur">
+                      <SelectTrigger className="h-12 rounded-xl border-border bg-surface ">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -422,7 +422,7 @@ export default function AdSpacesPage() {
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-primary-text">Placement</Label>
                     <Select value={newAdSpace.placement} onValueChange={(value) => setNewAdSpace({ ...newAdSpace, placement: value })}>
-                      <SelectTrigger className="h-12 rounded-xl border-border bg-background/40 backdrop-blur">
+                      <SelectTrigger className="h-12 rounded-xl border-border bg-surface ">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
@@ -473,7 +473,7 @@ export default function AdSpacesPage() {
                 <Button variant="ghost" className="rounded-full text-sm font-medium" onClick={() => dispatch(setCreateAdSpaceDialogOpen(false))}>
                   Cancel
                 </Button>
-                <Button className="h-11 rounded-full px-6 text-sm font-semibold" onClick={handleSubmit}>
+                <Button className="h-11 rounded-md px-6 text-sm font-semibold" onClick={handleSubmit}>
                   {editingId ? "Save changes" : "Create ad space"}
                 </Button>
               </DialogFooter>
@@ -505,8 +505,8 @@ export default function AdSpacesPage() {
       {/* List */}
       <div className="space-y-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-medium text-primary-text">Your ad spaces</h2>
-          <span className="rounded-full border border-border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-text">
+          <h2 className="font-display text-lg font-semibold text-primary-text">Your ad spaces</h2>
+          <span className="rounded-md border border-border px-3 py-1 text-xs text-muted-text">
             {adSpaces.length} managed
           </span>
         </div>
@@ -522,11 +522,11 @@ export default function AdSpacesPage() {
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display text-base font-medium text-primary-text md:text-lg">{adSpace.name}</h3>
-                        <span className="rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-text">
+                        <h3 className="font-display text-base font-semibold text-primary-text md:text-lg">{adSpace.name}</h3>
+                        <span className="rounded-md border border-border bg-surface-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-text">
                           {formatLabels[adSpace.format] || adSpace.format}
                         </span>
-                        {adSpace.isActive ? <span className="size-1.5 rounded-full bg-brand" /> : null}
+                        
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-text">
                         <span>{adSpace.width > 0 ? `${adSpace.width}×${adSpace.height}` : "Responsive"}</span>
@@ -588,7 +588,7 @@ export default function AdSpacesPage() {
                       </AlertDialogTrigger>
                       <AlertDialogContent className="rounded-2xl">
                         <AlertDialogHeader>
-                          <AlertDialogTitle className="font-display text-xl font-medium">Delete ad space?</AlertDialogTitle>
+                          <AlertDialogTitle className="font-display text-xl font-semibold">Delete ad space?</AlertDialogTitle>
                           <AlertDialogDescription>
                             “{adSpace.name}” will be permanently removed and stop serving ads. This can&apos;t be undone.
                           </AlertDialogDescription>
@@ -597,7 +597,7 @@ export default function AdSpacesPage() {
                           <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => handleDelete(adSpace.id)}
-                            className="rounded-full bg-danger text-white hover:bg-danger/90"
+                            className="rounded-full bg-danger text-background hover:bg-danger/90"
                           >
                             Delete
                           </AlertDialogAction>
@@ -615,7 +615,7 @@ export default function AdSpacesPage() {
             <p className="mt-3 max-w-sm text-sm leading-6 text-secondary-text">
               Create your first ad space, or scan your website to discover placements automatically.
             </p>
-            <Button className="mt-6 h-11 rounded-full px-6 text-sm font-semibold" disabled={!isVerified} onClick={() => dispatch(setCreateAdSpaceDialogOpen(true))}>
+            <Button className="mt-6 h-11 rounded-md px-6 text-sm font-semibold" disabled={!isVerified} onClick={() => dispatch(setCreateAdSpaceDialogOpen(true))}>
               <Plus className="size-4" />
               Create ad space
             </Button>

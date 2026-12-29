@@ -34,7 +34,7 @@ export const CodeBlock = ({
 }: CodeBlockProps) => {
   const [copied, setCopied] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState(0);
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
 
   const tabsExist = tabs.length > 0;
 
@@ -55,13 +55,11 @@ export const CodeBlock = ({
     ? tabs[activeTab].highlightLines || []
     : highlightLines;
 
-  const isDark = theme === 'dark';
+  const isDark = resolvedTheme === 'dark';
   const syntaxTheme = isDark ? atomDark : oneLight;
 
   return (
-    <div className={`relative w-full rounded-lg p-4 font-mono text-sm ${
-      isDark ? 'bg-slate-900' : 'bg-slate-50 border border-border'
-    }`}>
+    <div className="relative w-full rounded-lg border border-border bg-background p-4 font-mono text-sm">
       <div className="flex flex-col gap-2">
         {tabsExist && (
           <div className="flex overflow-x-auto">
@@ -71,8 +69,8 @@ export const CodeBlock = ({
                 onClick={() => setActiveTab(index)}
                 className={`px-3 !py-2 text-xs transition-colors font-sans ${
                   activeTab === index
-                    ? isDark ? "text-white" : "text-slate-900"
-                    : isDark ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600 hover:text-slate-800"
+                    ? "text-primary-text"
+                    : "text-muted-text hover:text-primary-text"
                 }`}
               >
                 {tab.name}
@@ -82,14 +80,11 @@ export const CodeBlock = ({
         )}
         {!tabsExist && filename && (
           <div className="flex justify-between items-center py-2">
-            <div className={`text-xs ${
-              isDark ? 'text-zinc-400' : 'text-slate-600'
-            }`}>{filename}</div>
+            <div className="text-xs text-muted-text">{filename}</div>
             <button
               onClick={copyToClipboard}
-              className={`flex items-center gap-1 text-xs transition-colors font-sans ${
-                isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-600 hover:text-slate-800'
-              }`}
+              aria-label="Copy code"
+              className="grid size-8 place-items-center rounded-md text-muted-text transition-colors hover:text-primary-text"
             >
               {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
             </button>

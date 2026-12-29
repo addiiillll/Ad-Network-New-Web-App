@@ -65,13 +65,13 @@ export function PixelCard({ label, canvasProps, number, icon, desc, color }: Pix
     <div
       className={cn(
         "relative overflow-hidden rounded-lg border bg-card p-6",
-        color === "rose" && "border-rose-200 dark:border-rose-800",
+        color === "rose" && "border-danger/30 dark:border-danger/30",
       )}
     >
       <canvas ref={canvasRef} width={280} height={200} className="absolute inset-0 opacity-20" />
       <div className="relative z-10">
         <div className="mb-4 text-2xl font-bold">{icon}</div>
-        <div className="text-3xl font-bold text-rose-600">{number}</div>
+        <div className="text-3xl font-bold text-danger">{number}</div>
         <div className="text-sm text-muted-foreground">{desc}</div>
         <div className="mt-2 text-xs text-muted-foreground">{label}</div>
       </div>

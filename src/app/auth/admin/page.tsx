@@ -52,13 +52,13 @@ export default function AdminSignInPage() {
       })
 
       if (result?.error) {
-        setFormError("Admin credentials did not clear the control gateway.")
+        setFormError("That email or password is not right.")
         return
       }
 
       router.push("/dashboard/admin")
     } catch {
-      setFormError("The admin route was interrupted. Try again.")
+      setFormError("Something went wrong. Try again.")
     } finally {
       setIsLoading(false)
     }
@@ -66,9 +66,8 @@ export default function AdminSignInPage() {
 
   return (
     <AuthShell
-      eyebrow="Admin control gateway"
-      title="Enter exchange control."
-      description="Restricted access for reviewing publishers, advertisers, campaigns, and traffic quality signals."
+      title="Admin sign in"
+      description="For AdNet staff who review accounts and campaigns."
       compact
     >
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
@@ -99,7 +98,7 @@ export default function AdminSignInPage() {
           onVisibleChange={() => setShowPassword((current) => !current)}
         />
 
-        <SubmitButton loading={isLoading} loadingLabel="Opening gateway">
+        <SubmitButton loading={isLoading} loadingLabel="Signing in">
           <IconShieldCheck className="size-5" stroke={1.75} />
           Admin sign in
         </SubmitButton>

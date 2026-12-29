@@ -92,21 +92,21 @@ export default function AdminCampaignsPage() {
 
   const formatNumber = (num: number | null | undefined) => {
     const value = num || 0;
-    return new Intl.NumberFormat("en-US").format(value);
+    return new Intl.NumberFormat("en-IN").format(value);
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "ACTIVE":
-        return <Badge className="bg-green-100 text-green-800">Active</Badge>;
+        return <Badge className="bg-success/12 text-success">Active</Badge>;
       case "PAUSED":
-        return <Badge className="bg-yellow-100 text-yellow-800">Paused</Badge>;
+        return <Badge className="bg-warning/12 text-warning">Paused</Badge>;
       case "PENDING_APPROVAL":
-        return <Badge className="bg-orange-100 text-orange-800">Pending</Badge>;
+        return <Badge className="bg-warning/12 text-warning">Pending</Badge>;
       case "REJECTED":
         return <Badge variant="destructive">Rejected</Badge>;
       case "COMPLETED":
-        return <Badge className="bg-blue-100 text-blue-800">Completed</Badge>;
+        return <Badge className="bg-info/12 text-info">Completed</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -119,27 +119,25 @@ export default function AdminCampaignsPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 space-y-6 p-8 pt-6">
+      <div className="space-y-6">
         <p className="text-center text-muted-foreground">Loading campaigns...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-12 p-8 pt-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-4xl sm:text-5xl lg:text-5xl font-light tracking-tight leading-tight text-foreground mb-8">
-          Campaign <span className="text-balance">Management</span>
-        </h1>
-        <p className="text-xl text-muted-foreground leading-relaxed">
-          Monitor and manage all advertising campaigns across the platform.
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-primary-text md:text-4xl">Campaigns</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-secondary-text">
+          Every campaign on AdNet, and the ones waiting for approval.
         </p>
       </div>
 
       {/* Filters */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
-          <CardTitle className="text-2xl font-light text-foreground">Filters</CardTitle>
+          <CardTitle className="font-display text-lg font-semibold text-primary-text">Filters</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col md:flex-row gap-6">
@@ -172,9 +170,9 @@ export default function AdminCampaignsPage() {
       </Card>
 
       {/* Campaigns Table */}
-      <Card className="border-border/50">
+      <Card className="border-border">
         <CardHeader>
-          <CardTitle className="text-2xl font-light text-foreground">
+          <CardTitle className="font-display text-lg font-semibold text-primary-text">
             All Campaigns ({filteredCampaigns.length})
           </CardTitle>
         </CardHeader>
@@ -200,7 +198,7 @@ export default function AdminCampaignsPage() {
                     <div>
                       <div className="font-medium">{campaign.name}</div>
                       <div className="flex items-center gap-2 mt-1">
-                        <Badge className="bg-blue-100 text-blue-800">
+                        <Badge className="bg-info/12 text-info">
                           {campaign.pricingModel}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
