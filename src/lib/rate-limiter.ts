@@ -1,7 +1,10 @@
 /**
  * Rate Limiter for Ad Network
- * Implements sliding window rate limiting with Redis-like functionality
+ * Counts requests per fixed time window in the rate_limits table, so the limits
+ * hold across all server instances.
  */
+
+import { prisma } from "@/lib/prisma"
 
 interface RateLimitConfig {
   windowMs: number // Time window in milliseconds
@@ -16,72 +19,44 @@ interface RateLimitResult {
   totalHits: number
 }
 
-class InMemoryStore {
-  private store = new Map<string, { count: number; resetTime: number }>()
+// Roughly one hit in this many also deletes some expired rows
+const CLEANUP_CHANCE = 1 / 200
 
-  async get(key: string): Promise<{ count: number; resetTime: number } | null> {
-    const data = this.store.get(key)
-    if (!data) return null
-    
-    // Clean up expired entries
-    if (Date.now() > data.resetTime) {
-      this.store.delete(key)
-      return null
-    }
-    
-    return data
+/**
+ * Add one to a counter and return it. A single statement, so simultaneous
+ * requests on different servers are all counted. Times are UTC, as Prisma stores them.
+ */
+async function increment(key: string, windowMs: number): Promise<{ count: number; resetTime: number }> {
+  const [row] = await prisma.$queryRaw<{ count: number; resetAt: Date }[]>`
+    INSERT INTO "rate_limits" AS r ("key", "count", "resetAt")
+    VALUES (${key}, 1, timezone('utc', now()) + ${windowMs}::double precision * interval '1 millisecond')
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE WHEN r."resetAt" <= timezone('utc', now()) THEN 1 ELSE r."count" + 1 END,
+      "resetAt" = CASE WHEN r."resetAt" <= timezone('utc', now()) THEN excluded."resetAt" ELSE r."resetAt" END
+    RETURNING "count", "resetAt"`
+
+  if (Math.random() < CLEANUP_CHANCE) {
+    await prisma.$executeRaw`
+      DELETE FROM "rate_limits" WHERE "key" IN (
+        SELECT "key" FROM "rate_limits" WHERE "resetAt" <= timezone('utc', now()) LIMIT 1000 FOR UPDATE SKIP LOCKED
+      )`
   }
 
-  async set(key: string, value: { count: number; resetTime: number }): Promise<void> {
-    this.store.set(key, value)
-  }
-
-  async increment(key: string, windowMs: number): Promise<{ count: number; resetTime: number }> {
-    const now = Date.now()
-    const existing = await this.get(key)
-    
-    if (!existing) {
-      const newData = { count: 1, resetTime: now + windowMs }
-      await this.set(key, newData)
-      return newData
-    }
-    
-    const updated = { count: existing.count + 1, resetTime: existing.resetTime }
-    await this.set(key, updated)
-    return updated
-  }
-
-  // Clean up expired entries periodically
-  cleanup(): void {
-    const now = Date.now()
-    for (const [key, data] of this.store.entries()) {
-      if (now > data.resetTime) {
-        this.store.delete(key)
-      }
-    }
-  }
+  return { count: row.count, resetTime: row.resetAt.getTime() }
 }
 
 export class RateLimiter {
-  private store: InMemoryStore
   private config: RateLimitConfig
-  private cleanupInterval: NodeJS.Timeout | null = null
 
   constructor(config: RateLimitConfig) {
     this.config = config
-    this.store = new InMemoryStore()
-    
-    // Start cleanup interval
-    this.cleanupInterval = setInterval(() => {
-      this.store.cleanup()
-    }, this.config.windowMs)
   }
 
   async checkLimit(identifier: string): Promise<RateLimitResult> {
     const key = this.config.keyGenerator ? this.config.keyGenerator(identifier) : identifier
     
     try {
-      const data = await this.store.increment(key, this.config.windowMs)
+      const data = await increment(key, this.config.windowMs)
       
       const allowed = data.count <= this.config.maxRequests
       const remaining = Math.max(0, this.config.maxRequests - data.count)
@@ -101,13 +76,6 @@ export class RateLimiter {
         resetTime: Date.now() + this.config.windowMs,
         totalHits: 1
       }
-    }
-  }
-
-  destroy(): void {
-    if (this.cleanupInterval) {
-      clearInterval(this.cleanupInterval)
-      this.cleanupInterval = null
     }
   }
 }

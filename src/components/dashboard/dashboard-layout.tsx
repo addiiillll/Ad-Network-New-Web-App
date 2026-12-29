@@ -17,7 +17,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import {
   BarChart3,
-  DollarSign,
+  IndianRupee,
   Globe,
   Key,
   Menu,
@@ -67,7 +67,7 @@ const publisherNavItems = [
   {
     title: "Earnings",
     href: "/dashboard/publisher/earnings",
-    icon: DollarSign,
+    icon: IndianRupee,
   },
   {
     title: "API Keys",
@@ -105,7 +105,7 @@ const advertiserNavItems = [
   {
     title: "Billing",
     href: "/dashboard/advertiser/billing",
-    icon: DollarSign,
+    icon: IndianRupee,
   },
   {
     title: "Settings",

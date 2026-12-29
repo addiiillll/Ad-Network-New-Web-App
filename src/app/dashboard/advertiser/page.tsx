@@ -14,7 +14,7 @@ import {
 } from "recharts"
 import {
   ArrowUpRight,
-  DollarSign,
+  IndianRupee,
   Eye,
   Lock,
   MousePointer,
@@ -209,7 +209,7 @@ export default function AdvertiserDashboardPage() {
               label="Spend today"
               value={formatCurrency(stats.todaySpent)}
               sub={`${formatCurrency(stats.totalSpent)} all-time`}
-              icon={DollarSign}
+              icon={IndianRupee}
             />
             <MeterCard
               label="Budget left"
@@ -326,7 +326,7 @@ function DeliveryChart({ graphData, isLoading }: { graphData: GraphPoint[]; isLo
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
           <XAxis dataKey="date" axisLine={false} tickLine={false} tick={axisTick} dy={8} tickFormatter={formatChartDate} minTickGap={28} />
-          <YAxis yAxisId="spend" axisLine={false} tickLine={false} tick={axisTick} width={56} tickFormatter={(v) => `$${Number(v).toLocaleString()}`} />
+          <YAxis yAxisId="spend" axisLine={false} tickLine={false} tick={axisTick} width={56} tickFormatter={(v) => `₹${Number(v).toLocaleString("en-IN")}`} />
           <YAxis yAxisId="clicks" orientation="right" axisLine={false} tickLine={false} tick={axisTick} width={40} />
           <ChartTooltip
             content={
@@ -660,9 +660,9 @@ function VerificationCenter({
 }
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
     maximumFractionDigits: 0,
   }).format(amount)
 }

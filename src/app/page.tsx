@@ -71,7 +71,7 @@ const publisherFeatures = [
 const advertiserFeatures = [
   "Reach verified audiences across premium supply",
   "Control spend, pacing, and frequency with precision",
-  "See conversions and ROAS beside every dollar",
+  "See conversions and ROAS beside every rupee",
 ];
 
 const steps = [
@@ -374,7 +374,7 @@ export default async function Home() {
 
             <Reveal className="order-1 lg:order-2">
               <h2 className="font-display text-4xl font-medium leading-[1.0] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                Reach the right people, prove every dollar.
+                Reach the right people, prove every rupee.
               </h2>
               <p className="mt-6 max-w-lg text-lg leading-8 text-secondary-text">
                 Campaign health, creative, audience, and billing in one model —

@@ -7,7 +7,7 @@ import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Calendar, Target, DollarSign, Eye, MousePointer, TrendingUp, User, Check, X } from "lucide-react";
+import { ArrowLeft, Calendar, Target, IndianRupee, Eye, MousePointer, TrendingUp, User, Check, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface CampaignDetail {
@@ -101,9 +101,9 @@ export default function CampaignDetailPage() {
 
   const formatCurrency = (amount: number | null | undefined) => {
     const value = amount || 0;
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-IN", {
       style: "currency",
-      currency: "USD",
+      currency: "INR",
     }).format(value);
   };
 
@@ -232,7 +232,7 @@ export default function CampaignDetailPage() {
         <Card className="border-border/50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5" />
+              <IndianRupee className="h-5 w-5" />
               Budget & Performance
             </CardTitle>
           </CardHeader>

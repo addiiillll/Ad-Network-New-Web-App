@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "tsx --test --test-force-exit \"tests/*.test.ts\"",
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

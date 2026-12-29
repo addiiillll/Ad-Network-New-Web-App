@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { headers } from "next/headers"
-import { parseTrackingId, getClientIP, sanitizeUserAgent, sanitizeReferrer } from "@/lib/tracking-utils"
+import {
+  verifyTrackingId,
+  isFallbackTrackingId,
+  isUniqueViolation,
+  getClientIP,
+  sanitizeUserAgent,
+  type TrackingData,
+} from "@/lib/tracking-utils"
 import { FrequencyManager } from "@/lib/frequency/frequency-manager"
 import { fraudPrevention } from "@/lib/fraud-prevention"
 
@@ -17,42 +23,16 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Parse tracking ID to extract campaign, ad, and ad space info
-    const trackingData = parseTrackingId(trackingId)
-    if (!trackingData) {
-      return NextResponse.json(
-        { error: "Invalid tracking ID" },
-        { status: 400 }
-      )
+    if (!isFallbackTrackingId(trackingId)) {
+      const check = verifyTrackingId(trackingId, "IMPRESSION")
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: "Invalid tracking ID" },
+          { status: 400 }
+        )
+      }
+      await trackImpression(check.data, request)
     }
-
-    // Get client information
-    const headersList = await headers()
-    const ipAddress = getClientIP(request)
-    const userAgent = sanitizeUserAgent(headersList.get("user-agent") || "")
-    const referrer = sanitizeReferrer(headersList.get("referer") || "")
-
-    // Record the impression
-    await recordImpression({
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      ipAddress,
-      userAgent,
-      referrer,
-      timestamp: new Date(),
-    })
-
-    // Record frequency tracking
-    const frequencyManager = FrequencyManager.getInstance()
-    await frequencyManager.recordImpression({
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      ipAddress,
-      userAgent,
-      deviceType: getDeviceType(userAgent)
-    })
 
     // Return a 1x1 transparent pixel
     const pixel = Buffer.from(
@@ -96,7 +76,7 @@ export async function POST(request: NextRequest) {
   // Support POST requests for impression tracking
   try {
     const body = await request.json()
-    const { trackingId, metadata } = body
+    const { trackingId } = body
 
     if (!trackingId) {
       return NextResponse.json(
@@ -105,29 +85,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const trackingData = parseTrackingId(trackingId)
-    if (!trackingData) {
-      return NextResponse.json(
-        { error: "Invalid tracking ID" },
-        { status: 400 }
-      )
+    if (!isFallbackTrackingId(String(trackingId))) {
+      const check = verifyTrackingId(trackingId, "IMPRESSION")
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: "Invalid tracking ID" },
+          { status: 400 }
+        )
+      }
+      await trackImpression(check.data, request)
     }
-
-    const headersList = await headers()
-    const ipAddress = getClientIP(request)
-    const userAgent = sanitizeUserAgent(headersList.get("user-agent") || "")
-    const referrer = sanitizeReferrer(headersList.get("referer") || "")
-
-    await recordImpression({
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      ipAddress,
-      userAgent,
-      referrer,
-      timestamp: new Date(),
-      metadata,
-    })
 
     return NextResponse.json({ success: true }, {
       headers: {
@@ -153,26 +120,36 @@ export async function POST(request: NextRequest) {
 }
 
 
-
-interface ImpressionData {
-  campaignId: string
-  adId: string
-  adSpaceId: string
+interface ImpressionData extends TrackingData {
   ipAddress: string
   userAgent: string
-  referrer: string
-  timestamp: Date
-  metadata?: any
 }
 
-async function recordImpression(data: ImpressionData): Promise<void> {
-  try {
-    // Skip recording for fallback ads
-    if (data.campaignId === "fallback") {
-      console.log("Fallback impression recorded")
-      return
-    }
+async function trackImpression(trackingData: TrackingData, request: NextRequest): Promise<void> {
+  const ipAddress = getClientIP(request)
+  const userAgent = sanitizeUserAgent(request.headers.get("user-agent") || "")
 
+  const isNew = await recordImpression({ ...trackingData, ipAddress, userAgent })
+  if (!isNew) return
+
+  await FrequencyManager.getInstance().recordImpression({
+    campaignId: trackingData.campaignId,
+    adId: trackingData.adId,
+    adSpaceId: trackingData.adSpaceId,
+    ipAddress,
+    userAgent,
+    deviceType: getDeviceType(userAgent)
+  })
+}
+
+/**
+ * Count and bill one impression. Returns false when this tracking ID was
+ * already counted, true otherwise.
+ */
+async function recordImpression(data: ImpressionData): Promise<boolean> {
+  const timestamp = new Date()
+
+  try {
     // Fraud prevention check for impressions
     const fraudCheck = await fraudPrevention.validateImpression({
       adId: data.adId,
@@ -180,7 +157,7 @@ async function recordImpression(data: ImpressionData): Promise<void> {
       campaignId: data.campaignId,
       ipAddress: data.ipAddress,
       userAgent: data.userAgent,
-      timestamp: data.timestamp,
+      timestamp,
     })
 
     if (!fraudCheck.isValid) {
@@ -190,10 +167,10 @@ async function recordImpression(data: ImpressionData): Promise<void> {
         ipAddress: data.ipAddress,
         userAgent: data.userAgent,
         riskScore: fraudCheck.riskScore,
-        timestamp: data.timestamp
+        timestamp
       })
       // Don't record fraudulent impressions
-      return
+      return true
     }
 
     // Resolve campaign (for CPM billing) before building the transaction.
@@ -221,8 +198,12 @@ async function recordImpression(data: ImpressionData): Promise<void> {
     // failure can never credit the publisher without debiting the advertiser (or
     // vice versa). The unique (campaignId, adId, adSpaceId) constraint lets the
     // placement upsert collapse the former find→create/update + revenue/cost
-    // update into a single race-safe write.
+    // update into a single race-safe write. The tracking_events row goes first:
+    // if this ID was already counted it fails and nothing is billed.
     const ops: any[] = [
+      prisma.trackingEvent.create({
+        data: { serveId: data.serveId, type: "IMPRESSION" },
+      }),
       prisma.adPlacement.upsert({
         where: {
           campaignId_adId_adSpaceId: {
@@ -294,7 +275,7 @@ async function recordImpression(data: ImpressionData): Promise<void> {
       adId: data.adId,
       adSpaceId: data.adSpaceId,
       ipAddress: data.ipAddress,
-      timestamp: data.timestamp,
+      timestamp,
     })
 
     // In a real implementation, you might also:
@@ -303,9 +284,16 @@ async function recordImpression(data: ImpressionData): Promise<void> {
     // 3. Update campaign daily/hourly metrics
     // 4. Trigger fraud detection algorithms
     // 5. Update bidding algorithm performance data
+
+    return true
   } catch (error) {
+    if (isUniqueViolation(error)) {
+      console.log("Duplicate impression ignored:", data.serveId)
+      return false
+    }
     console.error("Failed to record impression:", error)
     // Don't throw error to avoid breaking the tracking pixel
+    return true
   }
 }
 

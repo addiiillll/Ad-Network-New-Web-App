@@ -16,7 +16,7 @@ import {
   TrendingUp, 
   TrendingDown, 
   Target, 
-  DollarSign, 
+  IndianRupee, 
   BarChart3, 
   Settings,
   AlertTriangle,
@@ -196,7 +196,7 @@ export default function PacingDashboard() {
           <Card className="rounded-2xl border-border bg-surface shadow-none transition-colors hover:border-brand/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <CardTitle className="text-base font-medium text-primary-text">Total Spend</CardTitle>
-              <DollarSign className="h-6 w-6 text-muted-text" />
+              <IndianRupee className="h-6 w-6 text-muted-text" />
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-display font-medium text-primary-text mb-2">

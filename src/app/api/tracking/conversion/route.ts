@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { headers } from "next/headers"
-import { parseTrackingId, getClientIP, sanitizeUserAgent, sanitizeReferrer } from "@/lib/tracking-utils"
+import {
+  verifyTrackingId,
+  isFallbackTrackingId,
+  isUniqueViolation,
+  type TrackingData,
+} from "@/lib/tracking-utils"
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,33 +21,22 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Parse tracking ID to extract campaign, ad, and ad space info
-    const trackingData = parseTrackingId(trackingId)
-    if (!trackingData) {
-      return NextResponse.json(
-        { error: "Invalid tracking ID" },
-        { status: 400 }
-      )
+    if (!isFallbackTrackingId(trackingId)) {
+      const check = verifyTrackingId(trackingId, "CONVERSION")
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: "Invalid tracking ID" },
+          { status: 400 }
+        )
+      }
+
+      await recordConversion({
+        ...check.data,
+        trackingId,
+        conversionType,
+        conversionValue: conversionValue ? parseFloat(conversionValue) : undefined,
+      })
     }
-
-    // Get client information
-    const headersList = await headers()
-    const ipAddress = getClientIP(request)
-    const userAgent = sanitizeUserAgent(headersList.get("user-agent") || "")
-    const referrer = sanitizeReferrer(headersList.get("referer") || "")
-
-    // Record the conversion
-    await recordConversion({
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      conversionType,
-      conversionValue: conversionValue ? parseFloat(conversionValue) : undefined,
-      ipAddress,
-      userAgent,
-      referrer,
-      timestamp: new Date(),
-    })
 
     // Return a 1x1 transparent pixel for conversion tracking
     const pixel = Buffer.from(
@@ -84,7 +77,7 @@ export async function POST(request: NextRequest) {
   // Support POST requests for conversion tracking
   try {
     const body = await request.json()
-    const { trackingId, conversionType, conversionValue, metadata } = body
+    const { trackingId, conversionType, conversionValue } = body
 
     if (!trackingId) {
       return NextResponse.json(
@@ -93,33 +86,22 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const trackingData = parseTrackingId(trackingId)
-    if (!trackingData) {
-      return NextResponse.json(
-        { error: "Invalid tracking ID" },
-        { status: 400 }
-      )
+    if (!isFallbackTrackingId(String(trackingId))) {
+      const check = verifyTrackingId(trackingId, "CONVERSION")
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: "Invalid tracking ID" },
+          { status: 400 }
+        )
+      }
+
+      await recordConversion({
+        ...check.data,
+        trackingId,
+        conversionType: conversionType || "purchase",
+        conversionValue,
+      })
     }
-
-    const headersList = await headers()
-    const ipAddress = headersList.get("x-forwarded-for") ||
-                     headersList.get("x-real-ip") ||
-                     "unknown"
-    const userAgent = headersList.get("user-agent") || ""
-    const referrer = headersList.get("referer") || ""
-
-    await recordConversion({
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      conversionType: conversionType || "purchase",
-      conversionValue,
-      ipAddress,
-      userAgent,
-      referrer,
-      timestamp: new Date(),
-      metadata,
-    })
 
     return NextResponse.json({ success: true })
   } catch (error) {
@@ -132,91 +114,86 @@ export async function POST(request: NextRequest) {
 }
 
 
-
-interface ConversionData {
-  campaignId: string
-  adId: string
-  adSpaceId: string
+interface ConversionData extends TrackingData {
+  trackingId: string
   conversionType: string
   conversionValue?: number
-  ipAddress: string
-  userAgent: string
-  referrer: string
-  timestamp: Date
-  metadata?: any
 }
 
 async function recordConversion(data: ConversionData): Promise<void> {
   try {
-    // Skip recording for fallback ads
-    if (data.campaignId === "fallback") {
-      console.log("Fallback conversion recorded")
+    // A conversion only counts when this same served ad got a valid click.
+    const click = await prisma.clickTracking.findUnique({
+      where: { trackingId: data.trackingId },
+      select: { isFraudulent: true, isValidated: true, publisherId: true, advertiserId: true },
+    })
+
+    if (!click || click.isFraudulent || !click.isValidated) {
+      console.warn("Conversion ignored, no valid click for this ad:", data.serveId)
       return
     }
 
-    // Find the ad placement record
-    let adPlacement = await prisma.adPlacement.findFirst({
-      where: {
-        campaignId: data.campaignId,
-        adId: data.adId,
-        adSpaceId: data.adSpaceId,
-      },
-    })
-
-    if (!adPlacement) {
-      console.error("Ad placement not found for conversion tracking")
-      return
-    }
-
-    // Update conversion count
-    await prisma.adPlacement.update({
-      where: { id: adPlacement.id },
-      data: {
-        conversions: { increment: 1 },
-      },
-    })
-
-    // Handle CPA (Cost Per Acquisition) campaigns
     const campaign = await prisma.campaign.findUnique({
       where: { id: data.campaignId },
+      select: { bidAmount: true, pricingModel: true },
     })
 
-    if (campaign && campaign.pricingModel === "CPA") {
-      const cost = campaign.bidAmount
-      const publisherRevenue = cost * 0.7 // 70% revenue share to publisher
+    if (!campaign) {
+      console.error("Campaign not found for conversion tracking:", data.campaignId)
+      return
+    }
 
-      await prisma.adPlacement.update({
-        where: { id: adPlacement.id },
+    // Only CPA (Cost Per Acquisition) campaigns pay for conversions
+    const isCPA = campaign.pricingModel === "CPA"
+    const cost = isCPA ? campaign.bidAmount : 0
+    const publisherRevenue = cost * 0.7 // 70% revenue share to publisher
+
+    const { CampaignAnalyticsService } = await import("@/lib/analytics/campaign-analytics")
+
+    // One transaction, so a partial failure can never pay the publisher without
+    // charging the advertiser. The tracking_events row goes first: if this ID
+    // was already counted it fails and nothing is billed.
+    const ops: any[] = [
+      prisma.trackingEvent.create({
+        data: { serveId: data.serveId, type: "CONVERSION" },
+      }),
+      prisma.adPlacement.update({
+        where: {
+          campaignId_adId_adSpaceId: {
+            campaignId: data.campaignId,
+            adId: data.adId,
+            adSpaceId: data.adSpaceId,
+          },
+        },
         data: {
+          conversions: { increment: 1 },
           revenue: { increment: publisherRevenue },
           cost: { increment: cost },
         },
-      })
+      }),
+      CampaignAnalyticsService.buildConversionAnalytics({
+        campaignId: data.campaignId,
+        spend: cost,
+      }),
+    ]
 
-      // Update publisher balance
-      const adSpace = await prisma.adSpace.findUnique({
-        where: { id: data.adSpaceId },
-        include: { publisher: true },
-      })
-
-      if (adSpace) {
-        await prisma.publisherProfile.update({
-          where: { id: adSpace.publisherId },
-          data: {
-            balance: { increment: publisherRevenue },
-          },
+    if (isCPA) {
+      ops.push(
+        prisma.publisherProfile.update({
+          where: { id: click.publisherId },
+          data: { balance: { increment: publisherRevenue } },
+        }),
+        prisma.advertiserProfile.update({
+          where: { id: click.advertiserId },
+          data: { balance: { decrement: cost } },
         })
-      }
+      )
+    }
 
-      // Update advertiser spending
-      await prisma.advertiserProfile.update({
-        where: { id: campaign.advertiserId },
-        data: {
-          balance: { decrement: cost },
-        },
-      })
+    await prisma.$transaction(ops)
 
-      // Broadcast real-time update
+    // Broadcast real-time update (non-DB, after the billing transaction commits)
+    if (isCPA) {
       try {
         const { broadcastUpdate } = await import("@/lib/realtime/broadcast")
         broadcastUpdate({
@@ -240,18 +217,12 @@ async function recordConversion(data: ConversionData): Promise<void> {
       adSpaceId: data.adSpaceId,
       conversionType: data.conversionType,
       conversionValue: data.conversionValue,
-      timestamp: data.timestamp,
     })
-
-    // In a real implementation, you might also:
-    // 1. Store detailed conversion data in a separate analytics table
-    // 2. Send to a real-time analytics service
-    // 3. Update campaign ROI metrics
-    // 4. Trigger automated bid optimization
-    // 5. Send conversion notifications to advertisers
-    // 6. Update machine learning models for better targeting
-    // 7. Calculate lifetime value and attribution
   } catch (error) {
+    if (isUniqueViolation(error)) {
+      console.log("Duplicate conversion ignored:", data.serveId)
+      return
+    }
     console.error("Failed to record conversion:", error)
     // Don't throw error to avoid breaking the tracking pixel
   }

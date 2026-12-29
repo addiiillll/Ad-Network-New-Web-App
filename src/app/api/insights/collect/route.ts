@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { createHash } from "crypto"
 import { generateSessionHash, detectBot, getDeviceType, getBrowserFamily, getOSFamily } from "@/lib/stealth-analytics"
+import { readVisitorGeo } from "@/lib/visitor-location"
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,7 +11,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     console.log('Insights collect: Body parsed', { bodyKeys: Object.keys(body) })
     
-    const { u: pageUrl, r: referrerDomain, h: duration, d: scrollDepth, w: screenWidth, t: hour } = body
+    const { i: visitId, u: pageUrl, r: referrerDomain, h: duration, d: scrollDepth, w: screenWidth, t: hour } = body
 
     if (!pageUrl) {
       console.log('Insights collect: No pageUrl provided')
@@ -63,30 +65,43 @@ export async function POST(request: NextRequest) {
     const browserFamily = getBrowserFamily(userAgent)
     const osFamily = getOSFamily(userAgent)
 
-    // Get geographic info (you can integrate with a GeoIP service)
-    const countryCode = 'US' // Default, integrate with GeoIP service
-    const regionCode = 'CA' // Default, integrate with GeoIP service
+    // Where the visitor is, from Vercel's headers (null when unknown)
+    const { country, region } = readVisitorGeo(request.headers)
 
-    // Store traffic insight
-    await prisma.trafficInsights.create({
-      data: {
-        publisherId: verification.publisherId,
-        verificationId: verification.id,
-        sessionHash,
-        pageUrl,
-        referrerDomain: referrerDomain || null,
-        countryCode,
-        regionCode,
-        deviceType,
-        browserFamily,
-        osFamily,
-        viewDuration: duration || 0,
-        scrollDepth: scrollDepth || 0,
-        isBot,
-        hour: hour || new Date().getHours(),
-        dayOfWeek: new Date().getDay(),
-      },
-    })
+    // What changes while the visitor stays on the page
+    const progress = {
+      viewDuration: duration || 0,
+      scrollDepth: scrollDepth || 0,
+    }
+    const insight = {
+      publisherId: verification.publisherId,
+      verificationId: verification.id,
+      sessionHash,
+      pageUrl,
+      referrerDomain: referrerDomain || null,
+      countryCode: country ?? null,
+      regionCode: region ?? null,
+      deviceType,
+      browserFamily,
+      osFamily,
+      ...progress,
+      isBot,
+      hour: hour ?? new Date().getHours(),
+      dayOfWeek: new Date().getDay(),
+    }
+
+    // Store traffic insight. Later sends of the same visit update its row.
+    const id = getVisitRowId(verification.id, visitId)
+    if (id) {
+      await prisma.trafficInsights.upsert({
+        where: { id },
+        create: { id, ...insight },
+        update: progress,
+      })
+    } else {
+      // Browsers that still have the older script cached send no visit id
+      await prisma.trafficInsights.create({ data: insight })
+    }
 
     console.log('Insights collect: Traffic insight stored successfully')
     
@@ -130,6 +145,13 @@ export async function OPTIONS(request: NextRequest) {
       'Access-Control-Max-Age': '86400',
     },
   })
+}
+
+// Row id for one visit. Hashed together with the site, so a visit id sent by a
+// browser can never point at another site's rows.
+function getVisitRowId(verificationId: string, visitId: unknown): string | undefined {
+  if (typeof visitId !== "string" || !/^[\w-]{16,64}$/.test(visitId)) return undefined
+  return createHash("sha256").update(`${verificationId}:${visitId}`).digest("hex").slice(0, 32)
 }
 
 // Background function to update publisher metrics

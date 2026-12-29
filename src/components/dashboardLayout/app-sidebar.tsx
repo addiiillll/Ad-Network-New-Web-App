@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import {
   BarChart3,
-  DollarSign,
+  IndianRupee,
   Globe,
   Key,
   Settings,
@@ -58,7 +58,7 @@ const publisherData = {
     {
       title: "Earnings",
       url: "/dashboard/publisher/earnings",
-      icon: DollarSign,
+      icon: IndianRupee,
     },
     {
       title: "API Keys",
@@ -106,7 +106,7 @@ const advertiserData = {
     {
       title: "Billing",
       url: "/dashboard/advertiser/billing",
-      icon: DollarSign,
+      icon: IndianRupee,
     },
   ],
 }

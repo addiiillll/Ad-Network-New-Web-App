@@ -47,6 +47,25 @@ export function getImageRequirements(sizeType: AdSizeType): AdImageRequirements 
   }
 }
 
+// An image may be the ad's exact size (1x) or double it (2x, sharp on phones).
+// The ad itself keeps its normal width and height either way.
+const IMAGE_SCALES = [1, 2]
+
+// Which scale an image matches, or undefined when it fits neither
+export function getImageScale(
+  width: number,
+  height: number,
+  requirements: Pick<AdImageRequirements, 'width' | 'height'>,
+  tolerancePercent: number = 5
+): number | undefined {
+  const tolerance = tolerancePercent / 100
+  const fits = (actual: number, wanted: number) => Math.abs(actual - wanted) <= wanted * tolerance
+
+  return IMAGE_SCALES.find((scale) =>
+    fits(width, requirements.width * scale) && fits(height, requirements.height * scale)
+  )
+}
+
 // Validate image against ad size requirements
 export async function validateAdImage(
   imageBuffer: Buffer,
@@ -80,18 +99,9 @@ export async function validateAdImage(
 
     // Check dimensions for non-responsive ads
     if (requirements.width > 0 && requirements.height > 0) {
-      const tolerance = tolerancePercent / 100
-      const minWidth = requirements.width * (1 - tolerance)
-      const maxWidth = requirements.width * (1 + tolerance)
-      const minHeight = requirements.height * (1 - tolerance)
-      const maxHeight = requirements.height * (1 + tolerance)
-
-      if (metadata.width < minWidth || metadata.width > maxWidth) {
-        errors.push(`Image width (${metadata.width}px) must be between ${Math.round(minWidth)}px and ${Math.round(maxWidth)}px for ${sizeType}`)
-      }
-
-      if (metadata.height < minHeight || metadata.height > maxHeight) {
-        errors.push(`Image height (${metadata.height}px) must be between ${Math.round(minHeight)}px and ${Math.round(maxHeight)}px for ${sizeType}`)
+      if (!getImageScale(metadata.width, metadata.height, requirements, tolerancePercent)) {
+        const sizes = IMAGE_SCALES.map((scale) => `${requirements.width * scale}×${requirements.height * scale}px`)
+        errors.push(`Image is ${metadata.width}×${metadata.height}px. For ${sizeType} it must be ${sizes.join(' or ')} (±${tolerancePercent}%)`)
       }
     }
 
@@ -142,7 +152,9 @@ export async function optimizeAdImage(
 
   // Resize if needed for specific ad sizes
   if (requirements.width > 0 && requirements.height > 0) {
-    pipeline = pipeline.resize(requirements.width, requirements.height, {
+    const { width = 0, height = 0 } = await sharp(imageBuffer).metadata()
+    const scale = getImageScale(width, height, requirements) ?? 1
+    pipeline = pipeline.resize(requirements.width * scale, requirements.height * scale, {
       fit: 'cover',
       position: 'center'
     })

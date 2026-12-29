@@ -9,7 +9,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { Loader, Spinner } from "@/components/ui/loader"
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
 import {
-  DollarSign,
+  IndianRupee,
   TrendingUp,
   Calendar as CalendarIcon,
   Download,
@@ -135,7 +135,7 @@ export default function EarningsPage() {
       .sort((a, b) => b.requestedAt.getTime() - a.requestedAt.getTime())[0]?.amount || 0
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)
 
   const canRequestPayout = currentBalance >= minimumPayout
   const thresholdPct = Math.min((currentBalance / minimumPayout) * 100, 100)
@@ -158,7 +158,7 @@ export default function EarningsPage() {
   }
 
   const stats = [
-    { label: "Available", value: formatCurrency(currentBalance), sub: "Liquid balance", icon: DollarSign },
+    { label: "Available", value: formatCurrency(currentBalance), sub: "Liquid balance", icon: IndianRupee },
     { label: "Earned in range", value: formatCurrency(totalEarnings), sub: "Selected period", icon: TrendingUp },
     {
       label: "Next payout",

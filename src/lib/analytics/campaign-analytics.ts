@@ -75,6 +75,36 @@ export class CampaignAnalyticsService {
     })
   }
 
+  /**
+   * Build the daily-analytics upsert for a conversion as an un-awaited
+   * PrismaPromise (see buildImpressionAnalytics). Recording the spend here is
+   * what makes CPA campaigns count against their budget.
+   */
+  static buildConversionAnalytics(data: {
+    campaignId: string
+    spend: number
+  }) {
+    const today = this.startOfToday()
+    return prisma.campaignAnalytics.upsert({
+      where: {
+        campaignId_date: {
+          campaignId: data.campaignId,
+          date: today
+        }
+      },
+      update: {
+        conversions: { increment: 1 },
+        spend: { increment: data.spend }
+      },
+      create: {
+        campaignId: data.campaignId,
+        date: today,
+        conversions: 1,
+        spend: data.spend
+      }
+    })
+  }
+
   static async recordImpression(data: {
     campaignId: string
     bidAmount: number

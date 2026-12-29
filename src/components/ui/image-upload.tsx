@@ -140,7 +140,12 @@ export function ImageUpload({ sizeType, onUploadSuccess, onUploadError, disabled
               <h4 className="font-medium text-blue-900">Image Requirements</h4>
               <div className="text-sm text-blue-700 mt-1 space-y-1">
                 {adSize && requirements.width > 0 ? (
-                  <p>Size: {formatAdSizeDisplay(adSize)} (±5% tolerance)</p>
+                  <>
+                    <p>Size: {formatAdSizeDisplay(adSize)} (±5% tolerance)</p>
+                    <p>
+                      Best: {requirements.width * 2}×{requirements.height * 2}px, double size, so it looks sharp on phones
+                    </p>
+                  </>
                 ) : (
                   <p>Responsive size: Minimum 300×150px, Maximum 1920×1080px</p>
                 )}

@@ -536,6 +536,29 @@ model ClickTracking {
   @@map("click_tracking")
 }
 
+// One row per counted impression or conversion. The primary key is what stops the
+// same tracking ID from being billed twice (clicks use ClickTracking.trackingId).
+// Tracking IDs expire after 30 days, so rows older than that can be deleted.
+model TrackingEvent {
+  serveId   String   @db.Uuid
+  type      String // IMPRESSION, CONVERSION
+  createdAt DateTime @default(now())
+
+  @@id([serveId, type])
+  @@map("tracking_events")
+}
+
+// Counters shared by every server instance: rate limits, and the recent views,
+// clicks and suspicious IPs used by fraud prevention. A row past resetAt counts
+// as zero; old rows are deleted by src/lib/rate-limiter.ts.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@map("rate_limits")
+}
+
 // Advertiser Pacing Configuration
 model AdvertiserPacing {
   id           String @id @default(uuid())

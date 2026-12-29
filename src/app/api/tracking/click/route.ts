@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { EnhancedClickTracker } from "@/lib/tracking/enhanced-click-tracker"
-import { headers } from "next/headers"
 import { fraudPrevention } from "@/lib/fraud-prevention"
 import { clickTrackingLimiter, getClientIP } from "@/lib/rate-limiter"
-import { parseTrackingId, sanitizeUserAgent, sanitizeReferrer } from "@/lib/tracking-utils"
+import {
+  verifyTrackingId,
+  isFallbackTrackingId,
+  isUniqueViolation,
+  sanitizeUserAgent,
+  sanitizeReferrer,
+  type TrackingData,
+} from "@/lib/tracking-utils"
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,51 +23,34 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Parse tracking ID to extract campaign, ad, and ad space info
-    const trackingData = parseTrackingId(trackingId)
-    if (!trackingData) {
+    if (isFallbackTrackingId(trackingId)) {
+      return redirectNoCache(FALLBACK_CLICK_URL, request)
+    }
+
+    const check = verifyTrackingId(trackingId, "CLICK")
+    if (!check.valid && check.reason === "malformed") {
       return NextResponse.json(
         { error: "Invalid tracking ID" },
         { status: 400 }
       )
     }
 
-    // Get client information
-    const headersList = await headers()
-    const ipAddress = getClientIP(request)
-    const userAgent = sanitizeUserAgent(headersList.get("user-agent") || "")
-    const referrer = sanitizeReferrer(headersList.get("referer") || "")
-
     // Rate limiting check
+    const ipAddress = getClientIP(request)
     const rateLimit = await clickTrackingLimiter.checkLimit(ipAddress)
     if (!rateLimit.allowed) {
       console.log(`Click rate limit exceeded for IP: ${ipAddress}`)
       return redirectToAppHome(request)
     }
 
-    // Record the click
-    const clickUrl = await recordClick({
-      trackingId,
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      ipAddress,
-      userAgent,
-      referrer,
-      timestamp: new Date(),
-    })
+    // A forged or expired ID is never counted, but the visitor (for example with
+    // a page left open since yesterday) still reaches the advertised page.
+    const clickUrl = check.valid
+      ? (await recordClick(toClickData(trackingId, check.data, request))).url
+      : await findAdUrl(check.adId)
 
     // Redirect only to the destination stored on the tracked ad.
-    const finalUrl = toSafeRedirectUrl(clickUrl, request)
-    
-    return NextResponse.redirect(finalUrl, {
-      status: 302,
-      headers: {
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Pragma": "no-cache",
-        "Expires": "0",
-      },
-    })
+    return redirectNoCache(clickUrl, request)
   } catch (error) {
     console.error("Click tracking error:", error)
     
@@ -77,14 +65,12 @@ export async function POST(request: NextRequest) {
     // First try to get tracking ID from URL parameters
     const { searchParams } = new URL(request.url)
     let trackingId = searchParams.get("id")
-    let metadata = {}
 
     // If no URL parameter, try to parse JSON body
     if (!trackingId) {
       try {
         const body = await request.json()
         trackingId = body.trackingId
-        metadata = body.metadata || {}
       } catch (jsonError) {
         // If JSON parsing fails, return error
         return NextResponse.json(
@@ -101,21 +87,20 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const trackingData = parseTrackingId(trackingId)
-    if (!trackingData) {
+    if (isFallbackTrackingId(String(trackingId))) {
+      return NextResponse.json({ success: true, clickUrl: FALLBACK_CLICK_URL, trackingId })
+    }
+
+    const check = verifyTrackingId(trackingId, "CLICK")
+    if (!check.valid) {
       return NextResponse.json(
         { error: "Invalid tracking ID" },
         { status: 400 }
       )
     }
 
-    const headersList = await headers()
-    const ipAddress = getClientIP(request)
-    const userAgent = headersList.get("user-agent") || ""
-    const referrer = headersList.get("referer") || ""
-
     // Rate limiting check
-    const rateLimit = await clickTrackingLimiter.checkLimit(ipAddress)
+    const rateLimit = await clickTrackingLimiter.checkLimit(getClientIP(request))
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Rate limit exceeded" },
@@ -123,58 +108,21 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get campaign and ad information for enhanced tracking
-    const campaign = await prisma.campaign.findUnique({
-      where: { id: trackingData.campaignId },
-      include: { advertiser: true }
-    })
+    // Same recording as a normal click, so one ad is billed once however many
+    // times and by whichever method its URL is called.
+    const { url, fraudReason } = await recordClick(toClickData(trackingId, check.data, request))
 
-    const ad = await prisma.ad.findUnique({
-      where: { id: trackingData.adId }
-    })
-
-    const adSpace = await prisma.adSpace.findUnique({
-      where: { id: trackingData.adSpaceId },
-      include: { publisher: true }
-    })
-
-    if (!campaign || !ad || !adSpace) {
+    if (fraudReason) {
       return NextResponse.json(
-        { error: "Invalid tracking data" },
-        { status: 404 }
+        { success: false, error: fraudReason, isFraudulent: true },
+        { status: 403 }
       )
-    }
-
-    // Use Enhanced Click Tracker for comprehensive tracking
-    const clickTracker = EnhancedClickTracker.getInstance()
-
-    const trackingResult = await clickTracker.trackClick({
-      campaignId: trackingData.campaignId,
-      adId: trackingData.adId,
-      adSpaceId: trackingData.adSpaceId,
-      publisherId: adSpace.publisherId,
-      advertiserId: campaign.advertiserId,
-      ipAddress,
-      userAgent,
-      referrer,
-      destinationUrl: ad.clickUrl,
-      bidAmount: campaign.bidAmount
-    })
-
-    if (!trackingResult.success) {
-      return NextResponse.json({
-        success: false,
-        error: trackingResult.fraudReason || "Click tracking failed",
-        isFraudulent: trackingResult.isFraudulent
-      }, { status: trackingResult.isFraudulent ? 403 : 500 })
     }
 
     return NextResponse.json({
       success: true,
-      clickUrl: ad.clickUrl,
-      trackingId: trackingResult.trackingId,
-      publisherRevenue: trackingResult.publisherRevenue,
-      platformRevenue: trackingResult.platformRevenue
+      clickUrl: url,
+      trackingId,
     }, {
       headers: {
         "Access-Control-Allow-Origin": "*",
@@ -199,7 +147,6 @@ export async function POST(request: NextRequest) {
 }
 
 
-
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 200,
@@ -212,28 +159,45 @@ export async function OPTIONS() {
   })
 }
 
-interface ClickData {
+const FALLBACK_CLICK_URL = `${process.env.NEXT_PUBLIC_APP_URL}/auth/signup?role=advertiser`
+
+interface ClickData extends TrackingData {
   trackingId: string
-  campaignId: string
-  adId: string
-  adSpaceId: string
   ipAddress: string
   userAgent: string
   referrer: string
-  timestamp: Date
-  metadata?: any
+  clickedAt: Date
 }
 
-async function recordClick(data: ClickData): Promise<string> {
+interface ClickResult {
+  url: string
+  fraudReason?: string
+}
+
+function toClickData(trackingId: string, trackingData: TrackingData, request: NextRequest): ClickData {
+  return {
+    ...trackingData,
+    trackingId,
+    ipAddress: getClientIP(request),
+    userAgent: sanitizeUserAgent(request.headers.get("user-agent") || ""),
+    referrer: sanitizeReferrer(request.headers.get("referer") || ""),
+    clickedAt: new Date(),
+  }
+}
+
+async function findAdUrl(adId: string | undefined): Promise<string> {
+  if (!adId) return "/"
+  const ad = await prisma.ad.findUnique({
+    where: { id: adId },
+    select: { clickUrl: true }
+  })
+  return ad?.clickUrl || "/"
+}
+
+async function recordClick(data: ClickData): Promise<ClickResult> {
   let destinationUrl = "/"
 
   try {
-    // Handle fallback clicks
-    if (data.campaignId === "fallback") {
-      console.log("Fallback click recorded")
-      return `${process.env.NEXT_PUBLIC_APP_URL}/auth/signup?role=advertiser`
-    }
-
     // Resolve the advertiser destination before tracking checks.
     // User navigation should still work even if tracking/billing validation fails.
     const ad = await prisma.ad.findUnique({
@@ -243,7 +207,7 @@ async function recordClick(data: ClickData): Promise<string> {
 
     if (!ad) {
       console.error("Ad not found for click tracking:", data.adId)
-      return destinationUrl
+      return { url: destinationUrl }
     }
 
     destinationUrl = ad.clickUrl
@@ -254,17 +218,18 @@ async function recordClick(data: ClickData): Promise<string> {
 
     if (existingClick) {
       console.log("Duplicate click tracking request ignored:", data.trackingId)
-      return existingClick.destinationUrl || destinationUrl
+      return { url: existingClick.destinationUrl || destinationUrl }
     }
 
     // Fraud prevention check
     const fraudCheck = await fraudPrevention.validateClick({
+      serveId: data.serveId,
       adId: data.adId,
       adSpaceId: data.adSpaceId,
       campaignId: data.campaignId,
       ipAddress: data.ipAddress,
       userAgent: data.userAgent,
-      timestamp: data.timestamp,
+      timestamp: data.clickedAt,
     })
 
     if (!fraudCheck.isValid) {
@@ -274,7 +239,7 @@ async function recordClick(data: ClickData): Promise<string> {
         ipAddress: data.ipAddress,
         userAgent: data.userAgent,
         riskScore: fraudCheck.riskScore,
-        timestamp: data.timestamp
+        timestamp: data.clickedAt
       })
       
       // Log fraudulent click to database for analysis when relation IDs are available.
@@ -310,7 +275,7 @@ async function recordClick(data: ClickData): Promise<string> {
       }
       
       // Do not bill fraudulent clicks, but still let the user reach the advertised page.
-      return destinationUrl
+      return { url: destinationUrl, fraudReason: fraudCheck.reason || "Click rejected" }
     }
 
     const [campaign, adSpace] = await Promise.all([
@@ -333,7 +298,7 @@ async function recordClick(data: ClickData): Promise<string> {
         campaignId: data.campaignId,
         adSpaceId: data.adSpaceId
       })
-      return destinationUrl
+      return { url: destinationUrl }
     }
 
     const isCPC = campaign.pricingModel === "CPC"
@@ -446,7 +411,7 @@ async function recordClick(data: ClickData): Promise<string> {
       adSpaceId: data.adSpaceId,
       clickUrl: destinationUrl,
       ipAddress: data.ipAddress,
-      timestamp: data.timestamp,
+      timestamp: data.clickedAt,
     })
 
     // In a real implementation, you might also:
@@ -457,10 +422,14 @@ async function recordClick(data: ClickData): Promise<string> {
     // 5. Update bidding algorithm performance data
     // 6. Check for click fraud
 
-    return destinationUrl
+    return { url: destinationUrl }
   } catch (error) {
-    console.error("Failed to record click:", error)
-    return destinationUrl
+    if (isUniqueViolation(error)) {
+      console.log("Duplicate click tracking request ignored:", data.trackingId)
+    } else {
+      console.error("Failed to record click:", error)
+    }
+    return { url: destinationUrl }
   }
 }
 
@@ -471,6 +440,17 @@ function getDeviceType(userAgent: string): string {
   if (isTablet) return "tablet"
   if (isMobile) return "mobile"
   return "desktop"
+}
+
+function redirectNoCache(url: string, request: NextRequest) {
+  return NextResponse.redirect(toSafeRedirectUrl(url, request), {
+    status: 302,
+    headers: {
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      "Pragma": "no-cache",
+      "Expires": "0",
+    },
+  })
 }
 
 function redirectToAppHome(request: NextRequest) {

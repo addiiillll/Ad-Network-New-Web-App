@@ -17,7 +17,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import {
   BarChart3,
-  DollarSign,
+  IndianRupee,
   Megaphone,
   Target,
   Menu,

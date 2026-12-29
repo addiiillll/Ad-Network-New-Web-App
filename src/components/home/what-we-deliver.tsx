@@ -2,7 +2,7 @@
 
 import { motion, useScroll, useTransform } from "framer-motion"
 import { useRef } from "react"
-import { Shield, Zap, BarChart3, Globe, Target, DollarSign, ArrowRight } from "lucide-react"
+import { Shield, Zap, BarChart3, Globe, Target, IndianRupee, ArrowRight } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 
@@ -43,7 +43,7 @@ const features = [
     darkBg: "#2d0a0a", darkBorder: "#7f1d1d", darkColor: "#f87171",
   },
   {
-    icon: DollarSign,
+    icon: IndianRupee,
     title: "Revenue Optimization",
     description: "Maximize your earnings with dynamic pricing and yield optimization technology.",
     lightBg: "#d1fae5", lightBorder: "#6ee7b7", lightColor: "#059669",
